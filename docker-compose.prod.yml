@@ -1,0 +1,51 @@
+services:
+  arch-frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      target: production
+    ports:
+      - "${FRONTEND_PORT:-80}:80"
+    depends_on:
+      - arch-backend
+      - arch-minio
+
+  arch-backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+      target: production
+    ports:
+      - "${BACKEND_PORT:-3001}:3000"
+    environment:
+      - DATABASE_URL=${DATABASE_URL:-mysql://root:root@mysql:3306/gestao_escritorio}
+      - JWT_SECRET=${JWT_SECRET:-chave-ultra-secreta-para-tokens-jwt}
+    depends_on:
+      - mysql
+    # Em produção, usar deploy em vez de db push para não perder dados acidentalmente
+    command: sh -c "npx prisma migrate deploy && node dist/main"
+
+  arch-mysql:
+    image: mysql:8
+    ports:
+      - "${MYSQL_PORT:-3307}:3306"
+    environment:
+      - MYSQL_ROOT_PASSWORD=root
+      - MYSQL_DATABASE=gestao_escritorio
+    volumes:
+      - mysql_data:/var/lib/mysql
+
+  arch-minio:
+    image: quay.io/minio/minio
+    ports:
+      - "${MINIO_API_PORT:-9000}:9000"
+      - "${MINIO_CONSOLE_PORT:-9001}:9001"
+    environment:
+      - MINIO_ROOT_USER=admin
+      - MINIO_ROOT_PASSWORD=admin123
+    volumes:
+      - ./media:/data
+    command: server /data --console-address ":9001"
+
+volumes:
+  mysql_data:
