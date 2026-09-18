@@ -47,5 +47,12 @@ services:
       - ./media:/data
     command: server /data --console-address ":9001"
 
+  arch-docs:
+    image: nginx:alpine
+    volumes:
+      - ./docs:/usr/share/nginx/html
+    ports:
+      - "${DOCS_PORT:-3333}:80"
+
 volumes:
   mysql_data:
