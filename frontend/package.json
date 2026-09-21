@@ -15,9 +15,11 @@
     "@uppy/dashboard": "^6.0.0",
     "@uppy/react": "^6.0.0",
     "autoprefixer": "^10.6.1",
+    "lucide-react": "^0.469.0",
     "postcss": "^8.5.28",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
+    "react-router-dom": "^7.18.4",
     "tailwindcss": "^4.3.3"
   },
   "devDependencies": {
