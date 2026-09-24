@@ -3,19 +3,19 @@ import { AuthService } from './auth.service.js';
 
 @Controller('auth')
 export class AuthController {
-	constructor(private authService: AuthService) { }
+    constructor(private authService: AuthService) { }
 
-	@Post('login')
-	async login(@Body() body: any) {
-		const user = await this.authService.validateUser(body.email, body.senha);
-		if (!user) {
-			throw new UnauthorizedException('Credenciais inválidas');
-		}
-		return this.authService.login(user);
-	}
+    @Post('login')
+    async login(@Body() body: any) {
+        const user = await this.authService.validateUser(body.username, body.password);
+        if (!user) {
+            throw new UnauthorizedException('Credenciais inválidas');
+        }
+        return this.authService.login(user);
+    }
 
-	@Post('register')
-	async register(@Body() body: any) {
-		return this.authService.register(body);
-	}
+    @Post('register')
+    async register(@Body() body: any) {
+        return this.authService.register(body);
+    }
 }

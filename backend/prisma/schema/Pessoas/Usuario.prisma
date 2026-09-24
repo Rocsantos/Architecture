@@ -1,0 +1,36 @@
+model USUARIO {
+    id            String    @db.Char(36)      @id @default(uuid())
+    email         String    @db.VarChar(255)  @unique
+    username      String    @db.VarChar(63)   @unique
+    permissaoId   Int?      @db.TinyInt
+    equipeId      Int?      @db.TinyInt
+    criadoEm      DateTime  @default(now())
+    atualizadoEm  DateTime? @updatedAt
+    password      String    @db.VarChar(255)
+
+    equipe     EQUIPE?    @relation("EQUIPE_USUARIO_FK", fields: [equipeId], references: [id])
+    permissao  PERMISSAO? @relation("USUARIO_PERMISSAO_FK", fields: [permissaoId], references: [id])
+    admin      EQUIPE?    @relation("ADMIN_USUARIO_FK")
+    @@map("USUARIOS")
+}
+
+model PERMISSAO {
+    id    Int     @db.TinyInt     @id  @default(autoincrement())
+    name  String  @db.VarChar(63) @unique
+    desc  String? @db.VarChar(255)
+
+    usuarios  USUARIO[]  @relation("USUARIO_PERMISSAO_FK")
+    @@map("PAPEIS")
+}
+
+model EQUIPE {
+    id       Int     @db.TinyInt       @id  @default(autoincrement())
+    adminId  String  @db.Char(36)      @unique
+    name     String  @db.VarChar(63)
+    desc     String? @db.VarChar(255)
+
+    admin     USUARIO    @relation("ADMIN_USUARIO_FK", fields: [adminId], references: [id])
+    usuarios  USUARIO[]  @relation("EQUIPE_USUARIO_FK")
+
+    @@map("EQUIPES")
+}

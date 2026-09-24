@@ -34,7 +34,7 @@ services:
         depends_on:
             - arch-mysql
             - arch-minio
-        command: sh -c "npx prisma db push && npm run start:dev"
+        command: sh -c "npx prisma db push && pnpm run start:dev"
 
     arch-mysql:
         image: mysql:8
