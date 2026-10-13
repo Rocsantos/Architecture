@@ -28,17 +28,21 @@ npx prisma init
 npx nest g resource usuario --no-spec
 ```
 
-### Frontend (React + Vite)
+### Desktop
 ```bash
-# Inicializa o projeto Vite (caso ainda não tenha rodado)
-npx -y create-vite frontend --template react-ts
-cd frontend
+# 1. Criação do projeto base com Vite + React + TS e integração com o Tauri
+npm create tauri-app@latest appDesktop -- --manager npm --template react-ts
 
-# Instala as dependências necessárias
-npm install tailwindcss postcss autoprefixer @tanstack/react-query @uppy/core @uppy/react @uppy/dashboard
+# 2. Entrar no diretório criado
+cd appDesktop
+
+# 3. Instalar as dependências do Node
+npm install
+
+# 4. Instalar e inicializar o TailwindCSS
+npm install -D tailwindcss postcss autoprefixer
 npx tailwindcss init -p
 ```
-*(Nota: Os arquivos `tailwind.config.js` e `main.tsx` já foram gerados com a configuração certa).*
 
 ## 2. Iniciar a Orquestração Docker
 
@@ -53,7 +57,6 @@ docker-compose up -d
 - **Frontend**: http://localhost:5174
 - **Backend**: http://localhost:3001
 - **MySQL**: localhost:3307 (database: `gestao_escritorio`)
-- **MinIO (Console)**: http://localhost:9001 (User: admin / Pass: admin123)
 
 ## 3. Rodar as Migrations do Banco de Dados (Desenvolvimento)
 

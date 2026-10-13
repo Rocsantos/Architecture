@@ -23,10 +23,8 @@ Para resolver esses problemas com a máxima eficiência, adotamos a filosofia **
 
 Nossa *stack* tecnológica é composta por:
 
-- **Frontend (Interface):** Desenvolvido em **React + Vite** com TypeScript. Oferece uma experiência de uso extremamente rápida (Single Page Application) e uma interface responsiva, construída com TailwindCSS.
 - **Backend (API):** Desenvolvido em **NestJS** (Node.js). Um framework focado em arquitetura modular, que garante código limpo, testável e organizado para regras de negócio escaláveis.
 - **Banco de Dados Relacional:** **MySQL**, orquestrado através do **Prisma ORM**, garantindo integridade, segurança e facilidade nas consultas e relacionamentos de dados (Clientes -> Projetos -> Arquivos).
-- **Object Storage (Arquivos Pesados):** **MinIO** (S3 Compatible). Resolve a dor do armazenamento de imagens e plantas. Em vez de salvar arquivos direto no banco ou em disco de forma desorganizada, usamos um storage de objetos profissional.
 - **Infraestrutura e Deploy:** Totalmente conteinerizado via **Docker e Docker Compose**, contando com configurações isoladas via Multi-stage builds para **Desenvolvimento** (com hot-reload) e **Produção** (otimizado via NGINX).
 
 ---

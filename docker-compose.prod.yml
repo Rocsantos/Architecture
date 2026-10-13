@@ -1,15 +1,4 @@
 services:
-    arch-frontend:
-        build:
-            context: ./frontend
-            dockerfile: Dockerfile
-            target: production
-        ports:
-            - "${FRONTEND_PORT:-80}:80"
-        depends_on:
-            - arch-backend
-            - arch-minio
-
     arch-backend:
         build:
             context: ./backend
@@ -30,22 +19,10 @@ services:
         ports:
             - "${MYSQL_PORT:-3307}:3306"
         environment:
-            - MYSQL_ROOT_PASSWORD=root
+            - MYSQL_ROOT_PASSWORD=${PASSWORD_ADMIN}
             - MYSQL_DATABASE=gestao_escritorio
         volumes:
             - mysql_data:/var/lib/mysql
-
-    arch-minio:
-        image: quay.io/minio/minio
-        ports:
-            - "${MINIO_API_PORT:-9000}:9000"
-            - "${MINIO_CONSOLE_PORT:-9001}:9001"
-        environment:
-            - MINIO_ROOT_USER=admin
-            - MINIO_ROOT_PASSWORD=admin123
-        volumes:
-            - ./media:/data
-        command: server /data --console-address ":9001"
 
     arch-docs:
         image: nginx:alpine

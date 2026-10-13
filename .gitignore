@@ -1,3 +1,5 @@
+Beth/
+
 # Logs
 logs
 *.log
@@ -144,8 +146,5 @@ vite.config.ts.timestamp-*
 
 # MySQL
 data/**
-
-# MinIO
-media/**
 
 !*/.keep
