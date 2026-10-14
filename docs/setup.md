@@ -31,10 +31,10 @@ npx nest g resource usuario --no-spec
 ### Desktop
 ```bash
 # 1. Criação do projeto base com Vite + React + TS e integração com o Tauri
-npm create tauri-app@latest appDesktop -- --manager npm --template react-ts
+npm create tauri-app@latest desktop -- --manager npm --template react-ts
 
 # 2. Entrar no diretório criado
-cd appDesktop
+cd desktop
 
 # 3. Instalar as dependências do Node
 npm install

@@ -1,51 +1,111 @@
-import { useState } from "react";
-import reactLogo from "./assets/react.svg";
-import { invoke } from "@tauri-apps/api/core";
-import "./App.css";
+import React, { useState } from 'react';
+import './App.css';
+import { ThemeProvider } from './services/theme.context';
+import { AuthProvider, useAuth } from './services/auth.context';
+import { LoginPage } from './pages/auth/login';
+import { MainLayout } from './components/layouts/MainLayout';
+import { Dashboard } from './pages/dashboard/Dashboard';
 
-function App() {
-  const [greetMsg, setGreetMsg] = useState("");
-  const [name, setName] = useState("");
+const AppContent: React.FC = () => {
+    const { isAuthenticated, isLoading } = useAuth();
+    const [currentView, setCurrentView] = useState<string>('dashboard');
 
-  async function greet() {
-    // Learn more about Tauri commands at https://tauri.app/develop/calling-rust/
-    setGreetMsg(await invoke("greet", { name }));
-  }
+    if (isLoading) {
+        return (
+            <div className="loading-splash-screen">
+                <div className="loading-spinner-ring" />
+                <span className="loading-text">Iniciando Vital Arquitetura...</span>
+            </div>
+        );
+    }
 
-  return (
-    <main className="container">
-      <h1>Welcome to Tauri + React</h1>
+    if (!isAuthenticated) {
+        return <LoginPage onSuccess={() => setCurrentView('dashboard')} />;
+    }
 
-      <div className="row">
-        <a href="https://vite.dev" target="_blank">
-          <img src="/vite.svg" className="logo vite" alt="Vite logo" />
-        </a>
-        <a href="https://tauri.app" target="_blank">
-          <img src="/tauri.svg" className="logo tauri" alt="Tauri logo" />
-        </a>
-        <a href="https://react.dev" target="_blank">
-          <img src={reactLogo} className="logo react" alt="React logo" />
-        </a>
-      </div>
-      <p>Click on the Tauri, Vite, and React logos to learn more.</p>
+    return (
+        <MainLayout currentView={currentView} onNavigate={setCurrentView}>
+            {currentView === 'dashboard' && (
+                <Dashboard onNavigate={setCurrentView} />
+            )}
+            {currentView === 'clientes' && (
+                <div className="dashboard-content-wrapper">
+                    <header className="dashboard-topbar">
+                        <div>
+                            <span className="welcome-date">Módulo de Clientes</span>
+                            <h1 className="welcome-title">Clientes do Escritório</h1>
+                        </div>
+                    </header>
+                    <div className="dashboard-panel-card">
+                        <p style={{ color: 'var(--text-secondary)', marginBottom: '1rem' }}>
+                            Gerenciamento e cadastro de pessoas físicas e jurídicas integrado à API NestJS.
+                        </p>
+                        <button
+                            type="button"
+                            className="vital-btn vital-btn-primary"
+                            onClick={() => setCurrentView('dashboard')}
+                        >
+                            ← Voltar ao Início
+                        </button>
+                    </div>
+                </div>
+            )}
+            {currentView === 'projetos' && (
+                <div className="dashboard-content-wrapper">
+                    <header className="dashboard-topbar">
+                        <div>
+                            <span className="welcome-date">Projetos & Plantas</span>
+                            <h1 className="welcome-title">Projetos Arquitetônicos</h1>
+                        </div>
+                    </header>
+                    <div className="dashboard-panel-card">
+                        <p style={{ color: 'var(--text-secondary)', marginBottom: '1rem' }}>
+                            Projetos em andamento e acesso direto aos arquivos DWG e modelos BIM.
+                        </p>
+                        <button
+                            type="button"
+                            className="vital-btn vital-btn-primary"
+                            onClick={() => setCurrentView('dashboard')}
+                        >
+                            ← Voltar ao Início
+                        </button>
+                    </div>
+                </div>
+            )}
+            {currentView === 'sincronizacao' && (
+                <div className="dashboard-content-wrapper">
+                    <header className="dashboard-topbar">
+                        <div>
+                            <span className="welcome-date">Sincronização & Rede</span>
+                            <h1 className="welcome-title">Monitoramento de Volumes UNC</h1>
+                        </div>
+                    </header>
+                    <div className="dashboard-panel-card">
+                        <p style={{ color: 'var(--text-secondary)', marginBottom: '1rem' }}>
+                            Status dos volumes de rede e agente de segundo plano no System Tray.
+                        </p>
+                        <button
+                            type="button"
+                            className="vital-btn vital-btn-primary"
+                            onClick={() => setCurrentView('dashboard')}
+                        >
+                            ← Voltar ao Início
+                        </button>
+                    </div>
+                </div>
+            )}
+        </MainLayout>
+    );
+};
 
-      <form
-        className="row"
-        onSubmit={(e) => {
-          e.preventDefault();
-          greet();
-        }}
-      >
-        <input
-          id="greet-input"
-          onChange={(e) => setName(e.currentTarget.value)}
-          placeholder="Enter a name..."
-        />
-        <button type="submit">Greet</button>
-      </form>
-      <p>{greetMsg}</p>
-    </main>
-  );
+export function App() {
+    return (
+        <ThemeProvider>
+            <AuthProvider>
+                <AppContent />
+            </AuthProvider>
+        </ThemeProvider>
+    );
 }
 
 export default App;

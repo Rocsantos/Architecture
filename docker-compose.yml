@@ -1,5 +1,3 @@
-version: '3.8'
-
 services:
     arch-backend:
         build:
@@ -16,7 +14,7 @@ services:
             - JWT_SECRET=${JWT_SECRET:-chave-ultra-secreta-para-tokens-jwt}
         depends_on:
             - arch-mysql
-        command: sh -c "npx prisma db push && pnpm run start:dev"
+        command: sh -c "npx prisma db push && pnpm run start:debug"
 
     arch-mysql:
         image: mysql:8
