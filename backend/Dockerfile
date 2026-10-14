@@ -6,7 +6,7 @@ COPY package.json pnpm-lock.yaml* pnpm-workspace.yaml* ./
 COPY prisma ./prisma
 RUN pnpm install
 COPY . .
-CMD ["pnpm", "run", "start:dev"]
+CMD ["pnpm", "run", "start:debug"]
 
 # === BUILD STAGE ===
 FROM node:lts-alpine AS build

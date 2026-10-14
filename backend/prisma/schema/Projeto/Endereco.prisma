@@ -1,0 +1,14 @@
+model Endereco {
+    id  Int @db.Int @id @default(autoincrement())
+    cep String @db.Char(8)
+    estado String @db.Char(2)
+    cidade String @db.VarChar(255)
+    bairro String @db.VarChar(255)
+    logradouro String @db.VarChar(255)
+    numero String @db.VarChar(10)
+    complemento String? @db.VarChar(255)
+    criadoEm DateTime @default(now())
+    atualizadoEm DateTime? @updatedAt
+
+    @@map("ENDERECOS")
+}

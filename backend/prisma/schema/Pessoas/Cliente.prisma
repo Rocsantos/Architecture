@@ -1,0 +1,16 @@
+model Cliente {
+    id    Int      @db.Int           @id  @default(autoincrement())
+    pfId  String   @db.Char(36)      @unique
+    pjId  String?  @db.Char(36)      @unique
+
+    email         String    @unique
+    celular       String?   @db.Char(16)
+    telefone      String?   @db.Char(16)
+    criadoEm      DateTime  @default(now())
+    atualizadoEm  DateTime? @updatedAt
+
+    PF  PessoaFisica    @relation("CLIENTE_PF_FK", fields: [pfId], references: [id])
+    PJ  PessoaJuridica? @relation("CLIENTE_PJ_FK", fields: [pjId], references: [id])
+
+    @@map("Cliente")
+}

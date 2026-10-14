@@ -7,19 +7,17 @@ export class UserService {
     constructor(private prisma: PrismaService) { }
 
     async create(data: any) {
-        const existingUser = await this.prisma
-            .uSUARIO.findUnique({
-                where: { email: data.email },
-            });
+        const existingUser = await this.prisma.usuario.findUnique({
+            where: { email: data.email },
+        });
 
         if (existingUser) {
             throw new ConflictException('Email já está em uso.');
         }
 
-        const existingUsername = await this.prisma
-            .uSUARIO.findUnique({
-                where: { username: data.username },
-            });
+        const existingUsername = await this.prisma.usuario.findUnique({
+            where: { username: data.username },
+        });
 
         if (existingUsername) {
             throw new ConflictException('Username já está em uso.');
@@ -28,7 +26,7 @@ export class UserService {
         const saltRounds = 10;
         const password = await bcrypt.hash(data.password, saltRounds);
 
-        const user = await this.prisma.uSUARIO.create({
+        const user = await this.prisma.usuario.create({
             data: {
                 username: data.username,
                 email: data.email,
@@ -41,7 +39,7 @@ export class UserService {
     }
 
     async findAll() {
-        const users = await this.prisma.uSUARIO.findMany();
+        const users = await this.prisma.usuario.findMany();
         return users.map((user: any) => {
             const { password, ...result } = user;
             return result;
@@ -49,7 +47,7 @@ export class UserService {
     }
 
     async findOne(id: string) {
-        const user = await this.prisma.uSUARIO.findUnique({
+        const user = await this.prisma.usuario.findUnique({
             where: { id },
         });
         if (!user) {
@@ -60,20 +58,20 @@ export class UserService {
     }
 
     async findByEmail(email: string) {
-        return this.prisma.uSUARIO.findUnique({
+        return this.prisma.usuario.findUnique({
             where: { email },
         });
     }
 
     async findByUsername(username: string) {
-        return this.prisma.uSUARIO.findUnique({
+        return this.prisma.usuario.findUnique({
             where: { username },
         });
     }
 
     async remove(id: string) {
         try {
-            await this.prisma.uSUARIO.delete({
+            await this.prisma.usuario.delete({
                 where: { id },
             });
             return { message: 'Usuário deletado com sucesso.' };

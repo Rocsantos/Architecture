@@ -1,0 +1,37 @@
+model PessoaFisica {
+    id              String    @db.Char(36)     @id  @default(uuid())
+    cpf             String    @db.Char(14)     @unique
+    estadoCivilId   Int?      @db.TinyInt
+    nome            String    @db.VarChar(255)
+    dataNascimento  DateTime  @db.Date
+    criadoEm        DateTime  @default(now())
+    atualizadoEm    DateTime? @updatedAt
+
+    estadocivil    EstadoCivil?    @relation("PF_ESTADOCIVIL_FK", fields: [estadoCivilId], references: [id])
+    cliente        Cliente?        @relation("CLIENTE_PF_FK")
+    representante  PessoaJuridica? @relation("PJ_PF_FK")
+    rg             Rg?             @relation("RG_PF_FK")
+
+    @@map("PessoaFisica")
+}
+
+model Rg {
+    pfId         String    @db.Char(36)  @id
+    rg           String    @db.Char(20)  @unique
+    uf           String    @db.Char(2)
+    orgao        String    @db.Char(10)
+    dataEmissao  DateTime  @db.Date
+
+    PF  PessoaFisica  @relation("RG_PF_FK", fields: [pfId], references: [id])
+
+    @@map("RG")
+}
+
+model EstadoCivil {
+    id    Int     @db.TinyInt      @id  @default(autoincrement())
+    desc  String  @db.VarChar(20)  @unique
+
+    pfs  PessoaFisica[]  @relation("PF_ESTADOCIVIL_FK")
+
+    @@map("EstadoCivil")
+}
