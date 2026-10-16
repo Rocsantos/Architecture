@@ -2,9 +2,12 @@ import React, { useState } from 'react';
 import './App.css';
 import { ThemeProvider } from './services/theme.context';
 import { AuthProvider, useAuth } from './services/auth.context';
-import { LoginPage } from './pages/auth/login';
-import { MainLayout } from './components/layouts/MainLayout';
-import { Dashboard } from './pages/dashboard/Dashboard';
+import LoginPage from './pages/auth/login';
+import MainLayout from './components/layouts/MainLayout';
+import Dashboard from './pages/dashboard/Dashboard';
+
+import AbaCliente from './pages/cliente/AbaCliente';
+import CadastrarCliente from './pages/cliente/CadastrarCliente';
 
 const AppContent: React.FC = () => {
     const { isAuthenticated, isLoading } = useAuth();
@@ -25,31 +28,9 @@ const AppContent: React.FC = () => {
 
     return (
         <MainLayout currentView={currentView} onNavigate={setCurrentView}>
-            {currentView === 'dashboard' && (
-                <Dashboard onNavigate={setCurrentView} />
-            )}
-            {currentView === 'clientes' && (
-                <div className="dashboard-content-wrapper">
-                    <header className="dashboard-topbar">
-                        <div>
-                            <span className="welcome-date">Módulo de Clientes</span>
-                            <h1 className="welcome-title">Clientes do Escritório</h1>
-                        </div>
-                    </header>
-                    <div className="dashboard-panel-card">
-                        <p style={{ color: 'var(--text-secondary)', marginBottom: '1rem' }}>
-                            Gerenciamento e cadastro de pessoas físicas e jurídicas integrado à API NestJS.
-                        </p>
-                        <button
-                            type="button"
-                            className="vital-btn vital-btn-primary"
-                            onClick={() => setCurrentView('dashboard')}
-                        >
-                            ← Voltar ao Início
-                        </button>
-                    </div>
-                </div>
-            )}
+            {currentView === 'dashboard' && (<Dashboard onNavigate={setCurrentView} />)}
+            {currentView === 'clientes' && (<AbaCliente />)}
+            {currentView === 'cadastrar-cliente' && (<CadastrarCliente />)}
             {currentView === 'projetos' && (
                 <div className="dashboard-content-wrapper">
                     <header className="dashboard-topbar">

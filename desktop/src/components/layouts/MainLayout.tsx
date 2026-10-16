@@ -1,5 +1,5 @@
 import React from 'react';
-import { SideBar } from '../ui/SideBar';
+import { SideBar } from '../ui/sidebar/SideBar';
 
 interface MainLayoutProps {
     children: React.ReactNode;

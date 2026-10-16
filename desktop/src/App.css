@@ -11,9 +11,22 @@
     --bg-surface: #ffffff;
     --bg-surface-elevated: #ffffff;
     --bg-surface-glass: rgba(255, 255, 255, 0.85);
-    --bg-sidebar: #0f172a;
-    --bg-sidebar-hover: rgba(255, 255, 255, 0.08);
-    --bg-sidebar-active: rgba(14, 165, 233, 0.15);
+    --bg-sidebar: #ffffff;
+    --bg-sidebar-hover: #f1f5f9;
+    --bg-sidebar-active: rgba(2, 132, 199, 0.1);
+    --sidebar-border: #e2e8f0;
+    --sidebar-text-primary: #0f172a;
+    --sidebar-text-secondary: #475569;
+    --sidebar-text-muted: #94a3b8;
+    --sidebar-active-color: #0284c7;
+    --sidebar-card-bg: #f8fafc;
+    --sidebar-card-border: #e2e8f0;
+    --sidebar-toggle-bg: #f1f5f9;
+    --sidebar-toggle-border: #e2e8f0;
+    --sidebar-toggle-btn-color: #64748b;
+    --sidebar-toggle-active-bg: #ffffff;
+    --sidebar-toggle-active-color: #0284c7;
+    --sidebar-toggle-active-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
     --bg-input: #f8fafc;
 
     --text-primary: #0f172a;
@@ -58,6 +71,19 @@ html.dark,
     --bg-sidebar: #0b0f19;
     --bg-sidebar-hover: rgba(255, 255, 255, 0.06);
     --bg-sidebar-active: rgba(56, 189, 248, 0.16);
+    --sidebar-border: rgba(255, 255, 255, 0.08);
+    --sidebar-text-primary: #f8fafc;
+    --sidebar-text-secondary: #94a3b8;
+    --sidebar-text-muted: #64748b;
+    --sidebar-active-color: #38bdf8;
+    --sidebar-card-bg: rgba(255, 255, 255, 0.04);
+    --sidebar-card-border: rgba(255, 255, 255, 0.06);
+    --sidebar-toggle-bg: rgba(0, 0, 0, 0.25);
+    --sidebar-toggle-border: rgba(255, 255, 255, 0.08);
+    --sidebar-toggle-btn-color: #94a3b8;
+    --sidebar-toggle-active-bg: rgba(255, 255, 255, 0.12);
+    --sidebar-toggle-active-color: #ffffff;
+    --sidebar-toggle-active-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
     --bg-input: #0b1120;
 
     --text-primary: #f8fafc;
@@ -94,6 +120,19 @@ html.dark,
         --bg-sidebar: #0b0f19;
         --bg-sidebar-hover: rgba(255, 255, 255, 0.06);
         --bg-sidebar-active: rgba(56, 189, 248, 0.16);
+        --sidebar-border: rgba(255, 255, 255, 0.08);
+        --sidebar-text-primary: #f8fafc;
+        --sidebar-text-secondary: #94a3b8;
+        --sidebar-text-muted: #64748b;
+        --sidebar-active-color: #38bdf8;
+        --sidebar-card-bg: rgba(255, 255, 255, 0.04);
+        --sidebar-card-border: rgba(255, 255, 255, 0.06);
+        --sidebar-toggle-bg: rgba(0, 0, 0, 0.25);
+        --sidebar-toggle-border: rgba(255, 255, 255, 0.08);
+        --sidebar-toggle-btn-color: #94a3b8;
+        --sidebar-toggle-active-bg: rgba(255, 255, 255, 0.12);
+        --sidebar-toggle-active-color: #ffffff;
+        --sidebar-toggle-active-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
         --bg-input: #0b1120;
 
         --text-primary: #f8fafc;
@@ -126,7 +165,9 @@ html.dark,
     padding: 0;
 }
 
-html, body, #root {
+html,
+body,
+#root {
     width: 100%;
     height: 100%;
     overflow: hidden;
@@ -138,7 +179,10 @@ html, body, #root {
     user-select: none;
 }
 
-input, button, textarea, select {
+input,
+button,
+textarea,
+select {
     font-family: inherit;
     user-select: auto;
 }
@@ -148,13 +192,16 @@ input, button, textarea, select {
     width: 6px;
     height: 6px;
 }
+
 ::-webkit-scrollbar-track {
     background: transparent;
 }
+
 ::-webkit-scrollbar-thumb {
     background: rgba(148, 163, 184, 0.3);
     border-radius: 9999px;
 }
+
 ::-webkit-scrollbar-thumb:hover {
     background: rgba(148, 163, 184, 0.5);
 }
@@ -177,11 +224,9 @@ input, button, textarea, select {
     flex-direction: column;
     height: 100vh;
     overflow: hidden;
-    background: radial-gradient(
-        circle at 80% 20%,
-        rgba(56, 189, 248, 0.05) 0%,
-        transparent 50%
-    );
+    background: radial-gradient(circle at 80% 20%,
+            rgba(56, 189, 248, 0.05) 0%,
+            transparent 50%);
 }
 
 .vital-content-scroll {
@@ -199,12 +244,55 @@ input, button, textarea, select {
     width: 260px;
     height: 100vh;
     background-color: var(--bg-sidebar);
-    color: #f8fafc;
+    color: var(--sidebar-text-primary, #f8fafc);
     display: flex;
     flex-direction: column;
-    border-right: 1px solid rgba(255, 255, 255, 0.08);
+    border-right: 1px solid var(--sidebar-border, rgba(255, 255, 255, 0.08));
     flex-shrink: 0;
     z-index: 30;
+    transition: width 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    overflow: hidden;
+}
+
+.vital-sidebar--collapsed {
+    width: 72px;
+}
+
+/* Botão de colapsar/expandir */
+.sidebar-collapse-btn {
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+    width: 100%;
+    padding: 0.55rem 0.85rem;
+    margin: 0 auto;
+    border: none;
+    background: transparent;
+    color: var(--sidebar-text-muted, #64748b);
+    font-size: 0.82rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    border-bottom: 1px solid var(--sidebar-border, rgba(255, 255, 255, 0.06));
+}
+
+.sidebar-collapse-btn:hover {
+    color: var(--sidebar-text-primary, #f8fafc);
+    background: var(--bg-sidebar-hover);
+}
+
+.vital-sidebar--collapsed .sidebar-collapse-btn {
+    justify-content: center;
+    padding: 0.55rem;
+}
+
+.sidebar-collapse-icon {
+    transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    flex-shrink: 0;
+}
+
+.sidebar-collapse-icon--rotated {
+    transform: rotate(180deg);
 }
 
 .sidebar-brand {
@@ -212,7 +300,13 @@ input, button, textarea, select {
     align-items: center;
     gap: 0.85rem;
     padding: 1.5rem 1.25rem;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    border-bottom: none;
+    transition: padding 0.25s ease;
+}
+
+.vital-sidebar--collapsed .sidebar-brand {
+    justify-content: center;
+    padding: 1.25rem 0.85rem;
 }
 
 .sidebar-brand-icon {
@@ -225,6 +319,7 @@ input, button, textarea, select {
     align-items: center;
     justify-content: center;
     box-shadow: 0 4px 12px rgba(2, 132, 199, 0.35);
+    flex-shrink: 0;
 }
 
 .sidebar-brand-text {
@@ -237,7 +332,8 @@ input, button, textarea, select {
     font-weight: 700;
     font-size: 1.15rem;
     letter-spacing: -0.02em;
-    color: #ffffff;
+    color: var(--sidebar-text-primary, #ffffff);
+    white-space: nowrap;
 }
 
 .sidebar-brand-text .brand-badge {
@@ -259,10 +355,11 @@ input, button, textarea, select {
     font-size: 0.72rem;
     text-transform: uppercase;
     letter-spacing: 0.08em;
-    color: #64748b;
+    color: var(--sidebar-text-muted, #64748b);
     font-weight: 600;
     margin-bottom: 0.75rem;
     padding-left: 0.5rem;
+    white-space: nowrap;
 }
 
 .sidebar-menu-list {
@@ -281,23 +378,29 @@ input, button, textarea, select {
     border-radius: var(--radius-md);
     border: none;
     background: transparent;
-    color: #94a3b8;
+    color: var(--sidebar-text-secondary, #94a3b8);
     font-size: 0.92rem;
     font-weight: 500;
     cursor: pointer;
     transition: all 0.2s ease;
     position: relative;
     text-align: left;
+    white-space: nowrap;
+}
+
+.vital-sidebar--collapsed .sidebar-nav-link {
+    justify-content: center;
+    padding: 0.7rem;
 }
 
 .sidebar-nav-link:hover {
     background: var(--bg-sidebar-hover);
-    color: #f8fafc;
+    color: var(--sidebar-text-primary, #f8fafc);
 }
 
 .sidebar-nav-link.active {
     background: var(--bg-sidebar-active);
-    color: #38bdf8;
+    color: var(--sidebar-active-color, #38bdf8);
     font-weight: 600;
 }
 
@@ -315,16 +418,21 @@ input, button, textarea, select {
     width: 6px;
     height: 6px;
     border-radius: 9999px;
-    background-color: #38bdf8;
-    box-shadow: 0 0 8px #38bdf8;
+    background-color: var(--sidebar-active-color, #38bdf8);
+    box-shadow: 0 0 8px var(--sidebar-active-color, #38bdf8);
 }
 
 .sidebar-footer {
     padding: 1rem 0.85rem;
-    border-top: 1px solid rgba(255, 255, 255, 0.06);
+    border-top: 1px solid var(--sidebar-border, rgba(255, 255, 255, 0.06));
     display: flex;
     flex-direction: column;
     gap: 0.85rem;
+}
+
+.vital-sidebar--collapsed .sidebar-footer {
+    padding: 0.75rem 0.5rem;
+    align-items: center;
 }
 
 .sidebar-theme-container {
@@ -337,9 +445,10 @@ input, button, textarea, select {
     font-size: 0.7rem;
     text-transform: uppercase;
     letter-spacing: 0.06em;
-    color: #64748b;
+    color: var(--sidebar-text-muted, #64748b);
     font-weight: 600;
     padding-left: 0.3rem;
+    white-space: nowrap;
 }
 
 .sidebar-user-card {
@@ -348,8 +457,15 @@ input, button, textarea, select {
     gap: 0.75rem;
     padding: 0.65rem 0.75rem;
     border-radius: var(--radius-md);
-    background: rgba(255, 255, 255, 0.04);
-    border: 1px solid rgba(255, 255, 255, 0.06);
+    background: var(--sidebar-card-bg, rgba(255, 255, 255, 0.04));
+    border: 1px solid var(--sidebar-card-border, rgba(255, 255, 255, 0.06));
+    transition: all 0.25s ease;
+}
+
+.vital-sidebar--collapsed .sidebar-user-card {
+    flex-direction: column;
+    gap: 0.35rem;
+    padding: 0.5rem;
 }
 
 .user-avatar-small {
@@ -376,7 +492,7 @@ input, button, textarea, select {
 .user-name-mini {
     font-size: 0.85rem;
     font-weight: 600;
-    color: #f8fafc;
+    color: var(--sidebar-text-primary, #f8fafc);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -384,7 +500,7 @@ input, button, textarea, select {
 
 .user-role-mini {
     font-size: 0.72rem;
-    color: #64748b;
+    color: var(--sidebar-text-muted, #64748b);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -393,7 +509,7 @@ input, button, textarea, select {
 .sidebar-logout-btn {
     background: transparent;
     border: none;
-    color: #94a3b8;
+    color: var(--sidebar-text-secondary, #94a3b8);
     width: 28px;
     height: 28px;
     border-radius: var(--radius-sm);
@@ -416,10 +532,10 @@ input, button, textarea, select {
 .theme-toggle-group {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
-    background: rgba(0, 0, 0, 0.25);
+    background: var(--sidebar-toggle-bg, rgba(0, 0, 0, 0.25));
     padding: 3px;
     border-radius: var(--radius-sm);
-    border: 1px solid rgba(255, 255, 255, 0.08);
+    border: 1px solid var(--sidebar-toggle-border, rgba(255, 255, 255, 0.08));
 }
 
 .theme-toggle-btn {
@@ -431,7 +547,7 @@ input, button, textarea, select {
     border: none;
     border-radius: 4px;
     background: transparent;
-    color: #94a3b8;
+    color: var(--sidebar-toggle-btn-color, #94a3b8);
     font-size: 0.75rem;
     font-weight: 500;
     cursor: pointer;
@@ -439,14 +555,14 @@ input, button, textarea, select {
 }
 
 .theme-toggle-btn:hover {
-    color: #ffffff;
+    color: var(--sidebar-text-primary, #ffffff);
 }
 
 .theme-toggle-btn.active {
-    background: rgba(255, 255, 255, 0.12);
-    color: #ffffff;
+    background: var(--sidebar-toggle-active-bg, rgba(255, 255, 255, 0.12));
+    color: var(--sidebar-toggle-active-color, #ffffff);
     font-weight: 600;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+    box-shadow: var(--sidebar-toggle-active-shadow, 0 1px 3px rgba(0, 0, 0, 0.3));
 }
 
 .theme-toggle-compact {
@@ -489,6 +605,7 @@ input, button, textarea, select {
         opacity: 0;
         transform: translateY(-8px);
     }
+
     to {
         opacity: 1;
         transform: translateY(0);
@@ -544,6 +661,7 @@ input, button, textarea, select {
     cursor: pointer;
     padding: 2px;
 }
+
 .vital-alert-close:hover {
     opacity: 1;
 }
@@ -561,7 +679,7 @@ input, button, textarea, select {
     overflow: hidden;
     background-color: var(--bg-body);
     /* Blueprint architectural grid pattern */
-    background-image: 
+    background-image:
         radial-gradient(circle at 50% 30%, rgba(2, 132, 199, 0.08) 0%, transparent 70%),
         linear-gradient(to right, var(--border-color) 1px, transparent 1px),
         linear-gradient(to bottom, var(--border-color) 1px, transparent 1px);
@@ -611,10 +729,13 @@ input, button, textarea, select {
 }
 
 @keyframes pulseDot {
-    0%, 100% {
+
+    0%,
+    100% {
         opacity: 1;
         transform: scale(1);
     }
+
     50% {
         opacity: 0.65;
         transform: scale(1.15);
@@ -649,6 +770,7 @@ input, button, textarea, select {
         opacity: 0;
         transform: translateY(16px) scale(0.98);
     }
+
     to {
         opacity: 1;
         transform: translateY(0) scale(1);
@@ -694,6 +816,7 @@ input, button, textarea, select {
 }
 
 .form-group {
+    width: 100%;
     display: flex;
     flex-direction: column;
     gap: 0.45rem;
@@ -750,7 +873,7 @@ input, button, textarea, select {
     box-shadow: 0 0 0 3px var(--primary-glow);
 }
 
-.vital-input:focus ~ .input-icon {
+.vital-input:focus~.input-icon {
     color: var(--primary);
 }
 
@@ -901,6 +1024,7 @@ input, button, textarea, select {
         opacity: 0;
         transform: translateY(6px);
     }
+
     to {
         opacity: 1;
         transform: translateY(0);
