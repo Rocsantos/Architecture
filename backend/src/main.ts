@@ -8,7 +8,7 @@ async function bootstrap() {
     });
 
     // Habilitando CORS para permitir requisições do frontend
-    app.enableCors();
+    app.enableCors({ origin: '*' });
 
     // Configuração do Swagger
     const config = new DocumentBuilder()

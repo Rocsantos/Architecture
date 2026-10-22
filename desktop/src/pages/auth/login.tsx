@@ -6,9 +6,10 @@ import { ThemeToggle } from '../../components/ui/ThemeToggle';
 
 interface LoginPageProps {
     onSuccess?: () => void;
+    onNavigate?: (view: string) => void;
 }
 
-export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess }) => {
+export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onNavigate }) => {
     const { login } = useAuth();
 
     const [username, setUsername] = useState('');
@@ -56,6 +57,8 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess }) => {
             // Usuário autenticado com sucesso
             if (onSuccess) {
                 onSuccess();
+            } else if (onNavigate) {
+                onNavigate('dashboard');
             }
         } catch (error: any) {
             console.error('Falha de login:', error);

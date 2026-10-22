@@ -8,6 +8,7 @@ import { AuthModule } from './auth/auth.module.js';
 import { ClienteModule } from './pessoas/cliente/cliente.module.js';
 import { PessoaFisicaModule } from './pessoas/pessoaFisica/pessoaFisica.module.js';
 import { PessoaJuridicaModule } from './pessoas/pessoaJuridica/pessoaJuridica.module.js';
+import { ServicoModule } from './projeto/servico/servico.module.js';
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
@@ -26,6 +27,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
         ClienteModule,
         PessoaFisicaModule,
         PessoaJuridicaModule,
+        ServicoModule,
     ],
     controllers: [AppController],
     providers: [AppService],

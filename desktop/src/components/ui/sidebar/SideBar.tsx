@@ -134,7 +134,9 @@ export const SideBar: React.FC<SideBarProps> = ({
                     {!collapsed && <span className="sidebar-nav-title">Navegação</span>}
                     <ul className="sidebar-menu-list">
                         {menuItems.map((item) => {
-                            const isActive = currentView === item.id;
+                            const isClientesActive = item.id === 'clientes' && (currentView === 'clientes' || currentView === 'cadastrar-cliente' || currentView === 'listar-cliente');
+                            const isServicosActive = item.id === 'servicos' && (currentView === 'servicos' || currentView === 'cadastrar-tipo-servico');
+                            const isActive = currentView === item.id || isClientesActive || isServicosActive;
                             return (
                                 <li key={item.id} className="sidebar-menu-item">
                                     <button
@@ -157,9 +159,13 @@ export const SideBar: React.FC<SideBarProps> = ({
                 <SideBarFooter collapsed />
             </aside>
 
-            {/* Segunda Barra Lateral (Abre apenas se "Clientes" estiver ativo) */}
-            {currentView === 'clientes' && (<SideBarCliente onNavigate={onNavigate} />)}
-            {currentView === 'servicos' && (<SideBarServico onNavigate={onNavigate} />)}
+            {/* Segunda Barra Lateral (Abre se "Clientes" ou suas rotas estiverem ativas) */}
+            {(currentView === 'clientes' || currentView === 'cadastrar-cliente' || currentView === 'listar-cliente') && (
+                <SideBarCliente onNavigate={onNavigate} />
+            )}
+            {(currentView === 'servicos' || currentView === 'cadastrar-tipo-servico') && (
+                <SideBarServico onNavigate={onNavigate} />
+            )}
         </div>
     );
 };
