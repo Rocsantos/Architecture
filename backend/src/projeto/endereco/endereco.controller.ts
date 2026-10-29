@@ -1,0 +1,73 @@
+import { Controller, Get, Post, Put, Delete, Body, Param, Query } from '@nestjs/common';
+import { ApiTags, ApiOperation, ApiResponse, ApiParam, ApiQuery, ApiBody } from '@nestjs/swagger';
+import { EnderecoService, IEndereco, IImovelCliente } from './endereco.service.js';
+
+@ApiTags('Endereços e Imóveis')
+@Controller('endereco')
+export class EnderecoController {
+    constructor(private readonly enderecoService: EnderecoService) { }
+
+    @ApiOperation({ summary: 'Busca todos os endereços ativos com paginação' })
+    @ApiQuery({ name: 'pagina', required: false, type: Number, example: 1 })
+    @ApiQuery({ name: 'tamanho', required: false, type: Number, example: 10 })
+    @ApiResponse({ status: 200, description: 'Lista paginada de endereços' })
+    @Get()
+    enderecoBuscarTodos(
+        @Query('pagina') pagina: string = '1',
+        @Query('tamanho') tamanho: string = '10',
+    ) {
+        return this.enderecoService.enderecoBuscarTodos(Number(pagina), Number(tamanho));
+    }
+
+    @ApiOperation({ summary: 'Busca um endereço por ID' })
+    @ApiParam({ name: 'id', description: 'ID do endereço' })
+    @ApiResponse({ status: 200, description: 'Endereço encontrado' })
+    @ApiResponse({ status: 404, description: 'Endereço não encontrado' })
+    @Get(':id')
+    enderecoBuscarPorId(@Param('id') id: string) {
+        return this.enderecoService.enderecoBuscarPorId(Number(id));
+    }
+
+    @ApiOperation({ summary: 'Busca os imóveis vinculados a um cliente' })
+    @ApiParam({ name: 'clienteId', description: 'ID do cliente' })
+    @ApiResponse({ status: 200, description: 'Lista de imóveis do cliente' })
+    @Get('cliente/:clienteId')
+    enderecoBuscarImoveisPorCliente(@Param('clienteId') clienteId: string) {
+        return this.enderecoService.enderecoBuscarImoveisPorCliente(Number(clienteId));
+    }
+
+    @ApiOperation({ summary: 'Cadastra um novo endereço com opção de vincular a cliente' })
+    @ApiBody({ type: IEndereco })
+    @ApiResponse({ status: 201, description: 'Endereço cadastrado com sucesso' })
+    @Post()
+    enderecoCadastrar(@Body() data: IEndereco) {
+        return this.enderecoService.enderecoCadastrar(data);
+    }
+
+    @ApiOperation({ summary: 'Vincula um endereço existente como imóvel de um cliente' })
+    @ApiBody({ type: IImovelCliente })
+    @ApiResponse({ status: 201, description: 'Imóvel vinculado com sucesso' })
+    @Post('vincular-imovel')
+    enderecoVincularImovel(@Body() data: IImovelCliente) {
+        return this.enderecoService.enderecoVincularImovel(data);
+    }
+
+    @ApiOperation({ summary: 'Atualiza um endereço existente' })
+    @ApiParam({ name: 'id', description: 'ID do endereço' })
+    @ApiBody({ type: IEndereco })
+    @ApiResponse({ status: 200, description: 'Endereço atualizado com sucesso' })
+    @ApiResponse({ status: 404, description: 'Endereço não encontrado' })
+    @Put(':id')
+    enderecoAtualiza(@Param('id') id: string, @Body() data: IEndereco) {
+        return this.enderecoService.enderecoAtualiza(Number(id), data);
+    }
+
+    @ApiOperation({ summary: 'Deleta (desativa) um endereço por ID' })
+    @ApiParam({ name: 'id', description: 'ID do endereço' })
+    @ApiResponse({ status: 200, description: 'Endereço desativado com sucesso' })
+    @ApiResponse({ status: 404, description: 'Endereço não encontrado' })
+    @Delete(':id')
+    enderecoDeletar(@Param('id') id: string) {
+        return this.enderecoService.enderecoDeletar(Number(id));
+    }
+}
