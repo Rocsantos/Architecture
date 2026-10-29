@@ -1,0 +1,70 @@
+model Documento {
+    id  Int @db.Int @id @default(autoincrement())
+    descricao String @db.VarChar(255)
+    dataCriacao DateTime @default(now())
+    dataAtualizado DateTime @updatedAt
+    localizado String @db.VarChar(255)
+
+    clientes         DocumentoCliente[]  @relation("DOC_CLIENTE_FK")
+    imoveis          DocumentoImovel[]   @relation("DOC_IMOVEL_FK")
+    ordemDeServicos  DocumentoOS[]       @relation("DOC_OS_FK")
+    pf               DocumentoPF[]       @relation("DOC_PF_FK")
+    pj               DocumentoPJ[]       @relation("DOC_PJ_FK")
+
+    @@map("Documento")
+}
+
+model DocumentoCliente {
+    clienteId    Int  @db.Int
+    documentoId  Int  @db.Int
+
+    cliente    Cliente    @relation("CLIENTE_DOC_FK", fields: [clienteId], references: [id])
+    documento  Documento  @relation("DOC_CLIENTE_FK", fields: [documentoId], references: [id])
+
+    @@id([clienteId, documentoId])
+    @@map("DocumentoCliente")
+}
+
+model DocumentoImovel {
+    imovelId     Int  @db.Int
+    documentoId  Int  @db.Int
+
+    imovel     ImovelCliente  @relation("IMOVEL_DOC_FK", fields: [imovelId], references: [id])
+    documento  Documento      @relation("DOC_IMOVEL_FK", fields: [documentoId], references: [id])
+
+    @@id([imovelId, documentoId])
+    @@map("DocumentoImovel")
+}
+
+model DocumentoOS {
+    ordemDeServicoId  Int  @db.Int
+    documentoId       Int  @db.Int
+
+    ordemDeServico  OrdemDeServico  @relation("OS_DOC_FK", fields: [ordemDeServicoId], references: [id])
+    documento       Documento       @relation("DOC_OS_FK", fields: [documentoId], references: [id])
+
+    @@id([ordemDeServicoId, documentoId])
+    @@map("DocumentoOS")
+}
+
+model DocumentoPF {
+    pfId        Int  @db.Int
+    documentoId Int  @db.Int
+
+    pf         PessoaFisica  @relation("PF_DOC_FK", fields: [pfId], references: [id])
+    documento  Documento     @relation("DOC_PF_FK", fields: [documentoId], references: [id])
+
+    @@id([pfId, documentoId])
+    @@map("DocumentoPF")
+}
+
+model DocumentoPJ {
+    pjId        Int  @db.Int
+    documentoId Int  @db.Int
+
+    pj         PessoaJuridica  @relation("PJ_DOC_FK", fields: [pjId], references: [id])
+    documento  Documento       @relation("DOC_PJ_FK", fields: [documentoId], references: [id])
+
+    @@id([pjId, documentoId])
+    @@map("DocumentoPJ")
+}

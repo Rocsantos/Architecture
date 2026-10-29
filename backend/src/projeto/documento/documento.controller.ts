@@ -1,0 +1,57 @@
+import { Controller, Get, Post, Put, Delete, Body, Param, Query } from '@nestjs/common';
+import { ApiTags, ApiOperation, ApiResponse, ApiParam, ApiQuery, ApiBody } from '@nestjs/swagger';
+import { DocumentoService, IDocumento } from './documento.service.js';
+
+@ApiTags('Documentos')
+@Controller('documento')
+export class DocumentoController {
+    constructor(private readonly documentoService: DocumentoService) { }
+
+    @ApiOperation({ summary: 'Busca todos os documentos com paginação' })
+    @ApiQuery({ name: 'pagina', required: false, type: Number, example: 1 })
+    @ApiQuery({ name: 'tamanho', required: false, type: Number, example: 10 })
+    @ApiResponse({ status: 200, description: 'Lista paginada de documentos' })
+    @Get()
+    documentoBuscarTodos(
+        @Query('pagina') pagina: string = '1',
+        @Query('tamanho') tamanho: string = '10',
+    ) {
+        return this.documentoService.documentoBuscarTodos(Number(pagina), Number(tamanho));
+    }
+
+    @ApiOperation({ summary: 'Busca um documento por ID' })
+    @ApiParam({ name: 'id', description: 'ID do documento' })
+    @ApiResponse({ status: 200, description: 'Documento encontrado' })
+    @ApiResponse({ status: 404, description: 'Documento não encontrado' })
+    @Get(':id')
+    documentoBuscarPorId(@Param('id') id: string) {
+        return this.documentoService.documentoBuscarPorId(Number(id));
+    }
+
+    @ApiOperation({ summary: 'Cadastra um novo documento com vínculos opcionais' })
+    @ApiBody({ type: IDocumento })
+    @ApiResponse({ status: 201, description: 'Documento cadastrado com sucesso' })
+    @Post()
+    documentoCadastrar(@Body() data: IDocumento) {
+        return this.documentoService.documentoCadastrar(data);
+    }
+
+    @ApiOperation({ summary: 'Atualiza metadados de um documento existente' })
+    @ApiParam({ name: 'id', description: 'ID do documento' })
+    @ApiBody({ type: IDocumento })
+    @ApiResponse({ status: 200, description: 'Documento atualizado com sucesso' })
+    @ApiResponse({ status: 404, description: 'Documento não encontrado' })
+    @Put(':id')
+    documentoAtualiza(@Param('id') id: string, @Body() data: IDocumento) {
+        return this.documentoService.documentoAtualiza(Number(id), data);
+    }
+
+    @ApiOperation({ summary: 'Deleta um documento e seus vínculos por ID' })
+    @ApiParam({ name: 'id', description: 'ID do documento' })
+    @ApiResponse({ status: 200, description: 'Documento deletado com sucesso' })
+    @ApiResponse({ status: 404, description: 'Documento não encontrado' })
+    @Delete(':id')
+    documentoDeletar(@Param('id') id: string) {
+        return this.documentoService.documentoDeletar(Number(id));
+    }
+}
