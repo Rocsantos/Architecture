@@ -1,16 +1,20 @@
 model Cliente {
-    id    Int      @db.Int           @id  @default(autoincrement())
-    pfId  String   @db.Char(36)      @unique
-    pjId  String?  @db.Char(36)      @unique
+    id    Int      @db.Int  @id  @default(autoincrement())
+    pfId  Int      @db.Int  @unique
+    pjId  Int?     @db.Int  @unique
 
     email         String    @unique
     celular       String?   @db.Char(16)
     telefone      String?   @db.Char(16)
     criadoEm      DateTime  @default(now())
     atualizadoEm  DateTime? @updatedAt
+    ativo         Boolean   @db.TinyInt  @default(true)
 
-    PF  PessoaFisica    @relation("CLIENTE_PF_FK", fields: [pfId], references: [id])
-    PJ  PessoaJuridica? @relation("CLIENTE_PJ_FK", fields: [pjId], references: [id])
+    pf  PessoaFisica     @relation("CLIENTE_PF_FK", fields: [pfId], references: [id])
+    pj  PessoaJuridica?  @relation("CLIENTE_PJ_FK", fields: [pjId], references: [id])
+
+    imoveis     ImovelCliente[] @relation("IMOVELCLIENTE_CLIENTE_FK")
+    documentos  DocumentoCliente[] @relation("CLIENTE_DOC_FK")
 
     @@map("Cliente")
 }

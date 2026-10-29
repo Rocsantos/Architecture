@@ -1,17 +1,21 @@
 model PessoaJuridica {
-    id                  String  @db.Char(36)     @id  @default(uuid())
-    cnpj                String  @db.Char(14)     @unique
-    representanteId     String  @db.Char(36)     @unique
-    razaoSocial         String  @db.VarChar(255)
-    nomeFantasia        String  @db.VarChar(255)
-    inscricaoMunicipal  String  @db.VarChar(15)
-    ramoAtividade       String  @db.VarChar(100)
-    representanteCargo  String  @db.VarChar(100)
+    id                  Int       @db.Int          @id @default(autoincrement())
+    representanteId     Int       @db.Int          @unique
+    cnpj                String    @db.Char(14)     @unique
+    copiaCnpj           Boolean   @db.TinyInt   @default(false)
+    inscricaoMunicipal  String?   @db.VarChar(15)
+    copiaInscricao      Boolean   @db.TinyInt   @default(false)
+    razaoSocial         String    @db.VarChar(255)
+    nomeFantasia        String?   @db.VarChar(255)
+    ramoAtividade       String?   @db.VarChar(100)
+    representanteCargo  String?    @db.VarChar(100)
     criadoEm            DateTime  @default(now())
     atualizadoEm        DateTime? @updatedAt
 
-    PF       PessoaFisica  @relation("PJ_PF_FK", fields: [representanteId], references: [id])
-    cliente  Cliente?      @relation("CLIENTE_PJ_FK")
+    representante       PessoaFisica  @relation("PJ_PF_FK", fields: [representanteId], references: [id])
+
+    cliente             Cliente?       @relation("CLIENTE_PJ_FK")
+    documentos          DocumentoPJ[]  @relation("PJ_DOC_FK")
 
     @@map("PessoaJuridica")
 }

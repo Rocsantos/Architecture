@@ -13,11 +13,21 @@ async function bootstrap() {
     // Configuração do Swagger
     const config = new DocumentBuilder()
         .setTitle('Vital Soluções de Arquitetura')
-        .setDescription('Documentação da API do Vital')
-        .setVersion('0.1')
-        .addTag('Autenticação')
-        .addTag('Clientes')
-        .addTag('Funcionários')
+        .setDescription('Documentação da API REST do Vital Arch')
+        .setVersion('0.2')
+        .addTag('Autenticação', 'Endpoints para login e registro')
+        .addTag('Usuários', 'Gestão de usuários do sistema')
+        .addTag('Clientes', 'Gestão de clientes e seus dados cadastrais')
+        .addTag('Pessoa Física', 'Cadastro e consulta de pessoas físicas e RG')
+        .addTag('Pessoa Jurídica', 'Cadastro e consulta de empresas e representantes')
+        .addTag('Ordens de Serviço', 'Controle e fluxo das ordens de serviço')
+        .addTag('Situação', 'Gestão de status e situações de projetos')
+        .addTag('Tipos de Serviço', 'Catálogo de tipos de serviços arquitetônicos')
+        .addTag('Tipos de Serviço Associados', 'Relações de dependência entre serviços')
+        .addTag('Serviços Vinculados', 'Vínculo de serviços a ordens de serviço')
+        .addTag('Documentos', 'Gestão de documentos e vínculos com entidades')
+        .addTag('Endereços e Imóveis', 'Cadastro de endereços e imóveis de clientes')
+        .addTag('Etapas e Linha do Tempo', 'Etapas padrão e acompanhamento da OS')
         .build();
 
     const document = SwaggerModule.createDocument(app, config);

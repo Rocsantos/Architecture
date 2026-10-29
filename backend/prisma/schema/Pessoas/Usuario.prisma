@@ -10,7 +10,11 @@ model Usuario {
 
     equipe     Equipe?    @relation("EQUIPE_USUARIO_FK", fields: [equipeId], references: [id])
     permissao  Permissao? @relation("USUARIO_PERMISSAO_FK", fields: [permissaoId], references: [id])
-    admin      Equipe?    @relation("ADMIN_USUARIO_FK")
+
+    admin          Equipe?           @relation("ADMIN_USUARIO_FK")
+    responsavelOS  OrdemDeServico[]  @relation("OS_RESPONSAVEL_FK")
+    revisorOS      OrdemDeServico[]  @relation("OS_REVISOR_FK")
+
     @@map("Usuario")
 }
 

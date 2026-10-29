@@ -1,25 +1,68 @@
-import { Controller, Get, Post, Body, Param, Delete } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse, ApiParam } from '@nestjs/swagger';
-import { ClienteService } from './cliente.service.js';
+import { Controller, Get, Post, Put, Delete, Body, Param, Query } from '@nestjs/common';
+import { ApiTags, ApiOperation, ApiResponse, ApiParam, ApiQuery, ApiBody } from '@nestjs/swagger';
+import { ClienteService, ICliente } from './cliente.service.js';
 
 @ApiTags('Clientes')
 @Controller('cliente')
 export class ClienteController {
-    constructor(private readonly userService: ClienteService) { }
+    constructor(private readonly clienteService: ClienteService) { }
 
-    @ApiOperation({ summary: 'Busca todos os clientes' })
-    @ApiResponse({ status: 200, description: 'Lista de clientes' })
+    @ApiOperation({ summary: 'Busca todos os clientes com paginação' })
+    @ApiQuery({ name: 'pagina', required: false, type: Number, example: 1 })
+    @ApiQuery({ name: 'tamanho', required: false, type: Number, example: 10 })
+    @ApiResponse({ status: 200, description: 'Lista paginada de clientes' })
     @Get()
-    findAll() {
-        return this.userService.findAll();
+    clienteBuscarTodos(
+        @Query('pagina') pagina: string = '1',
+        @Query('tamanho') tamanho: string = '10',
+    ) {
+        return this.clienteService.clienteBuscarTodos(Number(pagina), Number(tamanho));
     }
 
-    @ApiOperation({ summary: 'Busca um cliente pelo cpf' })
+    @ApiOperation({ summary: 'Busca um cliente por ID' })
+    @ApiParam({ name: 'id', description: 'ID do cliente' })
     @ApiResponse({ status: 200, description: 'Cliente encontrado' })
     @ApiResponse({ status: 404, description: 'Cliente não encontrado' })
+    @Get(':id')
+    clienteBuscarPorId(@Param('id') id: string) {
+        return this.clienteService.clienteBuscarPorId(Number(id));
+    }
+
+    @ApiOperation({ summary: 'Busca um cliente pelo CPF da Pessoa Física associada' })
     @ApiParam({ name: 'cpf', description: 'CPF do cliente' })
-    @Get(":cpf")
-    findByCPF(@Param("cpf") cpf: string) {
-        return this.userService.findByCPF(cpf);
+    @ApiResponse({ status: 200, description: 'Cliente encontrado' })
+    @ApiResponse({ status: 404, description: 'Cliente não encontrado' })
+    @Get('cpf/:cpf')
+    clienteBuscarPorCPF(@Param('cpf') cpf: string) {
+        return this.clienteService.clienteBuscarPorCPF(cpf);
+    }
+
+    @ApiOperation({ summary: 'Cadastra um novo cliente' })
+    @ApiBody({ type: ICliente })
+    @ApiResponse({ status: 201, description: 'Cliente cadastrado com sucesso' })
+    @ApiResponse({ status: 409, description: 'Conflito de dados (e-mail ou PF já vinculada)' })
+    @Post()
+    clienteCadastrar(@Body() data: ICliente) {
+        return this.clienteService.clienteCadastrar(data);
+    }
+
+    @ApiOperation({ summary: 'Atualiza um cliente existente' })
+    @ApiParam({ name: 'id', description: 'ID do cliente' })
+    @ApiBody({ type: ICliente })
+    @ApiResponse({ status: 200, description: 'Cliente atualizado com sucesso' })
+    @ApiResponse({ status: 404, description: 'Cliente não encontrado' })
+    @ApiResponse({ status: 409, description: 'E-mail em uso por outro cliente' })
+    @Put(':id')
+    clienteAtualiza(@Param('id') id: string, @Body() data: ICliente) {
+        return this.clienteService.clienteAtualiza(Number(id), data);
+    }
+
+    @ApiOperation({ summary: 'Deleta (desativa) um cliente por ID' })
+    @ApiParam({ name: 'id', description: 'ID do cliente' })
+    @ApiResponse({ status: 200, description: 'Cliente desativado com sucesso' })
+    @ApiResponse({ status: 404, description: 'Cliente não encontrado' })
+    @Delete(':id')
+    clienteDeletar(@Param('id') id: string) {
+        return this.clienteService.clienteDeletar(Number(id));
     }
 }

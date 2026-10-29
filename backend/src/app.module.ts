@@ -1,14 +1,24 @@
 import { Module } from '@nestjs/common';
 import { createObserveModule } from '@nestjs/observe';
+
 import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
 import { PrismaModule } from './prisma/prisma.module.js';
-import { UserModule } from './pessoas/user/user.module.js';
+
 import { AuthModule } from './auth/auth.module.js';
 import { ClienteModule } from './pessoas/cliente/cliente.module.js';
 import { PessoaFisicaModule } from './pessoas/pessoaFisica/pessoaFisica.module.js';
 import { PessoaJuridicaModule } from './pessoas/pessoaJuridica/pessoaJuridica.module.js';
+import { UsuarioModule } from './pessoas/usuario/usuario.module.js';
+
+import { OrdemDeServicoModule } from './projeto/ordemDeServico/ordemDeServico.module.js';
+import { SituacaoModule } from './projeto/situacao/situacao.module.js';
 import { ServicoModule } from './projeto/servico/servico.module.js';
+import { TipoServicoModule } from './projeto/tipoServico/tipoServico.module.js';
+import { TipoServicoAssociadoModule } from './projeto/tipoServicoAssociado/tipoServicoAssociado.module.js';
+import { DocumentoModule } from './projeto/documento/documento.module.js';
+import { EnderecoModule } from './projeto/endereco/endereco.module.js';
+import { EtapaModule } from './projeto/etapa/etapa.module.js';
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
@@ -22,12 +32,19 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
             serviceId: process.env.BACKEND_SERVICE_ID ?? 'YOU_SERVICE_ID',
         }),
         PrismaModule,
-        UserModule,
+        UsuarioModule,
         AuthModule,
         ClienteModule,
         PessoaFisicaModule,
         PessoaJuridicaModule,
+        OrdemDeServicoModule,
+        SituacaoModule,
         ServicoModule,
+        TipoServicoModule,
+        TipoServicoAssociadoModule,
+        DocumentoModule,
+        EnderecoModule,
+        EtapaModule,
     ],
     controllers: [AppController],
     providers: [AppService],

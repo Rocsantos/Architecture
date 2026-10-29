@@ -26,14 +26,5 @@ services:
         volumes:
             - mysql_data:/var/lib/mysql
 
-    arch-docs:
-        image: node:lts-alpine
-        working_dir: /docs
-        volumes:
-            - ./docs:/docs
-        ports:
-            - "${DOCS_PORT:-3333}:3000"
-        command: npx -y docsify-cli serve . -p 3000 --host 0.0.0.0
-
 volumes:
     mysql_data:
