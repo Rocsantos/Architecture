@@ -1,0 +1,57 @@
+import { Controller, Get, Post, Put, Delete, Body, Param, Query } from '@nestjs/common';
+import { ApiTags, ApiOperation, ApiResponse, ApiParam, ApiQuery, ApiBody } from '@nestjs/swagger';
+import { OrdemDeServicoService, IOrdemDeServico } from './ordemDeServico.service.js';
+
+@ApiTags('Ordens de Serviço')
+@Controller('os')
+export class OrdemDeServicoController {
+    constructor(private readonly ordemDeServicoService: OrdemDeServicoService) { }
+
+    @ApiOperation({ summary: 'Busca todas as ordens de serviço com paginação' })
+    @ApiQuery({ name: 'pagina', required: false, type: Number, example: 1 })
+    @ApiQuery({ name: 'tamanho', required: false, type: Number, example: 10 })
+    @ApiResponse({ status: 200, description: 'Lista paginada de ordens de serviço' })
+    @Get()
+    ordemDeServicoBuscarTodos(
+        @Query('pagina') pagina: string = '1',
+        @Query('tamanho') tamanho: string = '10',
+    ) {
+        return this.ordemDeServicoService.ordemDeServicoBuscarTodos(Number(pagina), Number(tamanho));
+    }
+
+    @ApiOperation({ summary: 'Busca uma ordem de serviço por ID' })
+    @ApiParam({ name: 'id', description: 'ID da ordem de serviço' })
+    @ApiResponse({ status: 200, description: 'Ordem de serviço encontrada' })
+    @ApiResponse({ status: 404, description: 'Ordem de serviço não encontrada' })
+    @Get(':id')
+    ordemDeServicoBuscarPorId(@Param('id') id: string) {
+        return this.ordemDeServicoService.ordemDeServicoBuscarPorId(Number(id));
+    }
+
+    @ApiOperation({ summary: 'Cadastra uma nova ordem de serviço' })
+    @ApiBody({ type: IOrdemDeServico })
+    @ApiResponse({ status: 201, description: 'Ordem de serviço cadastrada com sucesso' })
+    @Post()
+    ordemDeServicoCadastrar(@Body() data: IOrdemDeServico) {
+        return this.ordemDeServicoService.ordemDeServicoCadastrar(data);
+    }
+
+    @ApiOperation({ summary: 'Atualiza uma ordem de serviço existente' })
+    @ApiParam({ name: 'id', description: 'ID da ordem de serviço' })
+    @ApiBody({ type: IOrdemDeServico })
+    @ApiResponse({ status: 200, description: 'Ordem de serviço atualizada com sucesso' })
+    @ApiResponse({ status: 404, description: 'Ordem de serviço não encontrada' })
+    @Put(':id')
+    ordemDeServicoAtualiza(@Param('id') id: string, @Body() data: IOrdemDeServico) {
+        return this.ordemDeServicoService.ordemDeServicoAtualiza(Number(id), data);
+    }
+
+    @ApiOperation({ summary: 'Deleta (desativa) uma ordem de serviço por ID' })
+    @ApiParam({ name: 'id', description: 'ID da ordem de serviço' })
+    @ApiResponse({ status: 200, description: 'Ordem de serviço desativada com sucesso' })
+    @ApiResponse({ status: 404, description: 'Ordem de serviço não encontrada' })
+    @Delete(':id')
+    ordemDeServicoDeletar(@Param('id') id: string) {
+        return this.ordemDeServicoService.ordemDeServicoDeletar(Number(id));
+    }
+}

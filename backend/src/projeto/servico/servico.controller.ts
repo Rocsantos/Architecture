@@ -1,124 +1,57 @@
-import {
-    Controller,
-    Body, Param, Query,
-    HttpException, HttpStatus,
-    Get, Post, Put, Delete,
-} from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse, ApiParam, ApiBody } from '@nestjs/swagger';
-import { IServico, ServicoService } from './servico.service.js';
+import { Controller, Get, Post, Put, Delete, Body, Param, Query } from '@nestjs/common';
+import { ApiTags, ApiOperation, ApiResponse, ApiParam, ApiQuery, ApiBody } from '@nestjs/swagger';
+import { ServicoService, IServico } from './servico.service.js';
 
-@ApiTags('Servicos')
+@ApiTags('Serviços Vinculados')
 @Controller('servico')
 export class ServicoController {
     constructor(private readonly servicoService: ServicoService) { }
 
-    @ApiOperation({ summary: 'Criar um Serviço' })
-    @ApiBody({
-        schema: {
-            type: 'IServico',
-            example: {
-                titulo: 'Arquitetura Residencial',
-                descrricao: 'Criação do projeto do zero'
-            }
-        }
-    })
-    @ApiResponse({ status: 201, description: 'Serviço criado com sucesso.' })
-    @ApiResponse({ status: 400, description: 'Dados inválidos.' })
-    @ApiResponse({ status: 401, description: 'Não autorizado.' })
-
-    @Post('tipo')
-    create(@Body() servico: any) {
-        const novoServico = this.servicoService.cadastrarTipoServico(servico);
-        if (!novoServico)
-            throw new HttpException({
-                status: 400,
-                error: `Dados inválidos`
-            }, HttpStatus.BAD_REQUEST);
-        return novoServico;
+    @ApiOperation({ summary: 'Busca todos os serviços vinculados com paginação' })
+    @ApiQuery({ name: 'pagina', required: false, type: Number, example: 1 })
+    @ApiQuery({ name: 'tamanho', required: false, type: Number, example: 10 })
+    @ApiResponse({ status: 200, description: 'Lista paginada de serviços vinculados' })
+    @Get()
+    servicoBuscarTodos(
+        @Query('pagina') pagina: string = '1',
+        @Query('tamanho') tamanho: string = '10',
+    ) {
+        return this.servicoService.servicoBuscarTodos(Number(pagina), Number(tamanho));
     }
 
-    @ApiOperation({ summary: 'Listar todos os Serviços' })
-    @ApiResponse({ status: 200, type: IServico })
-    @ApiResponse({ status: 400, description: 'Erro ao buscar serviços' })
-    @Get('tipo')
-    findAll() {
-        const servicos = this.servicoService.buscarTodosTiposServico();
-        if (!servicos)
-            throw new HttpException({
-                status: 400,
-                error: `Erro ao buscar serviços!`
-            }, HttpStatus.BAD_REQUEST);
-        return servicos;
+    @ApiOperation({ summary: 'Busca um serviço vinculado por ID' })
+    @ApiParam({ name: 'id', description: 'ID do serviço' })
+    @ApiResponse({ status: 200, description: 'Serviço encontrado' })
+    @ApiResponse({ status: 404, description: 'Serviço não encontrado' })
+    @Get(':id')
+    servicoBuscarPorId(@Param('id') id: string) {
+        return this.servicoService.servicoBuscarPorId(Number(id));
     }
 
-    @ApiOperation({ summary: 'Buscar um serviço com seus associados' })
-    @ApiParam({ name: 'id', description: 'Id do serviço' })
-    @ApiResponse({ status: 200, type: IServico })
-    @Get('tipo/:id')
-    findById(@Param('id') id: string) {
-        const servico = this.servicoService.buscarTipoServicoPorId(parseInt(id));
-        if (!servico)
-            throw new HttpException({
-                status: 400,
-                error: `Erro ao buscar serviço!`
-            }, HttpStatus.BAD_REQUEST);
-        return servico;
+    @ApiOperation({ summary: 'Cadastra um novo serviço vinculado a uma OS' })
+    @ApiBody({ type: IServico })
+    @ApiResponse({ status: 201, description: 'Serviço vinculado cadastrado com sucesso' })
+    @Post()
+    servicoCadastrar(@Body() data: IServico) {
+        return this.servicoService.servicoCadastrar(data);
     }
 
-    @ApiOperation({ summary: 'Atualizar um Serviço' })
-    @ApiParam({ name: 'id', description: 'Id do serviço' })
-    @ApiBody({
-        schema: {
-            type: 'IServico',
-            example: {
-                titulo: 'Arquitetura Residencial',
-                descrricao: 'Criação do projeto do zero'
-            }
-        }
-    })
-    @ApiResponse({ status: 200, type: IServico })
-    @Put('tipo/:id')
-    update(@Param('id') id: string, @Body() servico: any) {
-        return this.servicoService.atualizarTipoServico(parseInt(id), servico);
+    @ApiOperation({ summary: 'Atualiza um serviço vinculado' })
+    @ApiParam({ name: 'id', description: 'ID do serviço' })
+    @ApiBody({ type: IServico })
+    @ApiResponse({ status: 200, description: 'Serviço atualizado com sucesso' })
+    @ApiResponse({ status: 404, description: 'Serviço não encontrado' })
+    @Put(':id')
+    servicoAtualiza(@Param('id') id: string, @Body() data: IServico) {
+        return this.servicoService.servicoAtualiza(Number(id), data);
     }
 
-    @ApiOperation({ summary: 'Deletar um Serviço' })
-    @ApiParam({ name: 'id', description: 'Id do serviço' })
-    @ApiResponse({ status: 200, type: IServico })
-    @Delete('tipo/:id')
-    delete(@Param('id') id: string) {
-        return this.servicoService.deletarTipoServico(parseInt(id));
-    }
-
-    @ApiOperation({ summary: 'Criar um Serviço Associado' })
-    @ApiBody({
-        schema: {
-            type: 'IServico',
-            example: {
-                servicoPai: 1,
-                servicoFilho: 2
-            }
-        }
-    })
-    @ApiResponse({ status: 201, description: 'Serviço associado criado com sucesso.' })
-    @ApiResponse({ status: 400, description: 'Dados inválidos.' })
-    @ApiResponse({ status: 401, description: 'Não autorizado.' })
-
-    @Post('associado')
-    createAssociado(@Body() servico: any) {
-        const { servicoPaiId, servicoFilhoId } = servico;
-        return this.servicoService.cadastrarTipoServicoAssociado(servicoPaiId, servicoFilhoId);
-    }
-
-    @ApiOperation({ summary: 'Deletar um Serviço Associado' })
-    @ApiParam({ name: 'servicoPaiId', description: 'Id do serviço pai' })
-    @ApiParam({ name: 'servicoFilhoId', description: 'Id do serviço filho' })
-    @ApiResponse({ status: 200, type: IServico })
-    @Delete('associado/')
-    deleteAssociado(@Query('servicoPaiId') servicoPaiId: string, @Query('servicoFilhoId') servicoFilhoId: string) {
-        console.log('\n\n\n\n\nEsta entrando neste endpoint Deletar Associação entre Serviços...');
-        console.log('Id do serviço pai: ', servicoPaiId);
-        console.log('Id do serviço filho: ', servicoFilhoId);
-        return this.servicoService.deletarTipoServicoAssociado(parseInt(servicoPaiId), parseInt(servicoFilhoId));
+    @ApiOperation({ summary: 'Deleta (desativa) um serviço vinculado' })
+    @ApiParam({ name: 'id', description: 'ID do serviço' })
+    @ApiResponse({ status: 200, description: 'Serviço desativado com sucesso' })
+    @ApiResponse({ status: 404, description: 'Serviço não encontrado' })
+    @Delete(':id')
+    servicoDeletar(@Param('id') id: string) {
+        return this.servicoService.servicoDeletar(Number(id));
     }
 }

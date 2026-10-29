@@ -1,156 +1,108 @@
-import { Injectable, HttpException, HttpStatus } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { PrismaService } from '../../prisma/prisma.service.js';
+
+export class IServico {
+    @ApiPropertyOptional({ description: 'ID do serviço prestado na OS' })
+    id?: number;
+
+    @ApiProperty({ description: 'ID da Ordem de Serviço vinculada' })
+    ordemDeServicoId!: number;
+
+    @ApiProperty({ description: 'ID do Tipo de Serviço associado' })
+    tipoServicoId!: number;
+
+    @ApiPropertyOptional({ description: 'Observações sobre o serviço' })
+    observacao?: string;
+
+    @ApiPropertyOptional({ description: 'Indica se o serviço está ativo', default: true })
+    ativo?: boolean;
+}
 
 @Injectable()
 export class ServicoService {
     constructor(private readonly prisma: PrismaService) { }
-    /**
-     * Busca todos os serviços.
-     * @returns Lista de serviços.
-     */
-    async buscarTodosTiposServico() {
-        const servicos: IServico[] = await this.prisma.servico.findMany();
-        return servicos;
+
+    async servicoBuscarTodos(pagina: number = 1, tamanho: number = 10) {
+        const skip = (pagina - 1) * tamanho;
+        const [total, servicos] = await Promise.all([
+            this.prisma.servico.count({ where: { ativo: true } }),
+            this.prisma.servico.findMany({
+                where: { ativo: true },
+                skip,
+                take: tamanho,
+                include: {
+                    ordemDeServico: true,
+                    tipoServico: true,
+                },
+            }),
+        ]);
+
+        return {
+            total,
+            pagina,
+            tamanho,
+            servicos,
+        };
     }
 
-    /**
-     * Busca um serviço pelo id e retornar os serviços associados a este.
-     * @param id Id do serviço.
-     * @returns Objeto contendo os dados do serviço.
-     */
-    async buscarTipoServicoPorId(id: number) {
+    async servicoBuscarPorId(id: number) {
         const servico = await this.prisma.servico.findUnique({
             where: { id },
             include: {
-                referentes: {
-                    omit: { servicoPaiId: true, servicoFilhoId: true },
-                    include: { associado: true },
-                }
-            }
+                ordemDeServico: true,
+                tipoServico: true,
+            },
         });
+
+        if (!servico) {
+            throw new NotFoundException(`Serviço com ID ${id} não encontrado.`);
+        }
 
         return servico;
     }
 
-    /**
-     * Cria um novo serviço.
-     * @param servico Objeto contendo os dados do serviço a ser criado.
-     * @returns Objeto contendo os dados do serviço criado.
-     */
-    async cadastrarTipoServico(servico: IServico) {
-        try {
-            return await this.prisma.servico.create({ data: servico });
-        }
-        catch (error) {
-            throw new HttpException({
-                status: 400,
-                error: `Não foi possível executar ação devido ao erro (${error})`
-            }, HttpStatus.BAD_REQUEST);
-        }
+    async servicoCadastrar(data: IServico) {
+        return this.prisma.servico.create({
+            data: {
+                ordemDeServicoId: data.ordemDeServicoId,
+                tipoServicoId: data.tipoServicoId,
+                observacao: data.observacao,
+                ativo: data.ativo ?? true,
+            },
+            include: {
+                ordemDeServico: true,
+                tipoServico: true,
+            },
+        });
     }
 
-    /**
-     * Atualiza um serviço.
-     * @param id Id do serviço.
-     * @param servico Objeto contendo os dados do serviço a ser atualizado.
-     * @returns Objeto contendo os dados do serviço atualizado.
-     */
-    async atualizarTipoServico(id: number, servico: IServico) {
-        try {
-            const servicoExistente = await this.buscarTipoServicoPorId(id);
+    async servicoAtualiza(id: number, data: IServico) {
+        await this.servicoBuscarPorId(id);
 
-            if (!servicoExistente)
-                return { message: "Serviço não encontrado!" };
-
-            return await this.prisma.servico.update({ where: { id }, data: servico });
-        }
-        catch (error) {
-            throw new HttpException({
-                status: 400,
-                error: `Não foi possível executar ação devido ao erro (${error})`
-            }, HttpStatus.BAD_REQUEST);
-        }
+        return this.prisma.servico.update({
+            where: { id },
+            data: {
+                ...(data.ordemDeServicoId && { ordemDeServicoId: data.ordemDeServicoId }),
+                ...(data.tipoServicoId && { tipoServicoId: data.tipoServicoId }),
+                ...(data.observacao !== undefined && { observacao: data.observacao }),
+                ...(data.ativo !== undefined && { ativo: data.ativo }),
+            },
+            include: {
+                ordemDeServico: true,
+                tipoServico: true,
+            },
+        });
     }
 
-    /**
-     * Deleta um serviço.
-     * @param id Id do serviço.
-     * @returns Objeto contendo os dados do serviço deletado.
-     */
-    async deletarTipoServico(id: number) {
-        try {
-            return await this.prisma.servico.delete({ where: { id } });
-        }
-        catch (error) {
-            throw new HttpException({
-                status: 400,
-                error: `Não foi possível executar ação devido ao erro (${error})`
-            }, HttpStatus.BAD_REQUEST);
-        }
-    }
+    async servicoDeletar(id: number) {
+        await this.servicoBuscarPorId(id);
 
-    /**
-     * Cadastrar um serviço associado.
-     * @param servicoPai Id do serviço pai.
-     * @param servicoFilho Id do serviço filho.
-     * @returns Objeto contendo os dados do serviço associado criado.
-     */
-    async cadastrarTipoServicoAssociado(servicoPaiId: number, servicoFilhoId: number) {
-        const tiposAssociados = await this.prisma.servicoAssociado.findUnique({
-            where: {
-                servicoPaiId_servicoFilhoId: {
-                    servicoPaiId,
-                    servicoFilhoId
-                }
-            }
-        })
-        if (!tiposAssociados)
-            return await this.prisma.servicoAssociado.create({
-                data: { servicoPaiId, servicoFilhoId }
-            });
-        return { message: "Esse serviço já está associado!" }
-    }
+        await this.prisma.servico.update({
+            where: { id },
+            data: { ativo: false },
+        });
 
-    /**
-     * Deleta um serviço associado.
-     * @param servicoPaiId Id do serviço pai.
-     * @param servicoFilhoId Id do serviço filho.
-     * @returns Objeto contendo os dados do serviço associado deletado.
-     */
-    async deletarTipoServicoAssociado(servicoPaiId: number, servicoFilhoId: number) {
-        try {
-            console.log('\n\n\n> Disparou esta função aqui meu amigo!\n\n\n')
-            return null;
-            await this.prisma.servicoAssociado.delete({
-                where: {
-                    servicoPaiId_servicoFilhoId: {
-                        servicoPaiId,
-                        servicoFilhoId,
-                    }
-                }
-            });
-        }
-        catch (error) {
-            throw new HttpException({
-                status: 400,
-                error: `Não foi possível executar ação devido ao erro (${error})`
-            }, HttpStatus.BAD_REQUEST);
-        }
-    }
-}
-
-
-export class IServico {
-    id: number;
-    titulo: string;
-    descricao: string;
-
-    constructor(titulo: string, descricao: string) {
-        this.titulo = titulo;
-        this.descricao = descricao;
-    }
-
-    toString() {
-        return `id: ${this.id} - titulo: ${this.titulo} - descricao: ${this.descricao}`;
+        return { message: 'Serviço desativado com sucesso.' };
     }
 }
