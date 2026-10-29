@@ -1,0 +1,27 @@
+model Etapa {
+    id             Int      @db.Int  @id @default(autoincrement())
+    tipoServicoId  Int      @db.Int
+    titulo         String   @db.VarChar(100)
+    descricao      String?  @db.VarChar(255)
+    ativo          Boolean  @db.TinyInt @default(true)
+
+    tipoServico    TipoServico    @relation("ETAPA_TIPOSERVICO_FK", fields: [tipoServicoId], references: [id])
+    linhasDoTempo  LinhaDoTempo[] @relation("LINDOTEMPO_ETAPA_FK")
+
+    @@map("Etapa")
+}
+
+model LinhaDoTempo {
+    id                Int       @db.Int  @id @default(autoincrement())
+    ordemDeServicoId  Int       @db.Int
+    etapaId           Int       @db.Int
+    titulo            String    @db.VarChar(100)
+    descricao         String?   @db.VarChar(255)
+    dataCriacao       DateTime  @default(now())
+    dataConclusao     DateTime? @updatedAt
+
+    ordemDeServico OrdemDeServico @relation("LINHADOTEMPO_OS_FK", fields: [ordemDeServicoId], references: [id])
+    etapa          Etapa          @relation("LINDOTEMPO_ETAPA_FK", fields: [etapaId], references: [id])
+
+    @@map("LinhaDoTempo")
+}
