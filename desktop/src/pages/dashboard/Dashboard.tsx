@@ -1,6 +1,7 @@
 import React from 'react';
 import { useAuth } from '../../services/auth.context';
 import { ThemeToggle } from '../../components/ui/ThemeToggle';
+import MainLayout from '../../components/layouts/MainLayout';
 
 interface DashboardProps {
     onNavigate?: (view: string) => void;
@@ -17,12 +18,13 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate }) => {
     }).format(new Date());
 
     return (
-        <div className="dashboard-content-wrapper">
-            {/* Topbar do Dashboard */}
-            <header className="dashboard-topbar">
-                <div className="dashboard-welcome">
-                    <span className="welcome-date">{todayFormatted}</span>
-                    <h1 className="welcome-title">
+        <MainLayout currentView="dashboard" onNavigate={onNavigate}>
+            <div className="dashboard-content-wrapper">
+                {/* Topbar do Dashboard */}
+                <header className="dashboard-topbar">
+                    <div className="dashboard-welcome">
+                        <span className="welcome-date">{todayFormatted}</span>
+                        <h1 className="welcome-title">
                         Olá, <span className="highlight-user">{user?.username || 'Arquiteto'}</span>!
                     </h1>
                     <p className="welcome-subtitle">
@@ -261,6 +263,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate }) => {
                 </section>
             </div>
         </div>
+        </MainLayout>
     );
 };
 export default Dashboard;
