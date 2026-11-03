@@ -82,6 +82,19 @@ export class DocumentoService {
         return documento;
     }
 
+    async documentoBuscarPorCliente(clienteId: number) {
+        return this.prisma.documento.findMany({
+            where: {
+                clientes: { some: { clienteId } },
+            },
+        });
+    }
+
+    /**
+     * Registra o documento no banco. O arquivo físico já foi salvo na rede
+     * pelo cliente Tauri antes desta chamada.
+     * O campo `localizado` deve conter o caminho UNC completo retornado pelo Tauri.
+     */
     async documentoCadastrar(data: IDocumento) {
         return this.prisma.$transaction(async (tx: any) => {
             const doc = await tx.documento.create({

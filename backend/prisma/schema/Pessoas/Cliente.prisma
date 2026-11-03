@@ -15,6 +15,7 @@ model Cliente {
 
     imoveis     ImovelCliente[] @relation("IMOVELCLIENTE_CLIENTE_FK")
     documentos  DocumentoCliente[] @relation("CLIENTE_DOC_FK")
+    ordensDeServico  OrdemDeServico[] @relation("OS_CLIENTE_FK")
 
     @@map("Cliente")
 }

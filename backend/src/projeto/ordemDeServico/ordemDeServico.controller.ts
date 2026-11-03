@@ -10,13 +10,20 @@ export class OrdemDeServicoController {
     @ApiOperation({ summary: 'Busca todas as ordens de serviço com paginação' })
     @ApiQuery({ name: 'pagina', required: false, type: Number, example: 1 })
     @ApiQuery({ name: 'tamanho', required: false, type: Number, example: 10 })
-    @ApiResponse({ status: 200, description: 'Lista paginada de ordens de serviço' })
+    @ApiQuery({ name: 'clienteId', required: false, type: Number, description: 'Filtra as OS de um cliente' })
+    @ApiQuery({ name: 'situacaoId', required: false, type: Number, description: 'Filtra as OS de uma situação' })
+    @ApiResponse({ status: 200, description: 'Lista paginada de ordens de serviço, ordenada pelo prazo' })
     @Get()
     ordemDeServicoBuscarTodos(
         @Query('pagina') pagina: string = '1',
         @Query('tamanho') tamanho: string = '10',
+        @Query('clienteId') clienteId?: string,
+        @Query('situacaoId') situacaoId?: string,
     ) {
-        return this.ordemDeServicoService.ordemDeServicoBuscarTodos(Number(pagina), Number(tamanho));
+        return this.ordemDeServicoService.ordemDeServicoBuscarTodos(Number(pagina), Number(tamanho), {
+            clienteId: clienteId ? Number(clienteId) : undefined,
+            situacaoId: situacaoId ? Number(situacaoId) : undefined,
+        });
     }
 
     @ApiOperation({ summary: 'Busca uma ordem de serviço por ID' })
@@ -30,7 +37,10 @@ export class OrdemDeServicoController {
 
     @ApiOperation({ summary: 'Cadastra uma nova ordem de serviço' })
     @ApiBody({ type: IOrdemDeServico })
-    @ApiResponse({ status: 201, description: 'Ordem de serviço cadastrada com sucesso' })
+    @ApiResponse({ status: 201, description: 'Ordem de serviço e seus serviços cadastrados com sucesso' })
+    @ApiResponse({ status: 400, description: 'Campos obrigatórios não informados' })
+    @ApiResponse({ status: 404, description: 'Cliente, imóvel, usuário, situação ou tipo de serviço não encontrado' })
+    @ApiResponse({ status: 409, description: 'Imóvel de outro cliente ou tipo de serviço repetido' })
     @Post()
     ordemDeServicoCadastrar(@Body() data: IOrdemDeServico) {
         return this.ordemDeServicoService.ordemDeServicoCadastrar(data);
@@ -40,7 +50,8 @@ export class OrdemDeServicoController {
     @ApiParam({ name: 'id', description: 'ID da ordem de serviço' })
     @ApiBody({ type: IOrdemDeServico })
     @ApiResponse({ status: 200, description: 'Ordem de serviço atualizada com sucesso' })
-    @ApiResponse({ status: 404, description: 'Ordem de serviço não encontrada' })
+    @ApiResponse({ status: 404, description: 'Ordem de serviço ou vínculo não encontrado' })
+    @ApiResponse({ status: 409, description: 'Imóvel de outro cliente ou tipo de serviço repetido' })
     @Put(':id')
     ordemDeServicoAtualiza(@Param('id') id: string, @Body() data: IOrdemDeServico) {
         return this.ordemDeServicoService.ordemDeServicoAtualiza(Number(id), data);

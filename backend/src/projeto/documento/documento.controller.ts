@@ -19,6 +19,14 @@ export class DocumentoController {
         return this.documentoService.documentoBuscarTodos(Number(pagina), Number(tamanho));
     }
 
+    @ApiOperation({ summary: 'Busca todos os documentos de um cliente pelo ID do cliente' })
+    @ApiParam({ name: 'clienteId', description: 'ID do cliente' })
+    @ApiResponse({ status: 200, description: 'Documentos do cliente' })
+    @Get('cliente/:clienteId')
+    documentoBuscarPorCliente(@Param('clienteId') clienteId: string) {
+        return this.documentoService.documentoBuscarPorCliente(Number(clienteId));
+    }
+
     @ApiOperation({ summary: 'Busca um documento por ID' })
     @ApiParam({ name: 'id', description: 'ID do documento' })
     @ApiResponse({ status: 200, description: 'Documento encontrado' })
@@ -28,9 +36,9 @@ export class DocumentoController {
         return this.documentoService.documentoBuscarPorId(Number(id));
     }
 
-    @ApiOperation({ summary: 'Cadastra um novo documento com vínculos opcionais' })
+    @ApiOperation({ summary: 'Registra um documento. O arquivo físico já foi salvo na rede via Tauri antes desta chamada.' })
     @ApiBody({ type: IDocumento })
-    @ApiResponse({ status: 201, description: 'Documento cadastrado com sucesso' })
+    @ApiResponse({ status: 201, description: 'Documento registrado com sucesso' })
     @Post()
     documentoCadastrar(@Body() data: IDocumento) {
         return this.documentoService.documentoCadastrar(data);

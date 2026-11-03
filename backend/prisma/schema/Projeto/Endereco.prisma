@@ -25,6 +25,7 @@ model ImovelCliente {
     endereco    Endereco  @relation("IMOVELCLIENTE_ENDERENCO_FK", fields: [enderecoId], references: [id])
 
     documentos  DocumentoImovel[] @relation("IMOVEL_DOC_FK")
+    ordensDeServico  OrdemDeServico[] @relation("OS_IMOVEL_FK")
 
     @@map("ImovelCliente")
 }
