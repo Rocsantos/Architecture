@@ -10,7 +10,7 @@ import {
     setClienteEmEdicaoId,
 } from '../../services/clientes.service';
 import { ApiError } from '../../services/api';
-import { somenteDigitos } from '../../utils/formatters';
+import { correspondeBusca, cpfDoTermo } from './cliente.busca';
 import { ClienteTabela, ehClientePJ, nomeExibicaoCliente } from './components/ClienteTabela';
 import { ClienteDetalhesModal } from './components/ClienteDetalhesModal';
 import { ConfirmarDesativacaoModal } from './components/ConfirmarDesativacaoModal';
@@ -27,24 +27,6 @@ interface BuscaCpfState {
     carregando: boolean;
     cliente: ClienteResponse | null;
 }
-
-/** Retorna o CPF quando o termo é um CPF completo (apenas dígitos, pontos e traço) */
-const cpfDoTermo = (termo: string): string | null => {
-    const digitos = somenteDigitos(termo);
-    return digitos.length === 11 && /^[\d.\-\s]+$/.test(termo.trim()) ? digitos : null;
-};
-
-/** Filtragem local pelos campos visíveis na listagem */
-const correspondeBusca = (c: ClienteResponse, termo: string) => {
-    const texto = termo.toLowerCase();
-    const digitos = somenteDigitos(termo);
-    const campos = [c.pf?.nome, c.email, c.pj?.razaoSocial, c.pj?.nomeFantasia, c.pf?.rg?.rg];
-    const numericos = [c.pf?.cpf, c.pj?.cnpj, c.celular, c.telefone];
-    return (
-        campos.some(v => v?.toLowerCase().includes(texto)) ||
-        (digitos !== '' && numericos.some(v => somenteDigitos(v).includes(digitos)))
-    );
-};
 
 export const ListarCliente: React.FC<ListarClienteProps> = ({ onNavigate }) => {
     const [clientes, setClientes] = useState<ClienteResponse[]>([]);

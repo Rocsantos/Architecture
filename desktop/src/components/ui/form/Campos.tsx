@@ -19,6 +19,16 @@ export const CampoTexto: React.FC<CampoBaseProps & InputProps> = ({ label, largo
     </div>
 );
 
+type TextareaProps = React.TextareaHTMLAttributes<HTMLTextAreaElement>;
+
+export const CampoTextarea: React.FC<CampoBaseProps & TextareaProps> = ({ label, largo, extra, rows = 3, ...textarea }) => (
+    <div className={`form-group${largo ? ' form-span-2' : ''}`}>
+        <label className="form-label">{label}</label>
+        <textarea rows={rows} className="vital-input sem-icone campo-textarea" {...textarea} />
+        {extra}
+    </div>
+);
+
 interface CampoSelectProps extends CampoBaseProps, SelectProps {
     opcoes: { value: string | number; label: string }[];
 }

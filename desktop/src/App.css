@@ -2009,3 +2009,121 @@ select {
     color: var(--text-muted);
     word-break: break-all;
 }
+
+
+/* ==========================================================================
+   MÓDULO ORDENS DE SERVIÇO
+   ========================================================================== */
+
+.campo-textarea {
+    resize: vertical;
+    min-height: 4.5rem;
+    font-family: inherit;
+    line-height: 1.45;
+}
+
+/* Seletor de cliente */
+.seletor-cliente-lista {
+    list-style: none;
+    margin: 0.75rem 0 0;
+    padding: 0;
+    max-height: 280px;
+    overflow-y: auto;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+}
+
+.seletor-cliente-lista li + li {
+    border-top: 1px solid var(--border-color);
+}
+
+.seletor-cliente-lista button {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    padding: 0.7rem 1rem;
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    text-align: left;
+    color: inherit;
+}
+
+.seletor-cliente-lista button:hover:not(:disabled) {
+    background: var(--bg-sidebar-hover);
+}
+
+.seletor-cliente-vazio {
+    padding: 1rem;
+    font-size: 0.85rem;
+    color: var(--text-muted);
+    text-align: center;
+}
+
+.seletor-cliente-mais {
+    margin-top: 0.5rem;
+    width: 100%;
+}
+
+.seletor-cliente-selecionado {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 1rem;
+    padding: 0.9rem 1rem;
+    background: var(--bg-input);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+}
+
+/* Linhas de serviço */
+.servicos-os-lista {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
+.servico-os-linha {
+    display: grid;
+    grid-template-columns: auto minmax(200px, 1fr) minmax(200px, 1.4fr) auto;
+    gap: 1rem;
+    align-items: start;
+    padding: 1rem;
+    background: var(--bg-input);
+    border-radius: var(--radius-md);
+}
+
+.servico-os-indice {
+    width: 28px;
+    height: 28px;
+    margin-top: 1.9rem;
+    border-radius: 9999px;
+    background: var(--primary-glow);
+    color: var(--primary);
+    font-weight: 600;
+    font-size: 0.82rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.servico-os-remover {
+    margin-top: 1.75rem;
+}
+
+@media (max-width: 720px) {
+    .servico-os-linha {
+        grid-template-columns: 1fr auto;
+    }
+
+    .servico-os-indice {
+        display: none;
+    }
+
+    .servico-os-linha .form-group:first-of-type {
+        grid-column: 1 / -1;
+    }
+}

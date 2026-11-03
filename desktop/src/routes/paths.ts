@@ -10,10 +10,16 @@ export const ROUTE_PATHS = {
     'editar-cliente': '/clientes/editar',
     servicos: '/servicos',
     'cadastrar-tipo-servico': '/servicos/tipos/cadastrar',
+    'cadastrar-os': '/os/cadastrar',
+    'editar-os': '/os/:id/editar',
     sincronizacao: '/sincronizacao',
 } as const;
 
 export type AppRouteKey = keyof typeof ROUTE_PATHS;
+
+/** Preenche os parâmetros de um caminho (ex.: `montarCaminho('editar-os', { id: 5 })` → `/os/5/editar`) */
+export const montarCaminho = (chave: AppRouteKey, params: Record<string, string | number>): string =>
+    ROUTE_PATHS[chave].replace(/:(\w+)/g, (_, nome: string) => encodeURIComponent(String(params[nome] ?? '')));
 
 export const isAppRouteKey = (valor: string): valor is AppRouteKey => valor in ROUTE_PATHS;
 

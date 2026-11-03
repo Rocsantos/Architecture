@@ -46,7 +46,9 @@ const RotaLogin: React.FC = () => {
 const PaginaRota: React.FC<{ rota: RouteDefinition }> = ({ rota }) => {
     const { navegar } = useAppNavigation();
     const Component = rota.component;
-    return <Component onNavigate={navegar} />;
+    // A key força remontar ao trocar de rota, mesmo quando duas rotas usam o mesmo
+    // componente (ex.: cadastrar-os → editar-os), evitando reaproveitar estado
+    return <Component key={rota.key} onNavigate={navegar} />;
 };
 
 const rotasProtegidas = Object.values(APP_ROUTES).filter(rota => !rota.publica);
