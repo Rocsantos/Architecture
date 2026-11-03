@@ -8,6 +8,7 @@ import AbaServico from '../pages/servico/AbaServico';
 import CadastrarTipoServico from '../pages/servico/CadastrarTiposServico';
 import SincronizacaoPage from '../pages/sincronizacao/SincronizacaoPage';
 import CadastrarOrdemServico from '../pages/ordemServico/CadastrarOrdemServico';
+import ListarOrdemServico from '../pages/ordemServico/ListarOrdemServico';
 import { AppRouteKey, ROUTE_PATHS } from './paths';
 
 export { ROUTE_PATHS, isAppRouteKey, caminhoDaRota, montarCaminho } from './paths';
@@ -34,6 +35,7 @@ const ROUTE_CONFIG: Record<AppRouteKey, RouteConfig> = {
     'editar-cliente': { title: 'Editar Cliente', component: CadastrarCliente },
     servicos: { title: 'Serviços', component: AbaServico },
     'cadastrar-tipo-servico': { title: 'Cadastrar Tipo de Serviço', component: CadastrarTipoServico },
+    'listar-os': { title: 'Ordens de Serviço', component: ListarOrdemServico },
     'cadastrar-os': { title: 'Nova Ordem de Serviço', component: CadastrarOrdemServico },
     'editar-os': { title: 'Editar Ordem de Serviço', component: CadastrarOrdemServico },
     sincronizacao: { title: 'Sincronização & Rede', component: SincronizacaoPage },

@@ -26,6 +26,15 @@ export default function SideBarServico({ onNavigate }: SideBarServicoProps) {
                 <li className="sub-sidebar-menu-item">
                     <button
                         className="sidebar-nav-link"
+                        onClick={() => onNavigate?.('listar-os')}
+                        style={{ width: '100%', padding: '12px 20px', textAlign: 'left', background: 'transparent', border: 'none', cursor: 'pointer' }}
+                    >
+                        Ordens de Serviço
+                    </button>
+                </li>
+                <li className="sub-sidebar-menu-item">
+                    <button
+                        className="sidebar-nav-link"
                         onClick={() => onNavigate?.('cadastrar-os')}
                         style={{ width: '100%', padding: '12px 20px', textAlign: 'left', background: 'transparent', border: 'none', cursor: 'pointer' }}
                     >

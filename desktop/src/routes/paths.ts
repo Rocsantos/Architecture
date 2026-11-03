@@ -10,6 +10,7 @@ export const ROUTE_PATHS = {
     'editar-cliente': '/clientes/editar',
     servicos: '/servicos',
     'cadastrar-tipo-servico': '/servicos/tipos/cadastrar',
+    'listar-os': '/os',
     'cadastrar-os': '/os/cadastrar',
     'editar-os': '/os/:id/editar',
     sincronizacao: '/sincronizacao',

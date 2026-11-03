@@ -5,6 +5,7 @@ import type { ITipoServicoResumo } from '../../../services/catalogos.service';
 import type { CatalogosOs } from '../hooks/useOsForm';
 import { LIMITE_DESCRICAO, LIMITE_OBSERVACAO, LIMITE_TITULO, OsFormState, ServicoFormItem } from '../os.form';
 import { ClienteSelecionado, descreverImovel } from '../clienteSelecionado';
+import { hojeInputDate } from '../../../utils/formatters';
 import { SeletorCliente } from './SeletorCliente';
 
 type OnChangeCampo = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => void;
@@ -114,7 +115,7 @@ export const SecaoPrazosOs: React.FC<SecaoFormOsProps & { modoEdicao: boolean }>
         <div className="form-grid" style={{ '--form-col-min': '200px' } as React.CSSProperties}>
             <CampoTexto
                 label="Prazo de Entrega *" name="dataPrazo" type="date" required
-                min={modoEdicao ? undefined : new Date().toLocaleDateString('sv-SE')}
+                min={modoEdicao ? undefined : hojeInputDate()}
                 value={form.dataPrazo} onChange={onChange}
             />
             <CampoTexto

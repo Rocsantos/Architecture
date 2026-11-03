@@ -1,5 +1,5 @@
 import React from 'react';
-import { Modal } from '../../../components/ui/Modal';
+import { ConfirmacaoModal } from '../../../components/ui/ConfirmacaoModal';
 import type { ClienteResponse } from '../../../services/clientes.service';
 import { nomeExibicaoCliente } from './ClienteTabela';
 
@@ -13,31 +13,15 @@ interface ConfirmarDesativacaoModalProps {
 export const ConfirmarDesativacaoModal: React.FC<ConfirmarDesativacaoModalProps> = ({
     cliente, desativando, onConfirmar, onCancelar,
 }) => (
-    <Modal
+    <ConfirmacaoModal
         titulo="Confirmar Desativação do Cliente"
-        larguraMaxima="480px"
-        onFechar={onCancelar}
-        bloqueado={desativando}
-        acoes={
-            <>
-                <button type="button" className="vital-btn vital-btn-ghost" onClick={onCancelar} disabled={desativando}>
-                    Cancelar
-                </button>
-                <button
-                    type="button"
-                    className="vital-btn vital-btn-danger"
-                    style={{ minWidth: '120px' }}
-                    onClick={onConfirmar}
-                    disabled={desativando}
-                >
-                    {desativando ? 'Desativando...' : 'Sim, Desativar'}
-                </button>
-            </>
-        }
+        rotuloConfirmar="Sim, Desativar"
+        rotuloProcessando="Desativando..."
+        processando={desativando}
+        onConfirmar={onConfirmar}
+        onCancelar={onCancelar}
     >
-        <p style={{ color: 'var(--text-secondary)', fontSize: '0.92rem', lineHeight: 1.5, margin: 0 }}>
-            Tem certeza que deseja desativar o cliente <strong>{nomeExibicaoCliente(cliente)}</strong>?
-            Esta ação marca o cliente como inativo no banco de dados relacional.
-        </p>
-    </Modal>
+        Tem certeza que deseja desativar o cliente <strong>{nomeExibicaoCliente(cliente)}</strong>?
+        Esta ação marca o cliente como inativo no banco de dados relacional.
+    </ConfirmacaoModal>
 );

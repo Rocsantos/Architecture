@@ -36,7 +36,7 @@ export const CadastrarOrdemServico: React.FC<CadastrarOrdemServicoProps> = ({ on
         },
     });
 
-    const voltar = () => onNavigate?.('servicos');
+    const voltar = () => onNavigate?.('listar-os');
     const novaOs = () => navigate(ROUTE_PATHS['cadastrar-os']);
 
     const renderConteudo = () => {
@@ -128,7 +128,7 @@ export const CadastrarOrdemServico: React.FC<CadastrarOrdemServicoProps> = ({ on
                             </button>
                         )}
                         <button type="button" className="vital-btn vital-btn-secondary" onClick={voltar}>
-                            ← Voltar para Serviços
+                            ← Ver Ordens de Serviço
                         </button>
                     </div>
                 </header>

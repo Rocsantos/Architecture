@@ -1,5 +1,5 @@
 import type { OrdemServicoPayload, OrdemServicoResponse } from '../../services/ordensServico.service';
-import { inputDateParaIso, paraInputDate } from '../../utils/formatters';
+import { hojeInputDate, inputDateParaIso, paraInputDate } from '../../utils/formatters';
 
 // Limites do schema Prisma (OrdemDeServico / Servico)
 export const LIMITE_TITULO = 100;
@@ -68,13 +68,6 @@ export function osParaForm(os: OrdemServicoResponse): OsFormState {
         })),
     };
 }
-
-/** Data de hoje (fuso local) no formato do <input type="date"> */
-const hojeInputDate = () => {
-    const d = new Date();
-    const pad = (n: number) => String(n).padStart(2, '0');
-    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-};
 
 /**
  * Validações espelhando o DTO IOrdemDeServico e os limites do schema.

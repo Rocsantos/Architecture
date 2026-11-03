@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Modal } from '../../../components/ui/Modal';
 import { clienteBuscarPorId, ClienteResponse } from '../../../services/clientes.service';
-import { formatarCep, formatarCnpj, formatarCpf, formatarDataBR, formatarTelefone } from '../../../utils/formatters';
+import { formatarCep, formatarCnpj, formatarCpf, formatarDataCalendario, formatarTelefone } from '../../../utils/formatters';
 
 interface ClienteDetalhesModalProps {
     /** Cliente vindo da listagem, exibido enquanto a ficha completa é carregada */
@@ -48,12 +48,12 @@ export const ClienteDetalhesModal: React.FC<ClienteDetalhesModalProps> = ({ clie
                     <div className="ficha-grid">
                         <div><strong>Nome:</strong> {pf?.nome}</div>
                         <div><strong>CPF:</strong> {formatarCpf(pf?.cpf)}</div>
-                        <div><strong>Nascimento:</strong> {formatarDataBR(pf?.dataNascimento)}</div>
+                        <div><strong>Nascimento:</strong> {formatarDataCalendario(pf?.dataNascimento)}</div>
                         <div><strong>Estado Civil:</strong> {pf?.estadocivil?.desc || 'Não informado'}</div>
                     </div>
                     {pf?.rg?.rg && (
                         <div className="ficha-divisor">
-                            <strong>RG:</strong> {pf.rg.rg} ({pf.rg.orgao}/{pf.rg.uf}) - Emissão: {formatarDataBR(pf.rg.dataEmissao)}
+                            <strong>RG:</strong> {pf.rg.rg} ({pf.rg.orgao}/{pf.rg.uf}) - Emissão: {formatarDataCalendario(pf.rg.dataEmissao)}
                         </div>
                     )}
                 </div>

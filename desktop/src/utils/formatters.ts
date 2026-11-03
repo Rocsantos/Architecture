@@ -27,11 +27,34 @@ export const formatarCep = (cep?: string | null): string => {
     return c.length === 8 ? c.replace(/^(\d{5})(\d{3})$/, '$1-$2') : cep;
 };
 
+/** Data de um instante (ex.: criadoEm), no fuso local */
 export const formatarDataBR = (d?: string | Date | null): string => {
     if (!d) return '—';
     const data = new Date(d);
     return isNaN(data.getTime()) ? '—' : data.toLocaleDateString('pt-BR');
 };
+
+/**
+ * Data de calendário, sem horário (ex.: prazo, nascimento). Esses campos são gravados
+ * como meia-noite UTC a partir do <input type="date">, então são exibidos em UTC —
+ * no fuso local (UTC-3) apareceriam com um dia a menos.
+ */
+export const formatarDataCalendario = (d?: string | Date | null): string => {
+    if (!d) return '—';
+    const data = new Date(d);
+    return isNaN(data.getTime()) ? '—' : data.toLocaleDateString('pt-BR', { timeZone: 'UTC' });
+};
+
+/** Data de hoje (fuso local) no formato yyyy-mm-dd do <input type="date"> */
+export const hojeInputDate = (): string => {
+    const d = new Date();
+    const pad = (n: number) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+};
+
+/** Diferença em dias entre duas datas yyyy-mm-dd (b - a) */
+export const diasEntre = (a: string, b: string): number =>
+    Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / 86_400_000);
 
 /** Converte uma data para o formato aceito por <input type="date"> (yyyy-mm-dd) */
 export const paraInputDate = (d?: string | Date | null): string => {
