@@ -8,7 +8,7 @@
     "type": "module",
     "prisma": {
         "schema": "prisma/schema",
-        "seed": "node --loader ts-node/esm prisma/seed/index.ts"
+        "seed": "node prisma/seed/index.ts"
     },
     "scripts": {
         "build": "nest build",

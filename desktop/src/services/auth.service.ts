@@ -5,11 +5,18 @@ export interface IAuthLogin {
     password: string;
 }
 
+export interface IPermissao {
+    id: number;
+    name: string;
+    desc?: string | null;
+}
+
 export interface IUser {
     id: string;
     username: string;
     email: string;
     permissaoId?: number | null;
+    permissao?: IPermissao | null;
     equipeId?: number | null;
     criadoEm?: string;
     atualizadoEm?: string;

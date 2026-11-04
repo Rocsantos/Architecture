@@ -1,8 +1,6 @@
 import { invoke } from '@tauri-apps/api/core';
 import { request } from './api';
-
-/** Caminho base da rede onde os documentos dos clientes são armazenados */
-export const REDE_UNC_BASE = '\\\\Ryzen-7-1700\\solution\\.vital\\Clientes';
+import { buscarCaminhoDocumentos } from './configuracao.service';
 
 export type TipoDocumento = 'CPF' | 'RG' | 'CNPJ' | 'INSCRICAO';
 
@@ -69,6 +67,8 @@ export async function salvarDocumentosPendentes(
 ): Promise<DocumentoRegistrado[]> {
     if (!documentosPendentes.length) return [];
 
+    // Diretório definido pelo administrador em Configurações (consultado a cada envio)
+    const baseDir = await buscarCaminhoDocumentos();
     const subpasta = nomePastaCliente(clienteId, nomePF);
     const resultados: DocumentoRegistrado[] = [];
 
@@ -79,6 +79,7 @@ export async function salvarDocumentosPendentes(
 
         // 1) Salva fisicamente na rede via comando Rust
         const caminhoUNC: string = await invoke('salvar_documento_rede_unc', {
+            baseDir,
             subpastaCliente: subpasta,
             nomeArquivo,
             bytes: await fileToBytes(doc.file),

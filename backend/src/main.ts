@@ -15,6 +15,7 @@ async function bootstrap() {
         .setTitle('Vital Soluções de Arquitetura')
         .setDescription('Documentação da API REST do Vital Arch')
         .setVersion('0.2')
+        .addBearerAuth()
         .addTag('Autenticação', 'Endpoints para login e registro')
         .addTag('Usuários', 'Gestão de usuários do sistema')
         .addTag('Clientes', 'Gestão de clientes e seus dados cadastrais')
@@ -28,6 +29,7 @@ async function bootstrap() {
         .addTag('Documentos', 'Gestão de documentos e vínculos com entidades')
         .addTag('Endereços e Imóveis', 'Cadastro de endereços e imóveis de clientes')
         .addTag('Etapas e Linha do Tempo', 'Etapas padrão e acompanhamento da OS')
+        .addTag('Configurações', 'Configurações globais da plataforma (alteração restrita a ADMIN)')
         .build();
 
     const document = SwaggerModule.createDocument(app, config);

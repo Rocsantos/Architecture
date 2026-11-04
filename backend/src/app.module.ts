@@ -19,6 +19,7 @@ import { TipoServicoAssociadoModule } from './projeto/tipoServicoAssociado/tipoS
 import { DocumentoModule } from './projeto/documento/documento.module.js';
 import { EnderecoModule } from './projeto/endereco/endereco.module.js';
 import { EtapaModule } from './projeto/etapa/etapa.module.js';
+import { ConfiguracaoModule } from './configuracao/configuracao.module.js';
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
@@ -45,6 +46,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
         DocumentoModule,
         EnderecoModule,
         EtapaModule,
+        ConfiguracaoModule,
     ],
     controllers: [AppController],
     providers: [AppService],
