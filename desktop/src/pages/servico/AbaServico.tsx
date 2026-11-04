@@ -13,13 +13,27 @@ export default function AbaServico({ onNavigate }: AbaServicoProps) {
                         <span className="welcome-date">Serviços & Projetos</span>
                         <h1 className="welcome-title">Serviços Arquitetônicos</h1>
                     </div>
-                    <div style={{ display: 'flex', gap: '0.75rem' }}>
+                    <div className="cliente-header-acoes">
                         <button
                             type="button"
-                            className="vital-btn vital-btn-primary"
+                            className="vital-btn vital-btn-secondary"
                             onClick={() => onNavigate?.('cadastrar-tipo-servico')}
                         >
                             + Cadastrar Tipo de Serviço
+                        </button>
+                        <button
+                            type="button"
+                            className="vital-btn vital-btn-secondary"
+                            onClick={() => onNavigate?.('listar-os')}
+                        >
+                            📋 Ordens de Serviço
+                        </button>
+                        <button
+                            type="button"
+                            className="vital-btn vital-btn-primary"
+                            onClick={() => onNavigate?.('cadastrar-os')}
+                        >
+                            + Nova OS
                         </button>
                     </div>
                 </header>

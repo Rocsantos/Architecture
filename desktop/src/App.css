@@ -296,6 +296,38 @@ select {
     transform: rotate(180deg);
 }
 
+/* Botão de fixar/recolher automaticamente o sub-painel */
+.sub-sidebar-pin-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: none;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--sidebar-text-muted, #64748b);
+    cursor: pointer;
+    opacity: 0.7;
+    transition: all 0.2s ease;
+}
+
+.sub-sidebar-pin-btn:hover {
+    opacity: 1;
+    background: var(--bg-sidebar-hover);
+}
+
+.sub-sidebar-pin-btn--active {
+    opacity: 1;
+}
+
+.sub-sidebar-pin-btn:not(.sub-sidebar-pin-btn--active) svg {
+    transform: rotate(45deg);
+    transition: transform 0.2s ease;
+}
+
 .sidebar-brand {
     display: flex;
     align-items: center;

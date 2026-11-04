@@ -1,11 +1,14 @@
 import { useState } from 'react';
 import { useTheme } from '../../../services/theme.context';
+import SubSideBarHeader from './SubSideBarHeader';
 
 interface SideBarClienteProps {
     onNavigate?: (view: string) => void;
+    autoCollapse: boolean;
+    onToggleAutoCollapse: () => void;
 }
 
-export default function SideBarCliente({ onNavigate }: SideBarClienteProps) {
+export default function SideBarCliente({ onNavigate, autoCollapse, onToggleAutoCollapse }: SideBarClienteProps) {
 
     const { resolvedTheme } = useTheme();
     // Estado para o campo de busca de clientes
@@ -13,9 +16,11 @@ export default function SideBarCliente({ onNavigate }: SideBarClienteProps) {
 
     return (
         <aside className={`vital-sub-sidebar vital-sub-sidebar--${resolvedTheme}`} style={{ width: '280px', borderLeft: '1px solid rgba(0,0,0,0.1)' }}>
-            <div className="sub-sidebar-header" style={{ padding: '20px' }}>
-                <h3 style={{ margin: 0, fontSize: '1.1rem' }}>Gestão de Clientes</h3>
-            </div>
+            <SubSideBarHeader
+                title="Gestão de Clientes"
+                autoCollapse={autoCollapse}
+                onToggleAutoCollapse={onToggleAutoCollapse}
+            />
 
             <div className="sub-sidebar-search" style={{ padding: '0 20px 20px' }}>
                 <input

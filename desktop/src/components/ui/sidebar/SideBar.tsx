@@ -6,6 +6,22 @@ import SideBarServico from './SideBarServico';
 import SideBarFooter from './SideBarFooter';
 
 const SIDEBAR_COLLAPSED_KEY = 'vital_sidebar_collapsed';
+const SUBPANEL_AUTO_COLLAPSE_KEY = 'vital_subpanel_auto_collapse';
+
+/** Rotas que pertencem a cada grupo com segundo painel */
+const SUBPANEL_GROUPS = {
+    clientes: ['clientes', 'cadastrar-cliente', 'listar-cliente', 'editar-cliente'],
+    servicos: ['servicos', 'cadastrar-tipo-servico', 'listar-os', 'cadastrar-os', 'editar-os'],
+} as const;
+
+type SubPanelGroup = keyof typeof SUBPANEL_GROUPS;
+
+function getSubPanelGroup(view: string): SubPanelGroup | null {
+    for (const [group, views] of Object.entries(SUBPANEL_GROUPS)) {
+        if ((views as readonly string[]).includes(view)) return group as SubPanelGroup;
+    }
+    return null;
+}
 
 interface SideBarProps {
     currentView?: string;
@@ -30,6 +46,39 @@ export const SideBar: React.FC<SideBarProps> = ({
             return next;
         });
     }, []);
+
+    // Preferência: recolher o segundo painel após escolher uma opção
+    const [autoCollapseSubPanel, setAutoCollapseSubPanel] = useState<boolean>(() => {
+        return localStorage.getItem(SUBPANEL_AUTO_COLLAPSE_KEY) === 'true';
+    });
+
+    const toggleAutoCollapseSubPanel = useCallback(() => {
+        setAutoCollapseSubPanel((prev) => {
+            const next = !prev;
+            localStorage.setItem(SUBPANEL_AUTO_COLLAPSE_KEY, String(next));
+            return next;
+        });
+    }, []);
+
+    const activeGroup = getSubPanelGroup(currentView);
+    const [subPanelOpen, setSubPanelOpen] = useState(true);
+
+    // Ao entrar em outro grupo (ex.: Clientes → Serviços), o painel volta a abrir
+    const [previousGroup, setPreviousGroup] = useState(activeGroup);
+    if (activeGroup !== previousGroup) {
+        setPreviousGroup(activeGroup);
+        setSubPanelOpen(true);
+    }
+
+    const handleMainNavigate = (view: string) => {
+        setSubPanelOpen(true);
+        onNavigate?.(view);
+    };
+
+    const handleSubNavigate = (view: string) => {
+        onNavigate?.(view);
+        if (autoCollapseSubPanel) setSubPanelOpen(false);
+    };
 
     const menuItems = [
         {
@@ -134,15 +183,13 @@ export const SideBar: React.FC<SideBarProps> = ({
                     {!collapsed && <span className="sidebar-nav-title">Navegação</span>}
                     <ul className="sidebar-menu-list">
                         {menuItems.map((item) => {
-                            const isClientesActive = item.id === 'clientes' && (currentView === 'clientes' || currentView === 'cadastrar-cliente' || currentView === 'listar-cliente');
-                            const isServicosActive = item.id === 'servicos' && (currentView === 'servicos' || currentView === 'cadastrar-tipo-servico');
-                            const isActive = currentView === item.id || isClientesActive || isServicosActive;
+                            const isActive = currentView === item.id || activeGroup === item.id;
                             return (
                                 <li key={item.id} className="sidebar-menu-item">
                                     <button
                                         type="button"
                                         className={`sidebar-nav-link ${isActive ? 'active' : ''}`}
-                                        onClick={() => onNavigate?.(item.id)}
+                                        onClick={() => handleMainNavigate(item.id)}
                                         title={collapsed ? item.label : undefined}
                                     >
                                         <span className="nav-icon">{item.icon}</span>
@@ -156,15 +203,24 @@ export const SideBar: React.FC<SideBarProps> = ({
                 </nav>
 
                 {/* Rodapé da Barra Lateral com Perfil, Tema e Logout */}
-                <SideBarFooter collapsed />
+                <SideBarFooter collapsed={collapsed} />
             </aside>
 
-            {/* Segunda Barra Lateral (Abre se "Clientes" ou suas rotas estiverem ativas) */}
-            {(currentView === 'clientes' || currentView === 'cadastrar-cliente' || currentView === 'listar-cliente') && (
-                <SideBarCliente onNavigate={onNavigate} />
+            {/* Segunda Barra Lateral (abre quando uma rota do grupo está ativa;
+                pode recolher sozinha após escolher uma opção, se o usuário preferir) */}
+            {subPanelOpen && activeGroup === 'clientes' && (
+                <SideBarCliente
+                    onNavigate={handleSubNavigate}
+                    autoCollapse={autoCollapseSubPanel}
+                    onToggleAutoCollapse={toggleAutoCollapseSubPanel}
+                />
             )}
-            {(currentView === 'servicos' || currentView === 'cadastrar-tipo-servico') && (
-                <SideBarServico onNavigate={onNavigate} />
+            {subPanelOpen && activeGroup === 'servicos' && (
+                <SideBarServico
+                    onNavigate={handleSubNavigate}
+                    autoCollapse={autoCollapseSubPanel}
+                    onToggleAutoCollapse={toggleAutoCollapseSubPanel}
+                />
             )}
         </div>
     );
