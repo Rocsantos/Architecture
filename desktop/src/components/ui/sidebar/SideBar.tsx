@@ -128,7 +128,7 @@ export const SideBar: React.FC<SideBarProps> = ({
     ];
 
     return (
-        <div className="sidebar-wrapper" style={{ display: 'flex', height: '100vh' }}>
+        <div className="sidebar-wrapper" style={{ display: 'flex', height: '100%' }}>
             {/* Primeira Barra Lateral (Original) */}
             <aside
                 className={`vital-sidebar vital-sidebar--${resolvedTheme} ${collapsed ? 'vital-sidebar--collapsed' : ''}`}
