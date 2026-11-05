@@ -1,4 +1,5 @@
 import { request } from "./api";
+import { limparCacheCatalogos, tiposServicoListar } from "./catalogos.service";
 
 export interface ITipoServico {
     id?: number;
@@ -15,86 +16,36 @@ export interface IServicoAssociadoPayload {
     servicoFilhoId: number;
 }
 
+export interface ITipoServicoAssociado extends IServicoAssociadoPayload {
+    id: number;
+}
+
+/**
+ * Tipos de serviço e suas associações (pai → filho).
+ * Sem fallback local: se a API falhar, o erro (ApiError) chega à tela.
+ */
 export const servicosService = {
-    /**
-     * Busca todos os tipos de serviço cadastrados na API NestJS (GET /servico/tipo)
-     * com fallback automático para o localStorage.
-     */
+    /** Todos os tipos de serviço ativos (GET /tipo-servico, todas as páginas) */
     async getTiposServico(): Promise<ITipoServico[]> {
-        try {
-            const data = await request<ITipoServico[]>('/servico/tipo');
-            if (Array.isArray(data)) {
-                // Atualiza cache local
-                localStorage.setItem('tipo_servico_cache', JSON.stringify(data));
-                return data;
-            }
-            return data || [];
-        } catch (error) {
-            console.warn('API NestJS indisponível. Carregando tipos de serviço locais:', error);
-            return recebeTipoServico();
-        }
+        return tiposServicoListar();
     },
 
-    /**
-     * Cadastra um novo tipo de serviço (POST /servico/tipo).
-     */
+    /** Cadastra um novo tipo de serviço (POST /tipo-servico) */
     async cadastrarTipoServico(tipo: { titulo: string; descricao: string }): Promise<ITipoServico> {
-        try {
-            const criado = await request<ITipoServico>('/servico/tipo', {
-                method: 'POST',
-                body: JSON.stringify(tipo),
-            });
-            adicionaTipoServico(criado);
-            return criado;
-        } catch (error) {
-            console.warn('API NestJS indisponível. Salvando tipo de serviço offline:', error);
-            const fallback: ITipoServico = {
-                id: Date.now(),
-                titulo: tipo.titulo,
-                descricao: tipo.descricao,
-            };
-            adicionaTipoServico(fallback);
-            return fallback;
-        }
+        const criado = await request<ITipoServico>('/tipo-servico', {
+            method: 'POST',
+            body: JSON.stringify(tipo),
+        });
+        limparCacheCatalogos('tiposServico');
+        return criado;
     },
 
-    /**
-     * Associa um serviço a outro (POST /servico/associado).
-     */
-    async cadastrarTipoServicoAssociado(servicoPaiId: number, servicoFilhoId: number): Promise<any> {
-        try {
-            return await request('/servico/associado', {
-                method: 'POST',
-                body: JSON.stringify({ servicoPaiId, servicoFilhoId }),
-            });
-        } catch (error) {
-            console.warn('Falha ao associar na API NestJS (armazenando localmente se offline):', error);
-            const associacoes = JSON.parse(localStorage.getItem('servicos_associados') || '[]');
-            associacoes.push({ servicoPaiId, servicoFilhoId });
-            localStorage.setItem('servicos_associados', JSON.stringify(associacoes));
-            return { message: 'Associação salva localmente (offline).' };
-        }
+    /** Associa um tipo filho a um tipo pai (POST /tipo-servico-associado) */
+    async cadastrarTipoServicoAssociado(servicoPaiId: number, servicoFilhoId: number): Promise<ITipoServicoAssociado> {
+        const payload: IServicoAssociadoPayload = { servicoPaiId, servicoFilhoId };
+        return request<ITipoServicoAssociado>('/tipo-servico-associado', {
+            method: 'POST',
+            body: JSON.stringify(payload),
+        });
     },
 };
-
-export function adicionaTipoServico(tipoServico: ITipoServico) {
-    const tipos = recebeTipoServico();
-    const existe = tipos.find(t => t.id && tipoServico.id && t.id === tipoServico.id);
-    if (!existe) {
-        tipos.push(tipoServico);
-        localStorage.setItem('tipo_servico', JSON.stringify(tipos));
-    }
-}
-
-export function recebeTipoServico(): ITipoServico[] {
-    const tiposLocalStorage = localStorage.getItem('tipo_servico') || localStorage.getItem('tipo_servico_cache');
-    if (tiposLocalStorage) {
-        try {
-            const parsed = JSON.parse(tiposLocalStorage);
-            return Array.isArray(parsed) ? parsed : [parsed];
-        } catch {
-            return [];
-        }
-    }
-    return [];
-}

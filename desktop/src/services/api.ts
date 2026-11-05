@@ -1,4 +1,9 @@
-export const API_BASE_URL = import.meta.env.BACKEND_URL || 'http://localhost:3001';
+import { authService } from './auth.service';
+
+export const API_BASE_URL = import.meta.env.VITE_BACKEND_URL || 'http://localhost:3001';
+
+/** Disparado quando o backend recusa o token (401). O AuthProvider encerra a sessão. */
+export const EVENTO_SESSAO_EXPIRADA = 'arch:sessao-expirada';
 
 export class ApiError extends Error {
     constructor(
@@ -28,6 +33,7 @@ export async function checkApiHealth(): Promise<boolean> {
 }
 
 interface RequestOptions extends RequestInit {
+    /** Por padrão usa o token da sessão. Passe `null` para não enviar o header Authorization. */
     token?: string | null;
 }
 
@@ -35,7 +41,8 @@ export async function request<T = any>(
     endpoint: string,
     options: RequestOptions = {}
 ): Promise<T> {
-    const { token, headers = {}, ...rest } = options;
+    const { token: tokenInformado, headers = {}, ...rest } = options;
+    const token = tokenInformado === undefined ? authService.getToken() : tokenInformado;
 
     const fullUrl = `${API_BASE_URL}${endpoint.startsWith('/') ? endpoint : `/${endpoint}`}`;
 
@@ -72,6 +79,10 @@ export async function request<T = any>(
         }
 
         if (!response.ok) {
+            if (response.status === 401 && token) {
+                window.dispatchEvent(new Event(EVENTO_SESSAO_EXPIRADA));
+            }
+
             const message =
                 (data && typeof data === 'object' && (data.message || data.error)) ||
                 `Erro ${response.status}: ${response.statusText}`;
@@ -99,7 +110,7 @@ export async function request<T = any>(
         // Falha de rede ou backend indisponível
         throw new ApiError(
             0,
-            'Não foi possível conectar ao servidor backend (arch-backend). Verifique se o serviço está ativo na porta 3001.'
+            `Não foi possível conectar ao servidor backend em ${API_BASE_URL}. Verifique se o serviço arch-backend está ativo.`
         );
     }
 }

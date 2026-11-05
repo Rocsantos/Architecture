@@ -32,14 +32,17 @@ export const CadastrarTipoServico: React.FC<CadastrarTipoServicoProps> = ({ onNa
         message: '',
     });
 
-    // Carrega os serviços existentes da API NestJS / localStorage
+    // Carrega os serviços existentes da API NestJS
     const carregarServicos = useCallback(async () => {
         setCarregandoServicos(true);
         try {
             const data = await servicosService.getTiposServico();
             setServicosExistentes(data);
         } catch (err) {
-            console.error('Erro ao listar tipos de serviço:', err);
+            setStatus({
+                type: 'error',
+                message: `Não foi possível carregar os tipos de serviço: ${err instanceof Error ? err.message : String(err)}`,
+            });
         } finally {
             setCarregandoServicos(false);
         }

@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { authService, type IUser, type IAuthLogin } from './auth.service';
+import { EVENTO_SESSAO_EXPIRADA } from './api';
 
 interface AuthContextType {
     user: IUser | null;
@@ -51,6 +52,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setToken(null);
         setUser(null);
     }, []);
+
+    // Token expirado ou recusado pelo backend: volta para o login
+    useEffect(() => {
+        window.addEventListener(EVENTO_SESSAO_EXPIRADA, logout);
+        return () => window.removeEventListener(EVENTO_SESSAO_EXPIRADA, logout);
+    }, [logout]);
 
     const value: AuthContextType = {
         user,

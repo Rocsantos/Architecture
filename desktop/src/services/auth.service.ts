@@ -37,6 +37,7 @@ export const authService = {
     async login(credentials: IAuthLogin): Promise<IAuthResponse> {
         const response = await request<IAuthResponse>('/auth/login', {
             method: 'POST',
+            token: null,
             body: JSON.stringify({
                 username: credentials.username.trim(),
                 password: credentials.password,

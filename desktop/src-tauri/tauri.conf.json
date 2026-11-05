@@ -15,8 +15,8 @@
                 "title": "vital-desktop",
                 "width": 1200,
                 "height": 800,
-                "minHeight": 1200,
-                "minWidth": 800,
+                "minWidth": 1200,
+                "minHeight": 800,
                 "resizable": true,
                 "decorations": false,
                 "maximized": true
