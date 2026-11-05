@@ -1,6 +1,13 @@
 import { ExtractJwt, Strategy } from 'passport-jwt';
 import { PassportStrategy } from '@nestjs/passport';
 import { Injectable } from '@nestjs/common';
+import { jwtSecret } from './jwt.constants.js';
+
+/** Conteúdo assinado em `AuthService.login` */
+interface IJwtPayload {
+    sub: string;
+    username: string;
+}
 
 @Injectable()
 export class JwtStrategy extends PassportStrategy(Strategy) {
@@ -8,11 +15,12 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
         super({
             jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
             ignoreExpiration: false,
-            secretOrKey: process.env.JWT_SECRET || 'fallback-secret',
+            secretOrKey: jwtSecret(),
         });
     }
 
-    async validate(payload: any) {
-        return { id: payload.sub, email: payload.email };
+    /** O retorno vira `request.user` */
+    async validate(payload: IJwtPayload) {
+        return { id: payload.sub, username: payload.username };
     }
 }

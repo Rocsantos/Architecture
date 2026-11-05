@@ -1,20 +1,28 @@
 import { Injectable, ConflictException, NotFoundException } from '@nestjs/common';
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional, PartialType } from '@nestjs/swagger';
+import { IsBoolean, IsHexColor, IsNotEmpty, IsOptional, IsString, Length, MaxLength } from 'class-validator';
 import { PrismaService } from '../../prisma/prisma.service.js';
 
 export class ISituacao {
-    @ApiPropertyOptional({ description: 'ID da situação' })
-    id?: number;
-
-    @ApiProperty({ description: 'Nome descritivo da situação (ex: Em Andamento, Concluído)' })
+    @ApiProperty({ description: 'Nome descritivo da situação', example: 'EM ANDAMENTO' })
+    @IsString()
+    @IsNotEmpty()
+    @MaxLength(100)
     nome!: string;
 
-    @ApiPropertyOptional({ description: 'Cor hexadecimal representativa', default: '#000000' })
+    @ApiPropertyOptional({ description: 'Cor hexadecimal (#RRGGBB)', default: '#000000', example: '#00BCD4' })
+    @IsOptional()
+    @IsHexColor()
+    @Length(7, 7)
     cor?: string;
 
     @ApiPropertyOptional({ description: 'Indica se a situação está ativa', default: true })
+    @IsOptional()
+    @IsBoolean()
     ativo?: boolean;
 }
+
+export class ISituacaoParcial extends PartialType(ISituacao) { }
 
 @Injectable()
 export class SituacaoService {
@@ -81,7 +89,7 @@ export class SituacaoService {
         });
     }
 
-    async situacaoAtualiza(id: number, data: ISituacao) {
+    async situacaoAtualiza(id: number, data: ISituacaoParcial) {
         await this.situacaoBuscarPorId(id);
 
         if (data.nome) {

@@ -1,8 +1,12 @@
-import { Controller, Get, Post, Put, Delete, Body, Param, Query } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse, ApiParam, ApiQuery, ApiBody } from '@nestjs/swagger';
-import { SituacaoService, ISituacao } from './situacao.service.js';
+import { Controller, Get, Post, Put, Delete, Body, Param, Query, UseGuards } from '@nestjs/common';
+import { ApiTags, ApiOperation, ApiResponse, ApiParam, ApiQuery, ApiBody, ApiBearerAuth } from '@nestjs/swagger';
+import { JwtAuthGuard } from '../../auth/jwt-auth.guard.js';
+import { SituacaoService, ISituacao, ISituacaoParcial } from './situacao.service.js';
 
 @ApiTags('Situação')
+@ApiBearerAuth()
+@ApiResponse({ status: 401, description: 'Token ausente, inválido ou expirado' })
+@UseGuards(JwtAuthGuard)
 @Controller('situacao')
 export class SituacaoController {
     constructor(private readonly situacaoService: SituacaoService) { }
@@ -39,12 +43,12 @@ export class SituacaoController {
 
     @ApiOperation({ summary: 'Atualiza uma situação existente' })
     @ApiParam({ name: 'id', description: 'ID da situação' })
-    @ApiBody({ type: ISituacao })
+    @ApiBody({ type: ISituacaoParcial })
     @ApiResponse({ status: 200, description: 'Situação atualizada com sucesso' })
     @ApiResponse({ status: 404, description: 'Situação não encontrada' })
     @ApiResponse({ status: 409, description: 'Nome conflitante com outra situação' })
     @Put(':id')
-    situacaoAtualiza(@Param('id') id: string, @Body() data: ISituacao) {
+    situacaoAtualiza(@Param('id') id: string, @Body() data: ISituacaoParcial) {
         return this.situacaoService.situacaoAtualiza(Number(id), data);
     }
 

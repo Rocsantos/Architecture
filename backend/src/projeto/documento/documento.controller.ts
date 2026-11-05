@@ -1,8 +1,12 @@
-import { Controller, Get, Post, Put, Delete, Body, Param, Query } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse, ApiParam, ApiQuery, ApiBody } from '@nestjs/swagger';
-import { DocumentoService, IDocumento } from './documento.service.js';
+import { Controller, Get, Post, Put, Delete, Body, Param, Query, UseGuards } from '@nestjs/common';
+import { ApiTags, ApiOperation, ApiResponse, ApiParam, ApiQuery, ApiBody, ApiBearerAuth } from '@nestjs/swagger';
+import { JwtAuthGuard } from '../../auth/jwt-auth.guard.js';
+import { DocumentoService, IDocumento, IDocumentoParcial } from './documento.service.js';
 
 @ApiTags('Documentos')
+@ApiBearerAuth()
+@ApiResponse({ status: 401, description: 'Token ausente, inválido ou expirado' })
+@UseGuards(JwtAuthGuard)
 @Controller('documento')
 export class DocumentoController {
     constructor(private readonly documentoService: DocumentoService) { }
@@ -46,11 +50,11 @@ export class DocumentoController {
 
     @ApiOperation({ summary: 'Atualiza metadados de um documento existente' })
     @ApiParam({ name: 'id', description: 'ID do documento' })
-    @ApiBody({ type: IDocumento })
+    @ApiBody({ type: IDocumentoParcial })
     @ApiResponse({ status: 200, description: 'Documento atualizado com sucesso' })
     @ApiResponse({ status: 404, description: 'Documento não encontrado' })
     @Put(':id')
-    documentoAtualiza(@Param('id') id: string, @Body() data: IDocumento) {
+    documentoAtualiza(@Param('id') id: string, @Body() data: IDocumentoParcial) {
         return this.documentoService.documentoAtualiza(Number(id), data);
     }
 

@@ -1,60 +1,73 @@
 import { Injectable, ConflictException, NotFoundException } from '@nestjs/common';
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional, PartialType } from '@nestjs/swagger';
+import { Type } from 'class-transformer';
+import { IsBoolean, IsDateString, IsInt, IsNotEmpty, IsOptional, IsString, Length, MaxLength, ValidateNested } from 'class-validator';
 import { PrismaService } from '../../prisma/prisma.service.js';
 
 export class IRg {
-    @ApiProperty({ description: 'Número do RG' })
+    @ApiProperty({ description: 'Número do RG', example: '123456789' })
+    @IsString()
+    @IsNotEmpty()
+    @MaxLength(20)
     rg!: string;
 
     @ApiPropertyOptional({ description: 'Cópia do RG anexada', default: false })
+    @IsOptional()
+    @IsBoolean()
     copiaRg?: boolean;
 
-    @ApiProperty({ description: 'UF de emissão do RG (ex: SP)' })
+    @ApiProperty({ description: 'UF de emissão do RG', example: 'SP' })
+    @IsString()
+    @Length(2, 2)
     uf!: string;
 
-    @ApiProperty({ description: 'Órgão emissor do RG (ex: SSP)' })
+    @ApiProperty({ description: 'Órgão emissor do RG', example: 'SSP' })
+    @IsString()
+    @IsNotEmpty()
+    @MaxLength(10)
     orgao!: string;
 
-    @ApiProperty({ description: 'Data de emissão do RG' })
-    dataEmissao!: Date;
-}
-
-export class IEstadoCivil {
-    @ApiPropertyOptional({ description: 'ID do estado civil' })
-    id?: number;
-
-    @ApiProperty({ description: 'Descrição do estado civil' })
-    desc!: string;
+    @ApiProperty({ description: 'Data de emissão do RG (ISO 8601)', example: '2015-03-20' })
+    @IsDateString()
+    dataEmissao!: string;
 }
 
 export class IPessoaFisica {
-    @ApiPropertyOptional({ description: 'ID da pessoa física' })
-    id?: number;
-
-    @ApiProperty({ description: 'CPF da pessoa física (apenas números ou formatado)' })
+    @ApiProperty({ description: 'CPF da pessoa física (apenas números ou formatado)', example: '12345678901' })
+    @IsString()
+    @IsNotEmpty()
+    @MaxLength(14)
     cpf!: string;
 
     @ApiPropertyOptional({ description: 'Cópia do CPF anexada', default: false })
+    @IsOptional()
+    @IsBoolean()
     copiaCpf?: boolean;
 
-    @ApiProperty({ description: 'Nome completo' })
+    @ApiProperty({ description: 'Nome completo', example: 'Maria da Silva' })
+    @IsString()
+    @IsNotEmpty()
+    @MaxLength(255)
     nome!: string;
 
-    @ApiPropertyOptional({ description: 'Data de nascimento' })
-    dataNascimento?: Date;
+    @ApiPropertyOptional({ description: 'Data de nascimento (ISO 8601)', example: '1985-07-14', nullable: true })
+    @IsOptional()
+    @IsDateString()
+    dataNascimento?: string | null;
 
-    @ApiPropertyOptional({ description: 'ID do estado civil' })
+    @ApiPropertyOptional({ description: 'ID do estado civil', example: 1 })
+    @IsOptional()
+    @IsInt()
     estadoCivilId?: number;
 
     @ApiPropertyOptional({ description: 'Dados do RG vinculado', type: () => IRg })
+    @IsOptional()
+    @ValidateNested()
+    @Type(() => IRg)
     rg?: IRg;
-
-    @ApiPropertyOptional({ description: 'Data de criação' })
-    criadoEm?: Date;
-
-    @ApiPropertyOptional({ description: 'Data da última atualização' })
-    atualizadoEm?: Date;
 }
+
+export class IPessoaFisicaParcial extends PartialType(IPessoaFisica) { }
 
 @Injectable()
 export class PessoaFisicaService {
@@ -162,7 +175,7 @@ export class PessoaFisicaService {
         return pf;
     }
 
-    async pessoaFisicaAtualiza(id: number, data: IPessoaFisica) {
+    async pessoaFisicaAtualiza(id: number, data: IPessoaFisicaParcial) {
         await this.pessoaFisicaBuscarPorId(id);
 
         if (data.cpf) {

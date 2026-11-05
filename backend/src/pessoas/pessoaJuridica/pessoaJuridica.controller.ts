@@ -1,8 +1,12 @@
-import { Controller, Get, Post, Put, Delete, Body, Param, Query } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse, ApiParam, ApiQuery, ApiBody } from '@nestjs/swagger';
-import { PessoaJuridicaService, IPessoaJuridica } from './pessoaJuridica.service.js';
+import { Controller, Get, Post, Put, Delete, Body, Param, Query, UseGuards } from '@nestjs/common';
+import { ApiTags, ApiOperation, ApiResponse, ApiParam, ApiQuery, ApiBody, ApiBearerAuth } from '@nestjs/swagger';
+import { JwtAuthGuard } from '../../auth/jwt-auth.guard.js';
+import { PessoaJuridicaService, IPessoaJuridica, IPessoaJuridicaParcial } from './pessoaJuridica.service.js';
 
 @ApiTags('Pessoa Jurídica')
+@ApiBearerAuth()
+@ApiResponse({ status: 401, description: 'Token ausente, inválido ou expirado' })
+@UseGuards(JwtAuthGuard)
 @Controller('pj')
 export class PessoaJuridicaController {
     constructor(private readonly pessoaJuridicaService: PessoaJuridicaService) { }
@@ -39,12 +43,12 @@ export class PessoaJuridicaController {
 
     @ApiOperation({ summary: 'Atualiza uma pessoa jurídica' })
     @ApiParam({ name: 'id', description: 'ID da pessoa jurídica' })
-    @ApiBody({ type: IPessoaJuridica })
+    @ApiBody({ type: IPessoaJuridicaParcial })
     @ApiResponse({ status: 200, description: 'Pessoa jurídica atualizada com sucesso' })
     @ApiResponse({ status: 404, description: 'Pessoa jurídica não encontrada' })
     @ApiResponse({ status: 409, description: 'CNPJ conflitante com outro cadastro' })
     @Put(':id')
-    pessoaJuridicaAtualiza(@Param('id') id: string, @Body() data: IPessoaJuridica) {
+    pessoaJuridicaAtualiza(@Param('id') id: string, @Body() data: IPessoaJuridicaParcial) {
         return this.pessoaJuridicaService.pessoaJuridicaAtualiza(Number(id), data);
     }
 

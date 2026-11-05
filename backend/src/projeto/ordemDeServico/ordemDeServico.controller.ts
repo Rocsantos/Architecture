@@ -1,8 +1,12 @@
-import { Controller, Get, Post, Put, Delete, Body, Param, Query } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse, ApiParam, ApiQuery, ApiBody } from '@nestjs/swagger';
-import { OrdemDeServicoService, IOrdemDeServico } from './ordemDeServico.service.js';
+import { Controller, Get, Post, Put, Delete, Body, Param, Query, UseGuards } from '@nestjs/common';
+import { ApiTags, ApiOperation, ApiResponse, ApiParam, ApiQuery, ApiBody, ApiBearerAuth } from '@nestjs/swagger';
+import { JwtAuthGuard } from '../../auth/jwt-auth.guard.js';
+import { OrdemDeServicoService, IOrdemDeServico, IOrdemDeServicoParcial } from './ordemDeServico.service.js';
 
 @ApiTags('Ordens de Serviço')
+@ApiBearerAuth()
+@ApiResponse({ status: 401, description: 'Token ausente, inválido ou expirado' })
+@UseGuards(JwtAuthGuard)
 @Controller('os')
 export class OrdemDeServicoController {
     constructor(private readonly ordemDeServicoService: OrdemDeServicoService) { }
@@ -48,12 +52,12 @@ export class OrdemDeServicoController {
 
     @ApiOperation({ summary: 'Atualiza uma ordem de serviço existente' })
     @ApiParam({ name: 'id', description: 'ID da ordem de serviço' })
-    @ApiBody({ type: IOrdemDeServico })
+    @ApiBody({ type: IOrdemDeServicoParcial })
     @ApiResponse({ status: 200, description: 'Ordem de serviço atualizada com sucesso' })
     @ApiResponse({ status: 404, description: 'Ordem de serviço ou vínculo não encontrado' })
     @ApiResponse({ status: 409, description: 'Imóvel de outro cliente ou tipo de serviço repetido' })
     @Put(':id')
-    ordemDeServicoAtualiza(@Param('id') id: string, @Body() data: IOrdemDeServico) {
+    ordemDeServicoAtualiza(@Param('id') id: string, @Body() data: IOrdemDeServicoParcial) {
         return this.ordemDeServicoService.ordemDeServicoAtualiza(Number(id), data);
     }
 

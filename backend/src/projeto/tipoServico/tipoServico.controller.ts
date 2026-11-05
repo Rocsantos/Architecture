@@ -1,8 +1,12 @@
-import { Controller, Get, Post, Put, Delete, Body, Param, Query } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse, ApiParam, ApiQuery, ApiBody } from '@nestjs/swagger';
-import { TipoServicoService, ITipoServico } from './tipoServico.service.js';
+import { Controller, Get, Post, Put, Delete, Body, Param, Query, UseGuards } from '@nestjs/common';
+import { ApiTags, ApiOperation, ApiResponse, ApiParam, ApiQuery, ApiBody, ApiBearerAuth } from '@nestjs/swagger';
+import { JwtAuthGuard } from '../../auth/jwt-auth.guard.js';
+import { TipoServicoService, ITipoServico, ITipoServicoParcial } from './tipoServico.service.js';
 
 @ApiTags('Tipos de Serviço')
+@ApiBearerAuth()
+@ApiResponse({ status: 401, description: 'Token ausente, inválido ou expirado' })
+@UseGuards(JwtAuthGuard)
 @Controller('tipo-servico')
 export class TipoServicoController {
     constructor(private readonly tipoServicoService: TipoServicoService) { }
@@ -39,12 +43,12 @@ export class TipoServicoController {
 
     @ApiOperation({ summary: 'Atualiza um tipo de serviço existente' })
     @ApiParam({ name: 'id', description: 'ID do tipo de serviço' })
-    @ApiBody({ type: ITipoServico })
+    @ApiBody({ type: ITipoServicoParcial })
     @ApiResponse({ status: 200, description: 'Tipo de serviço atualizado com sucesso' })
     @ApiResponse({ status: 404, description: 'Tipo de serviço não encontrado' })
     @ApiResponse({ status: 409, description: 'Título já existente em outro registro' })
     @Put(':id')
-    tipoServicoAtualiza(@Param('id') id: string, @Body() data: ITipoServico) {
+    tipoServicoAtualiza(@Param('id') id: string, @Body() data: ITipoServicoParcial) {
         return this.tipoServicoService.tipoServicoAtualiza(Number(id), data);
     }
 

@@ -1,8 +1,12 @@
-import { Controller, Get, Post, Put, Delete, Body, Param, Query } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse, ApiParam, ApiQuery, ApiBody } from '@nestjs/swagger';
-import { PessoaFisicaService, IPessoaFisica } from './pessoaFisica.service.js';
+import { Controller, Get, Post, Put, Delete, Body, Param, Query, UseGuards } from '@nestjs/common';
+import { ApiTags, ApiOperation, ApiResponse, ApiParam, ApiQuery, ApiBody, ApiBearerAuth } from '@nestjs/swagger';
+import { JwtAuthGuard } from '../../auth/jwt-auth.guard.js';
+import { PessoaFisicaService, IPessoaFisica, IPessoaFisicaParcial } from './pessoaFisica.service.js';
 
 @ApiTags('Pessoa Física')
+@ApiBearerAuth()
+@ApiResponse({ status: 401, description: 'Token ausente, inválido ou expirado' })
+@UseGuards(JwtAuthGuard)
 @Controller('pf')
 export class PessoaFisicaController {
     constructor(private readonly pessoaFisicaService: PessoaFisicaService) { }
@@ -39,12 +43,12 @@ export class PessoaFisicaController {
 
     @ApiOperation({ summary: 'Atualiza uma pessoa física' })
     @ApiParam({ name: 'id', description: 'ID da pessoa física' })
-    @ApiBody({ type: IPessoaFisica })
+    @ApiBody({ type: IPessoaFisicaParcial })
     @ApiResponse({ status: 200, description: 'Pessoa física atualizada com sucesso' })
     @ApiResponse({ status: 404, description: 'Pessoa física não encontrada' })
     @ApiResponse({ status: 409, description: 'CPF conflitante com outro cadastro' })
     @Put(':id')
-    pessoaFisicaAtualiza(@Param('id') id: string, @Body() data: IPessoaFisica) {
+    pessoaFisicaAtualiza(@Param('id') id: string, @Body() data: IPessoaFisicaParcial) {
         return this.pessoaFisicaService.pessoaFisicaAtualiza(Number(id), data);
     }
 

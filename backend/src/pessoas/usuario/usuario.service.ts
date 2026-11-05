@@ -1,33 +1,39 @@
 import { Injectable, ConflictException, NotFoundException } from '@nestjs/common';
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional, PartialType } from '@nestjs/swagger';
 import * as bcrypt from 'bcrypt';
+import { IsEmail, IsInt, IsNotEmpty, IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
 import { PrismaService } from '../../prisma/prisma.service.js';
 
 export class IUsuario {
-    @ApiPropertyOptional({ description: 'ID UUID do usuário' })
-    id?: string;
-
-    @ApiProperty({ description: 'E-mail do usuário' })
+    @ApiProperty({ description: 'E-mail do usuário', example: 'maria@escritorio.com.br' })
+    @IsEmail()
+    @MaxLength(255)
     email!: string;
 
-    @ApiProperty({ description: 'Nome de usuário único' })
+    @ApiProperty({ description: 'Nome de usuário único', example: 'maria.silva' })
+    @IsString()
+    @IsNotEmpty()
+    @MaxLength(63)
     username!: string;
 
-    @ApiPropertyOptional({ description: 'Senha do usuário' })
+    @ApiPropertyOptional({ description: 'Senha do usuário (mínimo 8 caracteres)', example: 'senha-secreta' })
+    @IsOptional()
+    @IsString()
+    @MinLength(8)
     password?: string;
 
-    @ApiPropertyOptional({ description: 'ID da permissão associada' })
+    @ApiPropertyOptional({ description: 'ID da permissão associada', example: 1 })
+    @IsOptional()
+    @IsInt()
     permissaoId?: number;
 
-    @ApiPropertyOptional({ description: 'ID da equipe associada' })
+    @ApiPropertyOptional({ description: 'ID da equipe associada', example: 1 })
+    @IsOptional()
+    @IsInt()
     equipeId?: number;
-
-    @ApiPropertyOptional({ description: 'Data de criação' })
-    criadoEm?: Date;
-
-    @ApiPropertyOptional({ description: 'Data da última atualização' })
-    atualizadoEm?: Date;
 }
+
+export class IUsuarioParcial extends PartialType(IUsuario) { }
 
 @Injectable()
 export class UsuarioService {
@@ -118,7 +124,7 @@ export class UsuarioService {
         return resto;
     }
 
-    async usuarioAtualiza(id: string, data: IUsuario) {
+    async usuarioAtualiza(id: string, data: IUsuarioParcial) {
         await this.usuarioBuscarPorId(id);
 
         if (data.email) {

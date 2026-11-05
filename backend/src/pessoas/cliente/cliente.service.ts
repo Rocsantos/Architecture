@@ -1,43 +1,58 @@
 import { Injectable, ConflictException, NotFoundException } from '@nestjs/common';
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional, PartialType } from '@nestjs/swagger';
+import { Type } from 'class-transformer';
+import { IsBoolean, IsEmail, IsInt, IsOptional, IsString, MaxLength, ValidateNested } from 'class-validator';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { PessoaFisicaService, IPessoaFisica } from '../pessoaFisica/pessoaFisica.service.js';
 import { PessoaJuridicaService, IPessoaJuridica } from '../pessoaJuridica/pessoaJuridica.service.js';
 
 export class ICliente {
-    @ApiPropertyOptional({ description: 'ID do cliente' })
-    id?: number;
-
-    @ApiPropertyOptional({ description: 'ID da Pessoa Física associada' })
+    @ApiPropertyOptional({ description: 'ID da Pessoa Física associada', example: 1 })
+    @IsOptional()
+    @IsInt()
     pfId?: number;
 
     @ApiPropertyOptional({ description: 'Dados de Pessoa Física para criação direta', type: () => IPessoaFisica })
+    @IsOptional()
+    @ValidateNested()
+    @Type(() => IPessoaFisica)
     pf?: IPessoaFisica;
 
-    @ApiPropertyOptional({ description: 'ID da Pessoa Jurídica associada' })
-    pjId?: number;
+    @ApiPropertyOptional({ description: 'ID da Pessoa Jurídica associada. `null` desvincula a PJ.', example: 1, nullable: true })
+    @IsOptional()
+    @IsInt()
+    pjId?: number | null;
 
     @ApiPropertyOptional({ description: 'Dados de Pessoa Jurídica para criação direta', type: () => IPessoaJuridica })
+    @IsOptional()
+    @ValidateNested()
+    @Type(() => IPessoaJuridica)
     pj?: IPessoaJuridica;
 
-    @ApiProperty({ description: 'E-mail do cliente' })
+    @ApiProperty({ description: 'E-mail do cliente', example: 'cliente@email.com' })
+    @IsEmail()
+    @MaxLength(255)
     email!: string;
 
-    @ApiPropertyOptional({ description: 'Número do celular' })
-    celular?: string;
+    @ApiPropertyOptional({ description: 'Número do celular (apenas dígitos)', example: '11987654321', nullable: true })
+    @IsOptional()
+    @IsString()
+    @MaxLength(16)
+    celular?: string | null;
 
-    @ApiPropertyOptional({ description: 'Número de telefone fixo' })
-    telefone?: string;
+    @ApiPropertyOptional({ description: 'Número de telefone fixo (apenas dígitos)', example: '1132654321', nullable: true })
+    @IsOptional()
+    @IsString()
+    @MaxLength(16)
+    telefone?: string | null;
 
     @ApiPropertyOptional({ description: 'Indica se o cliente está ativo', default: true })
+    @IsOptional()
+    @IsBoolean()
     ativo?: boolean;
-
-    @ApiPropertyOptional({ description: 'Data de criação' })
-    criadoEm?: Date;
-
-    @ApiPropertyOptional({ description: 'Data da última atualização' })
-    atualizadoEm?: Date;
 }
+
+export class IClienteParcial extends PartialType(ICliente) { }
 
 @Injectable()
 export class ClienteService {
@@ -162,7 +177,7 @@ export class ClienteService {
         });
     }
 
-    async clienteAtualiza(id: number, data: ICliente) {
+    async clienteAtualiza(id: number, data: IClienteParcial) {
         await this.clienteBuscarPorId(id);
 
         if (data.email) {

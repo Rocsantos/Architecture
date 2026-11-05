@@ -1,8 +1,12 @@
-import { Controller, Get, Post, Put, Delete, Body, Param, Query } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse, ApiParam, ApiQuery, ApiBody } from '@nestjs/swagger';
-import { EtapaService, IEtapa, ILinhaDoTempo } from './etapa.service.js';
+import { Controller, Get, Post, Put, Delete, Body, Param, Query, UseGuards } from '@nestjs/common';
+import { ApiTags, ApiOperation, ApiResponse, ApiParam, ApiQuery, ApiBody, ApiBearerAuth } from '@nestjs/swagger';
+import { JwtAuthGuard } from '../../auth/jwt-auth.guard.js';
+import { EtapaService, IEtapa, IEtapaParcial, ILinhaDoTempo } from './etapa.service.js';
 
 @ApiTags('Etapas e Linha do Tempo')
+@ApiBearerAuth()
+@ApiResponse({ status: 401, description: 'Token ausente, inválido ou expirado' })
+@UseGuards(JwtAuthGuard)
 @Controller('etapa')
 export class EtapaController {
     constructor(private readonly etapaService: EtapaService) { }
@@ -54,11 +58,11 @@ export class EtapaController {
 
     @ApiOperation({ summary: 'Atualiza uma etapa existente' })
     @ApiParam({ name: 'id', description: 'ID da etapa' })
-    @ApiBody({ type: IEtapa })
+    @ApiBody({ type: IEtapaParcial })
     @ApiResponse({ status: 200, description: 'Etapa atualizada com sucesso' })
     @ApiResponse({ status: 404, description: 'Etapa não encontrada' })
     @Put(':id')
-    etapaAtualiza(@Param('id') id: string, @Body() data: IEtapa) {
+    etapaAtualiza(@Param('id') id: string, @Body() data: IEtapaParcial) {
         return this.etapaService.etapaAtualiza(Number(id), data);
     }
 

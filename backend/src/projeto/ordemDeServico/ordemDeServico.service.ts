@@ -1,65 +1,93 @@
 import { Injectable, BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional, PartialType } from '@nestjs/swagger';
 import { Prisma } from '@prisma/client';
+import { Type } from 'class-transformer';
+import { IsArray, IsBoolean, IsDateString, IsInt, IsNotEmpty, IsOptional, IsString, IsUUID, MaxLength, ValidateNested } from 'class-validator';
 import { PrismaService } from '../../prisma/prisma.service.js';
 
 export class IServicoOS {
-    @ApiPropertyOptional({ description: 'ID do serviço já vinculado (informar na edição para manter o item)' })
+    @ApiPropertyOptional({ description: 'ID do serviço já vinculado (informar na edição para manter o item)', example: 1 })
+    @IsOptional()
+    @IsInt()
     id?: number;
 
-    @ApiProperty({ description: 'ID do Tipo de Serviço' })
+    @ApiProperty({ description: 'ID do Tipo de Serviço', example: 1 })
+    @IsInt()
     tipoServicoId!: number;
 
-    @ApiPropertyOptional({ description: 'Observações sobre o serviço' })
-    observacao?: string;
+    @ApiPropertyOptional({ description: 'Observações sobre o serviço', example: 'Incluir planta de cobertura', nullable: true })
+    @IsOptional()
+    @IsString()
+    @MaxLength(255)
+    observacao?: string | null;
 }
 
 export class IOrdemDeServico {
-    @ApiPropertyOptional({ description: 'ID da ordem de serviço' })
-    id?: number;
-
-    @ApiProperty({ description: 'ID do cliente da OS' })
+    @ApiProperty({ description: 'ID do cliente da OS', example: 1 })
+    @IsInt()
     clienteId!: number;
 
-    @ApiPropertyOptional({ description: 'ID do imóvel (ImovelCliente) do cliente onde o serviço será executado', nullable: true })
+    @ApiPropertyOptional({ description: 'ID do imóvel (ImovelCliente) do cliente onde o serviço será executado', example: 1, nullable: true })
+    @IsOptional()
+    @IsInt()
     imovelId?: number | null;
 
-    @ApiProperty({ description: 'ID UUID do usuário responsável' })
+    @ApiProperty({ description: 'ID UUID do usuário responsável', example: '3f2b8c1e-7a4d-4e9b-9c2a-1d5e6f7a8b9c' })
+    @IsUUID()
     responsavelId!: string;
 
-    @ApiProperty({ description: 'ID UUID do usuário revisor' })
+    @ApiProperty({ description: 'ID UUID do usuário revisor', example: '3f2b8c1e-7a4d-4e9b-9c2a-1d5e6f7a8b9c' })
+    @IsUUID()
     revisorId!: string;
 
-    @ApiPropertyOptional({ description: 'ID da situação atual da OS' })
-    situacaoId?: number;
+    @ApiPropertyOptional({ description: 'ID da situação atual da OS', example: 1, nullable: true })
+    @IsOptional()
+    @IsInt()
+    situacaoId?: number | null;
 
-    @ApiProperty({ description: 'Título da ordem de serviço' })
+    @ApiProperty({ description: 'Título da ordem de serviço', example: 'Projeto residencial - Casa Silva' })
+    @IsString()
+    @IsNotEmpty()
+    @MaxLength(100)
     titulo!: string;
 
-    @ApiPropertyOptional({ description: 'Descrição detalhada da ordem de serviço' })
-    descricao?: string;
+    @ApiPropertyOptional({ description: 'Descrição detalhada da ordem de serviço', nullable: true })
+    @IsOptional()
+    @IsString()
+    @MaxLength(255)
+    descricao?: string | null;
 
     @ApiPropertyOptional({ description: 'Indica se a OS está ativa', default: true })
+    @IsOptional()
+    @IsBoolean()
     ativo?: boolean;
 
-    @ApiPropertyOptional({ description: 'Data de criação da OS' })
-    dataCriacao?: Date;
+    @ApiPropertyOptional({ description: 'Data de recebimento (ISO 8601)', example: '2026-11-04', nullable: true })
+    @IsOptional()
+    @IsDateString()
+    dataRecebido?: string | null;
 
-    @ApiPropertyOptional({ description: 'Data de recebimento' })
-    dataRecebido?: Date;
+    @ApiPropertyOptional({ description: 'Data de finalização (ISO 8601)', example: '2026-12-20', nullable: true })
+    @IsOptional()
+    @IsDateString()
+    dataFinalizacao?: string | null;
 
-    @ApiPropertyOptional({ description: 'Data de finalização' })
-    dataFinalizacao?: Date;
-
-    @ApiProperty({ description: 'Data limite / prazo de entrega da OS' })
-    dataPrazo!: Date;
+    @ApiProperty({ description: 'Data limite / prazo de entrega da OS (ISO 8601)', example: '2026-12-15' })
+    @IsDateString()
+    dataPrazo!: string;
 
     @ApiPropertyOptional({
         description: 'Serviços da OS. Na edição, a lista enviada substitui a atual: itens sem `id` são criados e itens ausentes são desativados.',
         type: () => [IServicoOS],
     })
+    @IsOptional()
+    @IsArray()
+    @ValidateNested({ each: true })
+    @Type(() => IServicoOS)
     servicos?: IServicoOS[];
 }
+
+export class IOrdemDeServicoParcial extends PartialType(IOrdemDeServico) { }
 
 export interface IOrdemDeServicoFiltros {
     clienteId?: number;
@@ -172,7 +200,7 @@ export class OrdemDeServicoService {
         });
     }
 
-    async ordemDeServicoAtualiza(id: number, data: IOrdemDeServico) {
+    async ordemDeServicoAtualiza(id: number, data: IOrdemDeServicoParcial) {
         return this.prisma.$transaction(async (tx) => {
             const atual = await this.ordemDeServicoBuscarPorId(id, tx);
             const clienteId = data.clienteId ?? atual.clienteId;

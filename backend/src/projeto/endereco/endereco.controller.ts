@@ -1,8 +1,12 @@
-import { Controller, Get, Post, Put, Delete, Body, Param, Query } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse, ApiParam, ApiQuery, ApiBody } from '@nestjs/swagger';
-import { EnderecoService, IEndereco, IImovelCliente } from './endereco.service.js';
+import { Controller, Get, Post, Put, Delete, Body, Param, Query, UseGuards } from '@nestjs/common';
+import { ApiTags, ApiOperation, ApiResponse, ApiParam, ApiQuery, ApiBody, ApiBearerAuth } from '@nestjs/swagger';
+import { JwtAuthGuard } from '../../auth/jwt-auth.guard.js';
+import { EnderecoService, IEndereco, IEnderecoParcial, IImovelCliente } from './endereco.service.js';
 
 @ApiTags('Endereços e Imóveis')
+@ApiBearerAuth()
+@ApiResponse({ status: 401, description: 'Token ausente, inválido ou expirado' })
+@UseGuards(JwtAuthGuard)
 @Controller('endereco')
 export class EnderecoController {
     constructor(private readonly enderecoService: EnderecoService) { }
@@ -54,11 +58,11 @@ export class EnderecoController {
 
     @ApiOperation({ summary: 'Atualiza um endereço existente' })
     @ApiParam({ name: 'id', description: 'ID do endereço' })
-    @ApiBody({ type: IEndereco })
+    @ApiBody({ type: IEnderecoParcial })
     @ApiResponse({ status: 200, description: 'Endereço atualizado com sucesso' })
     @ApiResponse({ status: 404, description: 'Endereço não encontrado' })
     @Put(':id')
-    enderecoAtualiza(@Param('id') id: string, @Body() data: IEndereco) {
+    enderecoAtualiza(@Param('id') id: string, @Body() data: IEnderecoParcial) {
         return this.enderecoService.enderecoAtualiza(Number(id), data);
     }
 

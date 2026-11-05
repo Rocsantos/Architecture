@@ -1,38 +1,48 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional, PartialType } from '@nestjs/swagger';
+import { IsInt, IsNotEmpty, IsOptional, IsString, MaxLength } from 'class-validator';
 import { PrismaService } from '../../prisma/prisma.service.js';
 
 export class IDocumento {
-    @ApiPropertyOptional({ description: 'ID do documento' })
-    id?: number;
-
-    @ApiProperty({ description: 'Descrição ou nome do documento' })
+    @ApiProperty({ description: 'Descrição ou nome do documento', example: 'Cópia do CPF' })
+    @IsString()
+    @IsNotEmpty()
+    @MaxLength(255)
     descricao!: string;
 
-    @ApiProperty({ description: 'Caminho físico ou URI onde o documento está localizado' })
+    @ApiProperty({ description: 'Caminho físico ou UNC onde o documento está localizado', example: String.raw`\\servidor\Clientes\42 - Maria\CPF_1730000000000.pdf` })
+    @IsString()
+    @IsNotEmpty()
+    @MaxLength(255)
     localizado!: string;
 
-    @ApiPropertyOptional({ description: 'ID do cliente vinculado' })
+    @ApiPropertyOptional({ description: 'ID do cliente vinculado', example: 1 })
+    @IsOptional()
+    @IsInt()
     clienteId?: number;
 
-    @ApiPropertyOptional({ description: 'ID do imóvel vinculado' })
+    @ApiPropertyOptional({ description: 'ID do imóvel vinculado', example: 1 })
+    @IsOptional()
+    @IsInt()
     imovelId?: number;
 
-    @ApiPropertyOptional({ description: 'ID da Ordem de Serviço vinculada' })
+    @ApiPropertyOptional({ description: 'ID da Ordem de Serviço vinculada', example: 1 })
+    @IsOptional()
+    @IsInt()
     ordemDeServicoId?: number;
 
-    @ApiPropertyOptional({ description: 'ID da Pessoa Física vinculada' })
+    @ApiPropertyOptional({ description: 'ID da Pessoa Física vinculada', example: 1 })
+    @IsOptional()
+    @IsInt()
     pfId?: number;
 
-    @ApiPropertyOptional({ description: 'ID da Pessoa Jurídica vinculada' })
+    @ApiPropertyOptional({ description: 'ID da Pessoa Jurídica vinculada', example: 1 })
+    @IsOptional()
+    @IsInt()
     pjId?: number;
-
-    @ApiPropertyOptional({ description: 'Data de criação' })
-    dataCriacao?: Date;
-
-    @ApiPropertyOptional({ description: 'Data da última atualização' })
-    dataAtualizado?: Date;
 }
+
+export class IDocumentoParcial extends PartialType(IDocumento) { }
 
 @Injectable()
 export class DocumentoService {
@@ -162,7 +172,7 @@ export class DocumentoService {
         });
     }
 
-    async documentoAtualiza(id: number, data: IDocumento) {
+    async documentoAtualiza(id: number, data: IDocumentoParcial) {
         await this.documentoBuscarPorId(id);
 
         return this.prisma.documento.update({

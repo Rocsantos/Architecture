@@ -1,9 +1,12 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { ApiProperty } from '@nestjs/swagger';
+import { IsString, MaxLength } from 'class-validator';
 import { PrismaService } from '../prisma/prisma.service.js';
 
 export class IConfiguracaoValor {
     @ApiProperty({ description: 'Novo valor da configuração', example: String.raw`\\servidor\projetos\Clientes` })
+    @IsString()
+    @MaxLength(1024)
     valor!: string;
 }
 

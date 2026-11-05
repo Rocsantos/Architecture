@@ -1,8 +1,12 @@
-import { Controller, Get, Post, Put, Delete, Body, Param, Query } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse, ApiParam, ApiQuery, ApiBody } from '@nestjs/swagger';
-import { TipoServicoAssociadoService, ITipoServicoAssociado } from './tipoServicoAssociado.service.js';
+import { Controller, Get, Post, Put, Delete, Body, Param, Query, UseGuards } from '@nestjs/common';
+import { ApiTags, ApiOperation, ApiResponse, ApiParam, ApiQuery, ApiBody, ApiBearerAuth } from '@nestjs/swagger';
+import { JwtAuthGuard } from '../../auth/jwt-auth.guard.js';
+import { TipoServicoAssociadoService, ITipoServicoAssociado, ITipoServicoAssociadoParcial } from './tipoServicoAssociado.service.js';
 
 @ApiTags('Tipos de Serviço Associados')
+@ApiBearerAuth()
+@ApiResponse({ status: 401, description: 'Token ausente, inválido ou expirado' })
+@UseGuards(JwtAuthGuard)
 @Controller('tipo-servico-associado')
 export class TipoServicoAssociadoController {
     constructor(private readonly tipoServicoAssociadoService: TipoServicoAssociadoService) { }
@@ -39,12 +43,12 @@ export class TipoServicoAssociadoController {
 
     @ApiOperation({ summary: 'Atualiza uma associação existente' })
     @ApiParam({ name: 'id', description: 'ID da associação' })
-    @ApiBody({ type: ITipoServicoAssociado })
+    @ApiBody({ type: ITipoServicoAssociadoParcial })
     @ApiResponse({ status: 200, description: 'Associação atualizada com sucesso' })
     @ApiResponse({ status: 404, description: 'Associação não encontrada' })
     @ApiResponse({ status: 409, description: 'Combinação já existente' })
     @Put(':id')
-    tipoServicoAssociadoAtualiza(@Param('id') id: string, @Body() data: ITipoServicoAssociado) {
+    tipoServicoAssociadoAtualiza(@Param('id') id: string, @Body() data: ITipoServicoAssociadoParcial) {
         return this.tipoServicoAssociadoService.tipoServicoAssociadoAtualiza(Number(id), data);
     }
 

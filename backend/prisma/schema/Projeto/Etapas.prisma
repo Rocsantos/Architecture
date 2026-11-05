@@ -18,7 +18,7 @@ model LinhaDoTempo {
     titulo            String    @db.VarChar(100)
     descricao         String?   @db.VarChar(255)
     dataCriacao       DateTime  @default(now())
-    dataConclusao     DateTime? @updatedAt
+    dataConclusao     DateTime? // Data de negócio: gravada pela service ao concluir a etapa
 
     ordemDeServico OrdemDeServico @relation("LINHADOTEMPO_OS_FK", fields: [ordemDeServicoId], references: [id])
     etapa          Etapa          @relation("LINDOTEMPO_ETAPA_FK", fields: [etapaId], references: [id])

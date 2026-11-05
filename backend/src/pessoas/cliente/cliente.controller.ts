@@ -1,8 +1,12 @@
-import { Controller, Get, Post, Put, Delete, Body, Param, Query } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse, ApiParam, ApiQuery, ApiBody } from '@nestjs/swagger';
-import { ClienteService, ICliente } from './cliente.service.js';
+import { Controller, Get, Post, Put, Delete, Body, Param, Query, UseGuards } from '@nestjs/common';
+import { ApiTags, ApiOperation, ApiResponse, ApiParam, ApiQuery, ApiBody, ApiBearerAuth } from '@nestjs/swagger';
+import { JwtAuthGuard } from '../../auth/jwt-auth.guard.js';
+import { ClienteService, ICliente, IClienteParcial } from './cliente.service.js';
 
 @ApiTags('Clientes')
+@ApiBearerAuth()
+@ApiResponse({ status: 401, description: 'Token ausente, inválido ou expirado' })
+@UseGuards(JwtAuthGuard)
 @Controller('cliente')
 export class ClienteController {
     constructor(private readonly clienteService: ClienteService) { }
@@ -48,12 +52,12 @@ export class ClienteController {
 
     @ApiOperation({ summary: 'Atualiza um cliente existente' })
     @ApiParam({ name: 'id', description: 'ID do cliente' })
-    @ApiBody({ type: ICliente })
+    @ApiBody({ type: IClienteParcial })
     @ApiResponse({ status: 200, description: 'Cliente atualizado com sucesso' })
     @ApiResponse({ status: 404, description: 'Cliente não encontrado' })
     @ApiResponse({ status: 409, description: 'E-mail em uso por outro cliente' })
     @Put(':id')
-    clienteAtualiza(@Param('id') id: string, @Body() data: ICliente) {
+    clienteAtualiza(@Param('id') id: string, @Body() data: IClienteParcial) {
         return this.clienteService.clienteAtualiza(Number(id), data);
     }
 

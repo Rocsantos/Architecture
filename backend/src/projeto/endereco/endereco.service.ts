@@ -1,56 +1,74 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional, PartialType } from '@nestjs/swagger';
+import { IsBoolean, IsInt, IsNotEmpty, IsOptional, IsString, Length, Matches, MaxLength } from 'class-validator';
 import { PrismaService } from '../../prisma/prisma.service.js';
 
 export class IEndereco {
-    @ApiPropertyOptional({ description: 'ID do endereço' })
-    id?: number;
-
-    @ApiProperty({ description: 'CEP (8 dígitos numéricos)' })
+    @ApiProperty({ description: 'CEP (8 dígitos numéricos)', example: '01310100' })
+    @IsString()
+    @Matches(/^\d{8}$/, { message: 'cep deve conter 8 dígitos numéricos' })
     cep!: string;
 
-    @ApiProperty({ description: 'Sigla da UF (ex: SP)' })
+    @ApiProperty({ description: 'Sigla da UF', example: 'SP' })
+    @IsString()
+    @Length(2, 2)
     estado!: string;
 
-    @ApiProperty({ description: 'Cidade' })
+    @ApiProperty({ description: 'Cidade', example: 'São Paulo' })
+    @IsString()
+    @IsNotEmpty()
+    @MaxLength(255)
     cidade!: string;
 
-    @ApiProperty({ description: 'Bairro' })
+    @ApiProperty({ description: 'Bairro', example: 'Bela Vista' })
+    @IsString()
+    @IsNotEmpty()
+    @MaxLength(255)
     bairro!: string;
 
-    @ApiProperty({ description: 'Logradouro (Rua, Avenida, etc.)' })
+    @ApiProperty({ description: 'Logradouro (Rua, Avenida, etc.)', example: 'Avenida Paulista' })
+    @IsString()
+    @IsNotEmpty()
+    @MaxLength(255)
     logradouro!: string;
 
-    @ApiProperty({ description: 'Número predial' })
+    @ApiProperty({ description: 'Número predial', example: '1000' })
+    @IsString()
+    @IsNotEmpty()
+    @MaxLength(10)
     numero!: string;
 
-    @ApiPropertyOptional({ description: 'Complemento do endereço' })
-    complemento?: string;
+    @ApiPropertyOptional({ description: 'Complemento do endereço', example: 'Apto 12', nullable: true })
+    @IsOptional()
+    @IsString()
+    @MaxLength(255)
+    complemento?: string | null;
 
     @ApiPropertyOptional({ description: 'Indica se o endereço está ativo', default: true })
+    @IsOptional()
+    @IsBoolean()
     ativo?: boolean;
 
-    @ApiPropertyOptional({ description: 'ID de cliente opcional para vincular como imóvel imediatamente' })
+    @ApiPropertyOptional({ description: 'ID de cliente opcional para vincular como imóvel imediatamente', example: 1 })
+    @IsOptional()
+    @IsInt()
     clienteId?: number;
-
-    @ApiPropertyOptional({ description: 'Data de criação' })
-    criadoEm?: Date;
-
-    @ApiPropertyOptional({ description: 'Data da última atualização' })
-    atualizadoEm?: Date;
 }
 
-export class IImovelCliente {
-    @ApiPropertyOptional({ description: 'ID do vínculo imóvel-cliente' })
-    id?: number;
+export class IEnderecoParcial extends PartialType(IEndereco) { }
 
-    @ApiProperty({ description: 'ID do cliente' })
+export class IImovelCliente {
+    @ApiProperty({ description: 'ID do cliente', example: 1 })
+    @IsInt()
     clienteId!: number;
 
-    @ApiProperty({ description: 'ID do endereço' })
+    @ApiProperty({ description: 'ID do endereço', example: 1 })
+    @IsInt()
     enderecoId!: number;
 
     @ApiPropertyOptional({ description: 'Indica se o vínculo está ativo', default: true })
+    @IsOptional()
+    @IsBoolean()
     ativo?: boolean;
 }
 
@@ -125,7 +143,7 @@ export class EnderecoService {
         return this.enderecoBuscarPorId(enderecoCriado.id);
     }
 
-    async enderecoAtualiza(id: number, data: IEndereco) {
+    async enderecoAtualiza(id: number, data: IEnderecoParcial) {
         await this.enderecoBuscarPorId(id);
 
         return this.prisma.endereco.update({

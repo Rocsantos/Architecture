@@ -7,10 +7,10 @@ services:
         ports:
             - "${BACKEND_PORT:-3001}:3000"
         environment:
-            - DATABASE_URL=${DATABASE_URL:-mysql://root:root@mysql:3306/gestao_escritorio}
+            - DATABASE_URL=${DATABASE_URL:-mysql://root:root@arch-mysql:3306/gestao_escritorio}
             - JWT_SECRET=${JWT_SECRET:-chave-ultra-secreta-para-tokens-jwt}
         depends_on:
-            - mysql
+            - arch-mysql
         # Em produção, usar deploy em vez de db push para não perder dados acidentalmente
         command: sh -c "npx prisma migrate deploy && pnpm run start:prod"
 

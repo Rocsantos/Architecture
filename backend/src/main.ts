@@ -1,3 +1,4 @@
+import { ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { AppModule, ObserveInstrument } from './app.module.js';
@@ -9,6 +10,9 @@ async function bootstrap() {
 
     // Habilitando CORS para permitir requisições do frontend
     app.enableCors({ origin: '*' });
+
+    // Valida os DTOs (class-validator) e descarta campos não declarados
+    app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true }));
 
     // Configuração do Swagger
     const config = new DocumentBuilder()

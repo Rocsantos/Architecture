@@ -1,23 +1,30 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional, PartialType } from '@nestjs/swagger';
+import { IsBoolean, IsInt, IsOptional, IsString, MaxLength } from 'class-validator';
 import { PrismaService } from '../../prisma/prisma.service.js';
 
 export class IServico {
-    @ApiPropertyOptional({ description: 'ID do serviço prestado na OS' })
-    id?: number;
-
-    @ApiProperty({ description: 'ID da Ordem de Serviço vinculada' })
+    @ApiProperty({ description: 'ID da Ordem de Serviço vinculada', example: 1 })
+    @IsInt()
     ordemDeServicoId!: number;
 
-    @ApiProperty({ description: 'ID do Tipo de Serviço associado' })
+    @ApiProperty({ description: 'ID do Tipo de Serviço associado', example: 1 })
+    @IsInt()
     tipoServicoId!: number;
 
-    @ApiPropertyOptional({ description: 'Observações sobre o serviço' })
-    observacao?: string;
+    @ApiPropertyOptional({ description: 'Observações sobre o serviço', nullable: true })
+    @IsOptional()
+    @IsString()
+    @MaxLength(255)
+    observacao?: string | null;
 
     @ApiPropertyOptional({ description: 'Indica se o serviço está ativo', default: true })
+    @IsOptional()
+    @IsBoolean()
     ativo?: boolean;
 }
+
+export class IServicoParcial extends PartialType(IServico) { }
 
 @Injectable()
 export class ServicoService {
@@ -77,7 +84,7 @@ export class ServicoService {
         });
     }
 
-    async servicoAtualiza(id: number, data: IServico) {
+    async servicoAtualiza(id: number, data: IServicoParcial) {
         await this.servicoBuscarPorId(id);
 
         return this.prisma.servico.update({

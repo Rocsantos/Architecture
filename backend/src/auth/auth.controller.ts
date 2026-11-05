@@ -1,6 +1,8 @@
-import { Controller, Post, Body, UnauthorizedException } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse, ApiBody } from '@nestjs/swagger';
+import { Controller, Post, Body, UnauthorizedException, UseGuards } from '@nestjs/common';
+import { ApiTags, ApiOperation, ApiResponse, ApiBody, ApiBearerAuth } from '@nestjs/swagger';
 import { AuthService, IAuthLogin, IAuthRegister } from './auth.service.js';
+import { JwtAuthGuard } from './jwt-auth.guard.js';
+import { AdminGuard } from './admin.guard.js';
 import ResponseDTO from '../utils/responseDTO.js';
 
 @ApiTags('Autenticação')
@@ -25,10 +27,14 @@ export class AuthController {
         }
     }
 
-    @ApiOperation({ summary: 'Realiza registro no sistema' })
+    @ApiOperation({ summary: 'Registra um novo usuário (somente ADMIN)' })
+    @ApiBearerAuth()
     @ApiResponse({ status: 201, description: 'Registro realizado com sucesso' })
     @ApiResponse({ status: 400, description: 'Dados inválidos' })
+    @ApiResponse({ status: 401, description: 'Não autenticado' })
+    @ApiResponse({ status: 403, description: 'Usuário sem permissão ADMIN' })
     @ApiBody({ type: IAuthRegister })
+    @UseGuards(JwtAuthGuard, AdminGuard)
     @Post('register')
     async register(@Body() body: IAuthRegister) {
         try {

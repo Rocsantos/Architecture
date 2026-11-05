@@ -1,45 +1,58 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional, PartialType } from '@nestjs/swagger';
+import { IsBoolean, IsDateString, IsInt, IsNotEmpty, IsOptional, IsString, MaxLength } from 'class-validator';
 import { PrismaService } from '../../prisma/prisma.service.js';
 
 export class IEtapa {
-    @ApiPropertyOptional({ description: 'ID da etapa' })
-    id?: number;
-
-    @ApiProperty({ description: 'ID do tipo de serviço ao qual a etapa pertence' })
+    @ApiProperty({ description: 'ID do tipo de serviço ao qual a etapa pertence', example: 1 })
+    @IsInt()
     tipoServicoId!: number;
 
-    @ApiProperty({ description: 'Título da etapa do serviço' })
+    @ApiProperty({ description: 'Título da etapa do serviço', example: 'Estudo preliminar' })
+    @IsString()
+    @IsNotEmpty()
+    @MaxLength(100)
     titulo!: string;
 
-    @ApiPropertyOptional({ description: 'Descrição detalhada da etapa' })
-    descricao?: string;
+    @ApiPropertyOptional({ description: 'Descrição detalhada da etapa', nullable: true })
+    @IsOptional()
+    @IsString()
+    @MaxLength(255)
+    descricao?: string | null;
 
     @ApiPropertyOptional({ description: 'Indica se a etapa está ativa', default: true })
+    @IsOptional()
+    @IsBoolean()
     ativo?: boolean;
 }
 
-export class ILinhaDoTempo {
-    @ApiPropertyOptional({ description: 'ID da linha do tempo na OS' })
-    id?: number;
+export class IEtapaParcial extends PartialType(IEtapa) { }
 
-    @ApiProperty({ description: 'ID da Ordem de Serviço vinculada' })
+export class ILinhaDoTempo {
+    @ApiProperty({ description: 'ID da Ordem de Serviço vinculada', example: 1 })
+    @IsInt()
     ordemDeServicoId!: number;
 
-    @ApiProperty({ description: 'ID da etapa do serviço' })
+    @ApiProperty({ description: 'ID da etapa do serviço', example: 1 })
+    @IsInt()
     etapaId!: number;
 
-    @ApiProperty({ description: 'Título do marco na linha do tempo' })
+    @ApiProperty({ description: 'Título do marco na linha do tempo', example: 'Estudo preliminar' })
+    @IsString()
+    @IsNotEmpty()
+    @MaxLength(100)
     titulo!: string;
 
-    @ApiPropertyOptional({ description: 'Descrição detalhada do status/evolução' })
-    descricao?: string;
+    @ApiPropertyOptional({ description: 'Descrição detalhada do status/evolução', nullable: true })
+    @IsOptional()
+    @IsString()
+    @MaxLength(255)
+    descricao?: string | null;
 
-    @ApiPropertyOptional({ description: 'Data de início/criação' })
-    dataCriacao?: Date;
-
-    @ApiPropertyOptional({ description: 'Data de conclusão do marco' })
-    dataConclusao?: Date;
+    @ApiPropertyOptional({ description: 'Data de conclusão do marco (ISO 8601). Vazio = etapa pendente.', example: '2026-11-20', nullable: true })
+    @IsOptional()
+    @IsDateString()
+    dataConclusao?: string | null;
 }
 
 @Injectable()
@@ -100,7 +113,7 @@ export class EtapaService {
         });
     }
 
-    async etapaAtualiza(id: number, data: IEtapa) {
+    async etapaAtualiza(id: number, data: IEtapaParcial) {
         await this.etapaBuscarPorId(id);
 
         return this.prisma.etapa.update({

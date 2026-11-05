@@ -1,44 +1,65 @@
-import { Injectable, ConflictException, NotFoundException } from '@nestjs/common';
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { Injectable, BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
+import { ApiProperty, ApiPropertyOptional, PartialType } from '@nestjs/swagger';
+import { IsBoolean, IsInt, IsNotEmpty, IsOptional, IsString, MaxLength } from 'class-validator';
 import { PrismaService } from '../../prisma/prisma.service.js';
 
 export class IPessoaJuridica {
-    @ApiPropertyOptional({ description: 'ID da pessoa jurídica' })
-    id?: number;
+    @ApiPropertyOptional({
+        description: 'ID da pessoa física representante. Obrigatório em POST /pj; no cadastro de cliente, vem da PF do cliente.',
+        example: 1,
+    })
+    @IsOptional()
+    @IsInt()
+    representanteId?: number;
 
-    @ApiProperty({ description: 'ID da pessoa física representante' })
-    representanteId!: number;
-
-    @ApiProperty({ description: 'CNPJ da empresa (apenas números ou formatado)' })
+    @ApiProperty({ description: 'CNPJ da empresa (apenas números)', example: '12345678000199' })
+    @IsString()
+    @IsNotEmpty()
+    @MaxLength(14)
     cnpj!: string;
 
     @ApiPropertyOptional({ description: 'Cópia do CNPJ anexada', default: false })
+    @IsOptional()
+    @IsBoolean()
     copiaCnpj?: boolean;
 
-    @ApiPropertyOptional({ description: 'Inscrição Municipal' })
-    inscricaoMunicipal?: string;
+    @ApiPropertyOptional({ description: 'Inscrição Municipal', example: '123456', nullable: true })
+    @IsOptional()
+    @IsString()
+    @MaxLength(15)
+    inscricaoMunicipal?: string | null;
 
     @ApiPropertyOptional({ description: 'Cópia da Inscrição Municipal anexada', default: false })
+    @IsOptional()
+    @IsBoolean()
     copiaInscricao?: boolean;
 
-    @ApiProperty({ description: 'Razão Social' })
+    @ApiProperty({ description: 'Razão Social', example: 'Silva Arquitetura Ltda' })
+    @IsString()
+    @IsNotEmpty()
+    @MaxLength(255)
     razaoSocial!: string;
 
-    @ApiPropertyOptional({ description: 'Nome Fantasia' })
-    nomeFantasia?: string;
+    @ApiPropertyOptional({ description: 'Nome Fantasia', example: 'Silva Arq', nullable: true })
+    @IsOptional()
+    @IsString()
+    @MaxLength(255)
+    nomeFantasia?: string | null;
 
-    @ApiPropertyOptional({ description: 'Ramo de atividade' })
-    ramoAtividade?: string;
+    @ApiPropertyOptional({ description: 'Ramo de atividade', example: 'Construção civil', nullable: true })
+    @IsOptional()
+    @IsString()
+    @MaxLength(100)
+    ramoAtividade?: string | null;
 
-    @ApiPropertyOptional({ description: 'Cargo do representante na empresa' })
-    representanteCargo?: string;
-
-    @ApiPropertyOptional({ description: 'Data de criação' })
-    criadoEm?: Date;
-
-    @ApiPropertyOptional({ description: 'Data da última atualização' })
-    atualizadoEm?: Date;
+    @ApiPropertyOptional({ description: 'Cargo do representante na empresa', example: 'Sócio-Administrador', nullable: true })
+    @IsOptional()
+    @IsString()
+    @MaxLength(100)
+    representanteCargo?: string | null;
 }
+
+export class IPessoaJuridicaParcial extends PartialType(IPessoaJuridica) { }
 
 @Injectable()
 export class PessoaJuridicaService {
@@ -105,6 +126,11 @@ export class PessoaJuridicaService {
             throw new ConflictException('CNPJ é obrigatório.');
         }
 
+        const representanteId = data.representanteId;
+        if (!representanteId) {
+            throw new BadRequestException('O representante (Pessoa Física) é obrigatório.');
+        }
+
         const existingPJ = await this.prisma.pessoaJuridica.findUnique({
             where: { cnpj: data.cnpj },
         });
@@ -114,7 +140,7 @@ export class PessoaJuridicaService {
         }
 
         const existingRep = await this.prisma.pessoaJuridica.findUnique({
-            where: { representanteId: data.representanteId },
+            where: { representanteId },
         });
 
         if (existingRep) {
@@ -123,7 +149,7 @@ export class PessoaJuridicaService {
 
         const pj = await this.prisma.pessoaJuridica.create({
             data: {
-                representanteId: data.representanteId,
+                representanteId,
                 cnpj: data.cnpj,
                 copiaCnpj: data.copiaCnpj ?? false,
                 inscricaoMunicipal: data.inscricaoMunicipal,
@@ -141,7 +167,7 @@ export class PessoaJuridicaService {
         return pj;
     }
 
-    async pessoaJuridicaAtualiza(id: number, data: IPessoaJuridica) {
+    async pessoaJuridicaAtualiza(id: number, data: IPessoaJuridicaParcial) {
         await this.pessoaJuridicaBuscarPorId(id);
 
         if (data.cnpj) {

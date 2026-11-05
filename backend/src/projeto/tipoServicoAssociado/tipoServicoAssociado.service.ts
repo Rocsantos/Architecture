@@ -1,17 +1,19 @@
 import { Injectable, NotFoundException, ConflictException } from '@nestjs/common';
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { ApiProperty, PartialType } from '@nestjs/swagger';
+import { IsInt } from 'class-validator';
 import { PrismaService } from '../../prisma/prisma.service.js';
 
 export class ITipoServicoAssociado {
-    @ApiPropertyOptional({ description: 'ID da associação' })
-    id?: number;
-
-    @ApiProperty({ description: 'ID do serviço pai' })
+    @ApiProperty({ description: 'ID do serviço pai', example: 1 })
+    @IsInt()
     servicoPaiId!: number;
 
-    @ApiProperty({ description: 'ID do serviço filho associado' })
+    @ApiProperty({ description: 'ID do serviço filho associado', example: 2 })
+    @IsInt()
     servicoFilhoId!: number;
 }
+
+export class ITipoServicoAssociadoParcial extends PartialType(ITipoServicoAssociado) { }
 
 @Injectable()
 export class TipoServicoAssociadoService {
@@ -81,7 +83,7 @@ export class TipoServicoAssociadoService {
         });
     }
 
-    async tipoServicoAssociadoAtualiza(id: number, data: ITipoServicoAssociado) {
+    async tipoServicoAssociadoAtualiza(id: number, data: ITipoServicoAssociadoParcial) {
         await this.tipoServicoAssociadoBuscarPorId(id);
 
         if (data.servicoPaiId && data.servicoFilhoId) {

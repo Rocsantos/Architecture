@@ -1,8 +1,12 @@
-import { Controller, Get, Post, Put, Delete, Body, Param, Query } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse, ApiParam, ApiQuery, ApiBody } from '@nestjs/swagger';
-import { ServicoService, IServico } from './servico.service.js';
+import { Controller, Get, Post, Put, Delete, Body, Param, Query, UseGuards } from '@nestjs/common';
+import { ApiTags, ApiOperation, ApiResponse, ApiParam, ApiQuery, ApiBody, ApiBearerAuth } from '@nestjs/swagger';
+import { JwtAuthGuard } from '../../auth/jwt-auth.guard.js';
+import { ServicoService, IServico, IServicoParcial } from './servico.service.js';
 
 @ApiTags('Serviços Vinculados')
+@ApiBearerAuth()
+@ApiResponse({ status: 401, description: 'Token ausente, inválido ou expirado' })
+@UseGuards(JwtAuthGuard)
 @Controller('servico')
 export class ServicoController {
     constructor(private readonly servicoService: ServicoService) { }
@@ -38,11 +42,11 @@ export class ServicoController {
 
     @ApiOperation({ summary: 'Atualiza um serviço vinculado' })
     @ApiParam({ name: 'id', description: 'ID do serviço' })
-    @ApiBody({ type: IServico })
+    @ApiBody({ type: IServicoParcial })
     @ApiResponse({ status: 200, description: 'Serviço atualizado com sucesso' })
     @ApiResponse({ status: 404, description: 'Serviço não encontrado' })
     @Put(':id')
-    servicoAtualiza(@Param('id') id: string, @Body() data: IServico) {
+    servicoAtualiza(@Param('id') id: string, @Body() data: IServicoParcial) {
         return this.servicoService.servicoAtualiza(Number(id), data);
     }
 
