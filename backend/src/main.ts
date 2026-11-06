@@ -1,7 +1,7 @@
-import { ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { AppModule, ObserveInstrument } from './app.module.js';
+import { criarValidationPipe } from './utils/validacao.js';
 
 async function bootstrap() {
     const app = await NestFactory.create(AppModule, {
@@ -12,7 +12,8 @@ async function bootstrap() {
     app.enableCors({ origin: '*' });
 
     // Valida os DTOs (class-validator) e descarta campos não declarados
-    app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true }));
+    // Mensagens traduzidas para português em utils/validacao.ts
+    app.useGlobalPipes(criarValidationPipe());
 
     // Configuração do Swagger
     const config = new DocumentBuilder()

@@ -1,12 +1,13 @@
-import { BadRequestException, ValidationPipe, type Type } from '@nestjs/common';
+import { BadRequestException, type Type } from '@nestjs/common';
 import { ICliente, IClienteParcial } from '../pessoas/cliente/cliente.service.js';
 import { IPessoaFisicaParcial } from '../pessoas/pessoaFisica/pessoaFisica.service.js';
 import { IOrdemDeServico, IOrdemDeServicoParcial } from '../projeto/ordemDeServico/ordemDeServico.service.js';
 import { IEndereco } from '../projeto/endereco/endereco.service.js';
 import { IAuthLogin } from '../auth/auth.service.js';
+import { criarValidationPipe } from './validacao.js';
 
 // Mesma configuração de backend/src/main.ts
-const pipe = new ValidationPipe({ whitelist: true, transform: true });
+const pipe = criarValidationPipe();
 const validar = (metatype: Type<unknown>, body: unknown) =>
     pipe.transform(body, { type: 'body', metatype });
 
@@ -76,5 +77,35 @@ describe('ValidationPipe global com os DTOs', () => {
 
     it('recusa login sem senha', async () => {
         await expect(validar(IAuthLogin, { username: 'admin' })).rejects.toBeInstanceOf(BadRequestException);
+    });
+
+    it('devolve as mensagens em português, com o caminho do campo e sem repetir', async () => {
+        const mensagens = async (metatype: Type<unknown>, body: unknown) => {
+            try {
+                await validar(metatype, body);
+                return [];
+            } catch (e) {
+                return (e as BadRequestException).getResponse() as { error: string; message: string[] };
+            }
+        };
+
+        const os = await mensagens(IOrdemDeServico, {
+            clienteId: 'um', responsavelId: UUID, revisorId: 'abc', titulo: 'x'.repeat(101),
+            dataPrazo: 'amanhã', servicos: [{ tipoServicoId: 'dois' }],
+        });
+        expect(os).toMatchObject({ error: 'Dados inválidos' });
+        expect((os as { message: string[] }).message).toEqual(expect.arrayContaining([
+            'clienteId deve ser um número inteiro',
+            'revisorId deve ser um UUID válido',
+            'titulo deve ter no máximo 100 caracteres',
+            'dataPrazo deve ser uma data válida (ex.: 2026-12-15)',
+            'servicos[0].tipoServicoId deve ser um número inteiro',
+        ]));
+
+        const cliente = await mensagens(ICliente, { pf: { rg: { uf: 'SPX' } } });
+        expect((cliente as { message: string[] }).message).toContain('pf.rg.uf deve ter no máximo 2 caracteres');
+
+        const login = await mensagens(IAuthLogin, {});
+        expect((login as { message: string[] }).message).toEqual(['Informe o nome de usuário', 'Informe a senha']);
     });
 });

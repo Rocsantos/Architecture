@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { ApiProperty } from '@nestjs/swagger';
 import * as bcrypt from 'bcrypt';
@@ -7,14 +7,14 @@ import { UsuarioService } from '../pessoas/usuario/usuario.service.js';
 
 export class IAuthLogin {
     @ApiProperty({ description: 'Nome de usuário', example: 'admin' })
-    @IsString()
-    @IsNotEmpty()
-    @MaxLength(63)
+    @IsString({ message: 'Informe o nome de usuário' })
+    @IsNotEmpty({ message: 'Informe o nome de usuário' })
+    @MaxLength(63, { message: 'O nome de usuário tem no máximo 63 caracteres' })
     username!: string;
 
     @ApiProperty({ description: 'Senha de acesso', example: 'senha-secreta' })
-    @IsString()
-    @IsNotEmpty()
+    @IsString({ message: 'Informe a senha' })
+    @IsNotEmpty({ message: 'Informe a senha' })
     password!: string;
 }
 
@@ -38,18 +38,26 @@ export class IAuthRegister {
 
 @Injectable()
 export class AuthService {
+    private readonly logger = new Logger(AuthService.name);
+
     constructor(
         private readonly usuarioService: UsuarioService,
         private readonly jwtService: JwtService,
     ) { }
 
+    /** Devolve o usuário sem a senha, ou null se as credenciais não conferem. O motivo vai para o log. */
     async validateUser(username: string, pass: string): Promise<any> {
         const user = await this.usuarioService.usuarioBuscarPorUsername(username);
-        if (user && (await bcrypt.compare(pass, user.password))) {
-            const { password: _password, ...result } = user;
-            return result;
+        if (!user) {
+            this.logger.warn(`Login recusado: usuário "${username}" não existe.`);
+            return null;
         }
-        return null;
+        if (!(await bcrypt.compare(pass, user.password))) {
+            this.logger.warn(`Login recusado: senha incorreta para o usuário "${username}".`);
+            return null;
+        }
+        const { password: _password, ...result } = user;
+        return result;
     }
 
     async login(user: any) {

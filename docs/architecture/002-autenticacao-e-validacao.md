@@ -39,7 +39,11 @@ Opções 2 e 4.
 
 ## Consequências
 - Um campo não declarado no DTO é descartado em silêncio pelo `whitelist`. Campo novo no payload exige campo novo no DTO. `backend/src/utils/validacao.spec.ts` cobre os payloads atuais do desktop.
-- As mensagens do `class-validator` saem em inglês. Traduzir com `message` nos decorators, se necessário.
+- As mensagens do `class-validator` saem em português. O `criarValidationPipe()` (`backend/src/utils/validacao.ts`) traduz as mensagens padrão, inclui o caminho do campo (`pf.rg.uf`, `servicos[0].tipoServicoId`) e responde `{ statusCode: 400, error: 'Dados inválidos', message: [...] }`. Campo vazio mostra só "é obrigatório". Mensagem personalizada no decorator (`message`) é mantida. Decorator novo do `class-validator` precisa de tradução na tabela `TRADUCOES`, senão a mensagem sai em inglês.
+- Erros de login e de token respondem com o status HTTP real e corpo `ResponseDTO`:
+  - `POST /auth/login`: 400 com os campos faltando, 401 "Usuário ou senha incorretos." (mesma mensagem para usuário inexistente e senha errada, para não revelar quais usuários existem; o motivo exato vai para o log do `arch-backend`), 503 com o banco fora do ar e 500 nos demais casos, com o detalhe no log.
+  - `JwtAuthGuard`: 401 com "Token de acesso não informado", "Token de acesso inválido" ou "Sessão expirada".
+  - O desktop mostra a mensagem do backend na tela de login.
 - Os controllers continuam devolvendo o dado puro, sem `ResponseDTO`. Migrar exige mudar o desktop junto, então fica para quando cada controller for tocado.
 - O token expira em 1 dia. O usuário volta para o login quando isso acontece.
 - Rotas novas precisam do guard. A Fase 2 troca o `AdminGuard` pelo guard genérico de papéis (`@Papeis(...)`).

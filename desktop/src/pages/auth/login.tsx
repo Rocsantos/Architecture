@@ -60,19 +60,15 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onNavigate }) =
             } else if (onNavigate) {
                 onNavigate('dashboard');
             }
-        } catch (error: any) {
+        } catch (error: unknown) {
             console.error('Falha de login:', error);
-            if (error instanceof ApiError) {
-                if (error.statusCode === 401) {
-                    setErrorMessage('Credenciais inválidas. Verifique seu usuário e senha.');
-                } else {
-                    setErrorMessage(error.message);
-                }
-            } else {
-                setErrorMessage(
-                    'Não foi possível estabelecer contato com a API NestJS. Verifique se o container arch-backend está rodando na porta 3001.'
-                );
-            }
+            // A mensagem vem do backend (401 credenciais, 400 campos, 503 banco, 500 interno)
+            // ou do api.ts (status 0: backend fora do ar ou sem resposta).
+            setErrorMessage(
+                error instanceof ApiError
+                    ? error.message
+                    : 'Erro inesperado ao entrar. Detalhes no console do aplicativo.'
+            );
         } finally {
             setIsSubmitting(false);
         }
