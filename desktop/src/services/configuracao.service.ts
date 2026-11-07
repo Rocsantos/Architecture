@@ -1,8 +1,6 @@
 import { invoke } from '@tauri-apps/api/core';
 import { request } from './api';
-import { authService, type IUser } from './auth.service';
-
-export const PERMISSAO_ADMIN = 'ADMIN';
+import { authService } from './auth.service';
 
 export type ChaveConfiguracao = 'CAMINHO_DOCUMENTOS';
 
@@ -11,11 +9,6 @@ export interface Configuracao {
     valor: string;
     atualizadoEm: string | null;
     atualizadoPor: string | null;
-}
-
-/** Indica se o usuário pode alterar as configurações da plataforma (a regra final é validada no backend) */
-export function isAdmin(user: IUser | null | undefined): boolean {
-    return user?.permissao?.name === PERMISSAO_ADMIN;
 }
 
 export async function buscarConfiguracao(chave: ChaveConfiguracao): Promise<Configuracao> {

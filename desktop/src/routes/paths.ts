@@ -14,6 +14,12 @@ export const ROUTE_PATHS = {
     'cadastrar-os': '/os/cadastrar',
     'editar-os': '/os/:id/editar',
     sincronizacao: '/sincronizacao',
+    equipe: '/equipe',
+    'cadastrar-usuario': '/equipe/cadastrar',
+    'editar-usuario': '/equipe/:id/editar',
+    cargos: '/cargos',
+    'cadastrar-cargo': '/cargos/cadastrar',
+    'editar-cargo': '/cargos/:id/editar',
 } as const;
 
 export type AppRouteKey = keyof typeof ROUTE_PATHS;

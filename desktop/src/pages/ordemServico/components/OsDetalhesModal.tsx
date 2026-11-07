@@ -9,7 +9,8 @@ interface OsDetalhesModalProps {
     /** OS vinda da listagem, exibida enquanto a ficha completa (com documentos) é carregada */
     os: OrdemServicoResponse;
     onFechar: () => void;
-    onEditar: (os: OrdemServicoResponse) => void;
+    /** Sem o callback, a ação não aparece (usuário sem o papel necessário) */
+    onEditar?: (os: OrdemServicoResponse) => void;
 }
 
 export const OsDetalhesModal: React.FC<OsDetalhesModalProps> = ({ os, onFechar, onEditar }) => {
@@ -37,9 +38,11 @@ export const OsDetalhesModal: React.FC<OsDetalhesModalProps> = ({ os, onFechar, 
             onFechar={onFechar}
             acoes={
                 <>
-                    <button type="button" className="vital-btn vital-btn-primary" onClick={() => onEditar(detalhes)}>
-                        ✏️ Editar OS
-                    </button>
+                    {onEditar && (
+                        <button type="button" className="vital-btn vital-btn-primary" onClick={() => onEditar(detalhes)}>
+                            ✏️ Editar OS
+                        </button>
+                    )}
                     <button type="button" className="vital-btn vital-btn-secondary" onClick={onFechar}>
                         Fechar
                     </button>

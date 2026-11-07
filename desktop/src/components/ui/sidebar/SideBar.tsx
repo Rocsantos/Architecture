@@ -1,4 +1,6 @@
 import React, { useState, useCallback } from 'react';
+import { useAuth } from '../../../services/auth.context';
+import { pode } from '../../../services/permissoes.service';
 import { useTheme } from '../../../services/theme.context';
 
 import SideBarCliente from './SideBarCliente';
@@ -33,6 +35,7 @@ export const SideBar: React.FC<SideBarProps> = ({
     onNavigate,
 }) => {
     const { resolvedTheme } = useTheme();
+    const { user } = useAuth();
 
     const [collapsed, setCollapsed] = useState<boolean>(() => {
         const saved = localStorage.getItem(SIDEBAR_COLLAPSED_KEY);
@@ -125,7 +128,22 @@ export const SideBar: React.FC<SideBarProps> = ({
                 </svg>
             ),
         },
-    ];
+        {
+            id: 'equipe',
+            label: 'Equipe',
+            icon: (
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
+                    <circle cx="9" cy="7" r="4"></circle>
+                    <polyline points="16 11 18 13 22 9"></polyline>
+                </svg>
+            ),
+        },
+    ].filter(item => {
+        if (item.id === 'clientes') return pode(user, 'CLIENTE', 'ver') || pode(user, 'CLIENTE', 'criar');
+        if (item.id === 'equipe') return pode(user, 'USUARIO', 'ver');
+        return true;
+    });
 
     return (
         <div className="sidebar-wrapper" style={{ display: 'flex', height: '100%' }}>

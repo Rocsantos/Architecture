@@ -2325,3 +2325,46 @@ select {
     background: var(--accent-emerald);
     border-color: var(--accent-emerald);
 }
+
+/* ==========================================================================
+   Tela de Cargos
+   ========================================================================== */
+.checklist-permissoes .checklist-acao {
+    text-align: center;
+    width: 5.5rem;
+}
+
+.checklist-permissoes input[type='checkbox'] {
+    width: 1rem;
+    height: 1rem;
+    cursor: pointer;
+    accent-color: var(--primary);
+}
+
+/* ==========================================================================
+   Tela de Equipe
+   ========================================================================== */
+.usuario-inativo td {
+    opacity: 0.6;
+}
+
+/* ==========================================================================
+   Configurações: cargos e permissões
+   ========================================================================== */
+.config-cargos {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+}
+
+.config-cargos-texto {
+    color: var(--text-muted);
+    font-size: 0.78rem;
+    line-height: 1.4;
+}
+
+.config-cargos-acoes {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.5rem;
+}

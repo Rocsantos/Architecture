@@ -10,8 +10,9 @@ export const nomeExibicaoCliente = (c: ClienteResponse) =>
 interface ClienteTabelaProps {
     clientes: ClienteResponse[];
     onDetalhes: (c: ClienteResponse) => void;
-    onEditar: (c: ClienteResponse) => void;
-    onDesativar: (c: ClienteResponse) => void;
+    /** Sem o callback, a ação não aparece (usuário sem o papel necessário) */
+    onEditar?: (c: ClienteResponse) => void;
+    onDesativar?: (c: ClienteResponse) => void;
 }
 
 export const ClienteTabela: React.FC<ClienteTabelaProps> = ({ clientes, ...acoes }) => (
@@ -112,12 +113,16 @@ const ClienteLinha: React.FC<ClienteLinhaProps> = ({ cliente, onDetalhes, onEdit
                     <button type="button" className="vital-btn vital-btn-sm vital-btn-secondary" onClick={() => onDetalhes(cliente)} title="Ver detalhes da ficha cadastral">
                         👁️ Detalhes
                     </button>
-                    <button type="button" className="vital-btn vital-btn-sm vital-btn-secondary" onClick={() => onEditar(cliente)} title="Editar dados">
-                        ✏️ Editar
-                    </button>
-                    <button type="button" className="vital-btn vital-btn-sm vital-btn-danger-soft" onClick={() => onDesativar(cliente)} title="Desativar cliente">
-                        🗑️
-                    </button>
+                    {onEditar && (
+                        <button type="button" className="vital-btn vital-btn-sm vital-btn-secondary" onClick={() => onEditar(cliente)} title="Editar dados">
+                            ✏️ Editar
+                        </button>
+                    )}
+                    {onDesativar && (
+                        <button type="button" className="vital-btn vital-btn-sm vital-btn-danger-soft" onClick={() => onDesativar(cliente)} title="Desativar cliente">
+                            🗑️
+                        </button>
+                    )}
                 </div>
             </td>
         </tr>

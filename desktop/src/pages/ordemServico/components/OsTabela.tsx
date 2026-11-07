@@ -6,8 +6,9 @@ import { nomeClienteOs, PrazoBadge, SituacaoBadge, statusPrazo } from './OsBadge
 interface OsTabelaProps {
     ordens: OrdemServicoResponse[];
     onDetalhes: (os: OrdemServicoResponse) => void;
-    onEditar: (os: OrdemServicoResponse) => void;
-    onDesativar: (os: OrdemServicoResponse) => void;
+    /** Sem o callback, a ação não aparece (usuário sem o papel necessário) */
+    onEditar?: (os: OrdemServicoResponse) => void;
+    onDesativar?: (os: OrdemServicoResponse) => void;
 }
 
 export const OsTabela: React.FC<OsTabelaProps> = ({ ordens, onDetalhes, onEditar, onDesativar }) => (
@@ -66,12 +67,16 @@ export const OsTabela: React.FC<OsTabelaProps> = ({ ordens, onDetalhes, onEditar
                                     <button type="button" className="vital-btn vital-btn-sm vital-btn-secondary" onClick={() => onDetalhes(os)} title="Ver detalhes da OS">
                                         👁️ Detalhes
                                     </button>
-                                    <button type="button" className="vital-btn vital-btn-sm vital-btn-secondary" onClick={() => onEditar(os)} title="Editar OS">
-                                        ✏️ Editar
-                                    </button>
-                                    <button type="button" className="vital-btn vital-btn-sm vital-btn-danger-soft" onClick={() => onDesativar(os)} title="Desativar OS">
-                                        🗑️
-                                    </button>
+                                    {onEditar && (
+                                        <button type="button" className="vital-btn vital-btn-sm vital-btn-secondary" onClick={() => onEditar(os)} title="Editar OS">
+                                            ✏️ Editar
+                                        </button>
+                                    )}
+                                    {onDesativar && (
+                                        <button type="button" className="vital-btn vital-btn-sm vital-btn-danger-soft" onClick={() => onDesativar(os)} title="Desativar OS">
+                                            🗑️
+                                        </button>
+                                    )}
                                 </div>
                             </td>
                         </tr>

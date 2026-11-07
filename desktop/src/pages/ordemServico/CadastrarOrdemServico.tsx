@@ -3,6 +3,8 @@ import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import MainLayout from '../../components/layouts/MainLayout';
 import { Alert } from '../../components/ui/Alert';
 import { montarCaminho, ROUTE_PATHS } from '../../routes/paths';
+import { useAuth } from '../../services/auth.context';
+import { pode } from '../../services/permissoes.service';
 import { useOsForm } from './hooks/useOsForm';
 import { SecaoClienteOs, SecaoDadosOs, SecaoPrazosOs, SecaoServicosOs } from './components/SecoesOs';
 
@@ -19,6 +21,7 @@ export const CadastrarOrdemServico: React.FC<CadastrarOrdemServicoProps> = ({ on
     const { id } = useParams<{ id: string }>();
     const navigate = useNavigate();
     const location = useLocation();
+    const { user } = useAuth();
 
     // /os/cadastrar → null; /os/:id/editar → id numérico (NaN se inválido)
     const osId = id === undefined ? null : Number(id);
@@ -82,7 +85,7 @@ export const CadastrarOrdemServico: React.FC<CadastrarOrdemServicoProps> = ({ on
                     onAdicionar={adicionarServico}
                     onAlterar={alterarServico}
                     onRemover={removerServico}
-                    onCadastrarTipo={() => onNavigate?.('cadastrar-tipo-servico')}
+                    onCadastrarTipo={pode(user, 'TIPO_SERVICO', 'criar') ? () => onNavigate?.('cadastrar-tipo-servico') : undefined}
                 />
 
                 <div className="cliente-acoes-form">

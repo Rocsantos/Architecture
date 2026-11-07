@@ -5,18 +5,36 @@ export interface IAuthLogin {
     password: string;
 }
 
+/** Item do catálogo de permissões */
 export interface IPermissao {
     id: number;
-    name: string;
-    desc?: string | null;
+    entidade: string;
+    nome: string;
+    descricao?: string | null;
+}
+
+/** O que um cargo pode fazer em uma permissão do catálogo */
+export interface ICargoPermissao {
+    permissaoId: number;
+    ver: boolean;
+    criar: boolean;
+    editar: boolean;
+    excluir: boolean;
+    permissao: IPermissao;
+}
+
+export interface ICargoUsuario {
+    id: number;
+    nome: string;
+    permissoes: ICargoPermissao[];
 }
 
 export interface IUser {
     id: string;
     username: string;
     email: string;
-    permissaoId?: number | null;
-    permissao?: IPermissao | null;
+    cargoId?: number | null;
+    cargo?: ICargoUsuario | null;
     equipeId?: number | null;
     criadoEm?: string;
     atualizadoEm?: string;
@@ -49,6 +67,13 @@ export const authService = {
         }
 
         return response;
+    },
+
+    /** Busca o usuário logado no backend e atualiza a sessão salva, com o cargo atual */
+    async atualizarUsuario(): Promise<IUser> {
+        const user = await request<IUser>('/auth/me');
+        localStorage.setItem(STORAGE_KEY_USER, JSON.stringify(user));
+        return user;
     },
 
     setSession(token: string, user: IUser): void {

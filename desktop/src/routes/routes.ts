@@ -9,6 +9,10 @@ import CadastrarTipoServico from '../pages/servico/CadastrarTiposServico';
 import SincronizacaoPage from '../pages/sincronizacao/SincronizacaoPage';
 import CadastrarOrdemServico from '../pages/ordemServico/CadastrarOrdemServico';
 import ListarOrdemServico from '../pages/ordemServico/ListarOrdemServico';
+import ListarEquipe from '../pages/equipe/ListarEquipe';
+import CadastrarUsuario from '../pages/equipe/CadastrarUsuario';
+import ListarCargo from '../pages/cargo/ListarCargo';
+import CadastrarCargo from '../pages/cargo/CadastrarCargo';
 import { AppRouteKey, ROUTE_PATHS } from './paths';
 
 export { ROUTE_PATHS, isAppRouteKey, caminhoDaRota, montarCaminho } from './paths';
@@ -39,6 +43,12 @@ const ROUTE_CONFIG: Record<AppRouteKey, RouteConfig> = {
     'cadastrar-os': { title: 'Nova Ordem de Serviço', component: CadastrarOrdemServico },
     'editar-os': { title: 'Editar Ordem de Serviço', component: CadastrarOrdemServico },
     sincronizacao: { title: 'Sincronização & Rede', component: SincronizacaoPage },
+    equipe: { title: 'Equipe', component: ListarEquipe },
+    'cadastrar-usuario': { title: 'Novo Usuário', component: CadastrarUsuario },
+    'editar-usuario': { title: 'Editar Usuário', component: CadastrarUsuario },
+    cargos: { title: 'Cargos', component: ListarCargo },
+    'cadastrar-cargo': { title: 'Novo Cargo', component: CadastrarCargo },
+    'editar-cargo': { title: 'Editar Cargo', component: CadastrarCargo },
 };
 
 export const APP_ROUTES = Object.fromEntries(

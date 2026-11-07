@@ -65,9 +65,8 @@ export function limparCacheCatalogos(chave?: 'usuarios' | 'situacoes' | 'tiposSe
 
 export function usuariosListar(): Promise<IUsuarioResumo[]> {
     return emCache('usuarios', async () => {
-        const usuarios = await buscarTodasPaginas<IUsuarioResumo>('/usuario', 'usuarios');
-        // A API devolve também permissão e equipe; mantém apenas o resumo
-        return usuarios.map(({ id, username, email }) => ({ id, username, email }));
+        const usuarios = await buscarTodasPaginas<IUsuarioResumo>('/usuario/resumo', 'usuarios');
+        return usuarios;
     });
 }
 

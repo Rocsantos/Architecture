@@ -27,6 +27,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             if (savedToken && savedUser) {
                 setToken(savedToken);
                 setUser(savedUser);
+                // O cargo pode ter mudado desde o último login. Se falhar, segue com a sessão salva;
+                // token expirado é tratado pelo evento de sessão expirada.
+                authService.atualizarUsuario().then(setUser).catch(() => undefined);
             }
         } catch (error) {
             console.error('Falha ao restaurar sessão anterior:', error);

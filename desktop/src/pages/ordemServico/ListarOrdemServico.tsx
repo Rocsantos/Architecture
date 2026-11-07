@@ -5,6 +5,8 @@ import { Alert } from '../../components/ui/Alert';
 import { ConfirmacaoModal } from '../../components/ui/ConfirmacaoModal';
 import { Paginacao } from '../../components/ui/Paginacao';
 import { ApiError } from '../../services/api';
+import { useAuth } from '../../services/auth.context';
+import { pode } from '../../services/permissoes.service';
 import { ISituacao, situacoesListar } from '../../services/catalogos.service';
 import { osBuscarTodos, osDeletar, OrdemServicoResponse } from '../../services/ordensServico.service';
 import { montarCaminho } from '../../routes/paths';
@@ -35,6 +37,9 @@ const correspondeBusca = (os: OrdemServicoResponse, termo: string) => {
 
 export const ListarOrdemServico: React.FC<ListarOrdemServicoProps> = ({ onNavigate }) => {
     const navigate = useNavigate();
+    const { user } = useAuth();
+    const podeCriar = pode(user, 'OS', 'criar');
+    const podeEditar = pode(user, 'OS', 'editar');
     const [ordens, setOrdens] = useState<OrdemServicoResponse[]>([]);
     const [totalRegistros, setTotalRegistros] = useState(0);
     const [pagina, setPagina] = useState(1);
@@ -162,7 +167,7 @@ export const ListarOrdemServico: React.FC<ListarOrdemServicoProps> = ({ onNaviga
                         <button type="button" className="vital-btn vital-btn-secondary" onClick={limparFiltros}>
                             Limpar Filtros
                         </button>
-                    ) : (
+                    ) : podeCriar && (
                         <button type="button" className="vital-btn vital-btn-primary" onClick={novaOs}>
                             + Cadastrar Primeira OS
                         </button>
@@ -175,8 +180,8 @@ export const ListarOrdemServico: React.FC<ListarOrdemServicoProps> = ({ onNaviga
             <OsTabela
                 ordens={ordensFiltradas}
                 onDetalhes={setOsDetalhes}
-                onEditar={editarOs}
-                onDesativar={setOsParaDesativar}
+                onEditar={podeEditar ? editarOs : undefined}
+                onDesativar={pode(user, 'OS', 'excluir') ? setOsParaDesativar : undefined}
             />
         );
     };
@@ -201,9 +206,11 @@ export const ListarOrdemServico: React.FC<ListarOrdemServicoProps> = ({ onNaviga
                         >
                             🔄 Atualizar
                         </button>
-                        <button type="button" onClick={novaOs} className="vital-btn vital-btn-primary">
-                            + Nova Ordem de Serviço
-                        </button>
+                        {podeCriar && (
+                            <button type="button" onClick={novaOs} className="vital-btn vital-btn-primary">
+                                + Nova Ordem de Serviço
+                            </button>
+                        )}
                     </div>
                 </header>
 
@@ -274,10 +281,10 @@ export const ListarOrdemServico: React.FC<ListarOrdemServicoProps> = ({ onNaviga
                     <OsDetalhesModal
                         os={osDetalhes}
                         onFechar={() => setOsDetalhes(null)}
-                        onEditar={os => {
+                        onEditar={podeEditar ? os => {
                             setOsDetalhes(null);
                             editarOs(os);
-                        }}
+                        } : undefined}
                     />
                 )}
 

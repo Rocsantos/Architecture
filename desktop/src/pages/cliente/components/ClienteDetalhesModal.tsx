@@ -7,7 +7,8 @@ interface ClienteDetalhesModalProps {
     /** Cliente vindo da listagem, exibido enquanto a ficha completa é carregada */
     cliente: ClienteResponse;
     onFechar: () => void;
-    onEditar: (c: ClienteResponse) => void;
+    /** Sem o callback, a ação não aparece (usuário sem o papel necessário) */
+    onEditar?: (c: ClienteResponse) => void;
 }
 
 export const ClienteDetalhesModal: React.FC<ClienteDetalhesModalProps> = ({ cliente, onFechar, onEditar }) => {
@@ -33,9 +34,11 @@ export const ClienteDetalhesModal: React.FC<ClienteDetalhesModalProps> = ({ clie
             onFechar={onFechar}
             acoes={
                 <>
-                    <button type="button" className="vital-btn vital-btn-primary" onClick={() => onEditar(detalhes)}>
-                        ✏️ Editar Cadastro
-                    </button>
+                    {onEditar && (
+                        <button type="button" className="vital-btn vital-btn-primary" onClick={() => onEditar(detalhes)}>
+                            ✏️ Editar Cadastro
+                        </button>
+                    )}
                     <button type="button" className="vital-btn vital-btn-secondary" onClick={onFechar}>
                         Fechar
                     </button>

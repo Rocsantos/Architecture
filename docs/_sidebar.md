@@ -3,5 +3,8 @@
 * Arquitetura (ADRs)
   * [001 — Configurações da Plataforma](architecture/001-configuracoes-plataforma.md)
   * [002 — Autenticação e Validação](architecture/002-autenticacao-e-validacao.md)
+  * [003 — Papéis e Permissões](architecture/003-papeis-e-permissoes.md)
+  * [004 — Cargos e Permissões](architecture/004-cargos-e-permissoes.md)
+  * [005 — Catálogo de Permissões e Equipe](architecture/005-catalogo-de-permissoes-e-equipe.md)
 * Inspiração
   * [Lume (Lumehaus3D)](inspiracao/lumehaus3d.md)

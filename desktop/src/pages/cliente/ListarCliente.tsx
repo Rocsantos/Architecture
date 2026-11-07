@@ -10,6 +10,8 @@ import {
     setClienteEmEdicaoId,
 } from '../../services/clientes.service';
 import { ApiError } from '../../services/api';
+import { useAuth } from '../../services/auth.context';
+import { pode } from '../../services/permissoes.service';
 import { correspondeBusca, cpfDoTermo } from './cliente.busca';
 import { ClienteTabela, ehClientePJ, nomeExibicaoCliente } from './components/ClienteTabela';
 import { ClienteDetalhesModal } from './components/ClienteDetalhesModal';
@@ -29,6 +31,9 @@ interface BuscaCpfState {
 }
 
 export const ListarCliente: React.FC<ListarClienteProps> = ({ onNavigate }) => {
+    const { user } = useAuth();
+    const podeCriar = pode(user, 'CLIENTE', 'criar');
+    const podeEditar = pode(user, 'CLIENTE', 'editar');
     const [clientes, setClientes] = useState<ClienteResponse[]>([]);
     const [loading, setLoading] = useState<boolean>(true);
     const [erro, setErro] = useState<string | null>(null);
@@ -193,7 +198,7 @@ export const ListarCliente: React.FC<ListarClienteProps> = ({ onNavigate }) => {
                         >
                             Limpar Filtro
                         </button>
-                    ) : (
+                    ) : podeCriar && (
                         <button type="button" onClick={handleNovoCliente} className="vital-btn vital-btn-primary">
                             + Cadastrar Primeiro Cliente
                         </button>
@@ -206,8 +211,8 @@ export const ListarCliente: React.FC<ListarClienteProps> = ({ onNavigate }) => {
             <ClienteTabela
                 clientes={clientesFiltrados}
                 onDetalhes={setClienteDetalhes}
-                onEditar={handleEditarCliente}
-                onDesativar={setClienteParaDesativar}
+                onEditar={podeEditar ? handleEditarCliente : undefined}
+                onDesativar={pode(user, 'CLIENTE', 'excluir') ? setClienteParaDesativar : undefined}
             />
         );
     };
@@ -234,9 +239,11 @@ export const ListarCliente: React.FC<ListarClienteProps> = ({ onNavigate }) => {
                         >
                             🔄 Atualizar
                         </button>
-                        <button type="button" onClick={handleNovoCliente} className="vital-btn vital-btn-primary">
-                            + Cadastrar Novo Cliente
-                        </button>
+                        {podeCriar && (
+                            <button type="button" onClick={handleNovoCliente} className="vital-btn vital-btn-primary">
+                                + Cadastrar Novo Cliente
+                            </button>
+                        )}
                     </div>
                 </header>
 
@@ -273,10 +280,10 @@ export const ListarCliente: React.FC<ListarClienteProps> = ({ onNavigate }) => {
                     <ClienteDetalhesModal
                         cliente={clienteDetalhes}
                         onFechar={() => setClienteDetalhes(null)}
-                        onEditar={c => {
+                        onEditar={podeEditar ? c => {
                             setClienteDetalhes(null);
                             handleEditarCliente(c);
-                        }}
+                        } : undefined}
                     />
                 )}
 

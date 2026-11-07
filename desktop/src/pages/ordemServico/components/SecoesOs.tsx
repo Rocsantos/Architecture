@@ -141,7 +141,8 @@ interface SecaoServicosOsProps {
     onAdicionar: () => void;
     onAlterar: (chave: string, alteracao: Partial<Pick<ServicoFormItem, 'tipoServicoId' | 'observacao'>>) => void;
     onRemover: (chave: string) => void;
-    onCadastrarTipo: () => void;
+    /** Sem o callback, a ação não aparece (usuário sem o papel necessário) */
+    onCadastrarTipo?: () => void;
 }
 
 export const SecaoServicosOs: React.FC<SecaoServicosOsProps> = ({
@@ -163,9 +164,11 @@ export const SecaoServicosOs: React.FC<SecaoServicosOsProps> = ({
             {tiposServico.length === 0 ? (
                 <div className="estado-lista" style={{ padding: '1.5rem' }}>
                     <p>Nenhum tipo de serviço cadastrado.</p>
-                    <button type="button" className="vital-btn vital-btn-sm vital-btn-primary" onClick={onCadastrarTipo}>
-                        Cadastrar Tipo de Serviço
-                    </button>
+                    {onCadastrarTipo && (
+                        <button type="button" className="vital-btn vital-btn-sm vital-btn-primary" onClick={onCadastrarTipo}>
+                            Cadastrar Tipo de Serviço
+                        </button>
+                    )}
                 </div>
             ) : (
                 <div className="servicos-os-lista">

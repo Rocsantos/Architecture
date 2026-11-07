@@ -2,11 +2,12 @@ import React, { useEffect, useState } from 'react';
 import { Modal } from './Modal';
 import { Alert } from './Alert';
 import { CampoTexto } from './form/Campos';
+import { useAppNavigation } from '../../routes/useAppNavigation';
 import { useAuth } from '../../services/auth.context';
+import { pode } from '../../services/permissoes.service';
 import {
     atualizarConfiguracao,
     buscarConfiguracao,
-    isAdmin,
     verificarDiretorio,
 } from '../../services/configuracao.service';
 
@@ -16,10 +17,13 @@ interface ConfiguracoesModalProps {
 
 type Feedback = { tipo: 'error' | 'success' | 'warning'; mensagem: string } | null;
 
-/** Configurações da plataforma. Somente usuários ADMIN podem alterar os valores. */
+/** Configurações da plataforma e acesso à gestão de cargos, conforme as permissões do usuário. */
 export const ConfiguracoesModal: React.FC<ConfiguracoesModalProps> = ({ onFechar }) => {
     const { user } = useAuth();
-    const podeEditar = isAdmin(user);
+    const podeEditar = pode(user, 'CONFIGURACAO', 'editar');
+    const podeVerCargos = pode(user, 'CARGO', 'ver');
+    const podeCriarCargo = pode(user, 'CARGO', 'criar');
+    const { navegar } = useAppNavigation();
 
     const [caminho, setCaminho] = useState('');
     const [caminhoOriginal, setCaminhoOriginal] = useState('');
@@ -75,6 +79,11 @@ export const ConfiguracoesModal: React.FC<ConfiguracoesModalProps> = ({ onFechar
     };
 
     const alterado = caminho.trim() !== caminhoOriginal && caminho.trim() !== '';
+
+    const abrirTela = (rota: string) => {
+        onFechar();
+        navegar(rota);
+    };
 
     return (
         <Modal
@@ -139,6 +148,39 @@ export const ConfiguracoesModal: React.FC<ConfiguracoesModalProps> = ({ onFechar
                         </div>
                     }
                 />
+
+                {(podeVerCargos || podeCriarCargo) && (
+                    <>
+                        <span className="sidebar-section-subtitle" style={{ paddingLeft: 0 }}>Cargos e Permissões</span>
+                        <div className="config-cargos">
+                            <small className="config-cargos-texto">
+                                Crie cargos e marque no checklist o que cada um pode fazer. O cargo de cada usuário é escolhido na tela Equipe.
+                            </small>
+                            <div className="config-cargos-acoes">
+                                {podeVerCargos && (
+                                    <button
+                                        type="button"
+                                        className="vital-btn vital-btn-secondary vital-btn-sm"
+                                        onClick={() => abrirTela('cargos')}
+                                        disabled={processando}
+                                    >
+                                        Gerenciar Cargos
+                                    </button>
+                                )}
+                                {podeCriarCargo && (
+                                    <button
+                                        type="button"
+                                        className="vital-btn vital-btn-primary vital-btn-sm"
+                                        onClick={() => abrirTela('cadastrar-cargo')}
+                                        disabled={processando}
+                                    >
+                                        + Criar Cargo
+                                    </button>
+                                )}
+                            </div>
+                        </div>
+                    </>
+                )}
             </div>
         </Modal>
     );
