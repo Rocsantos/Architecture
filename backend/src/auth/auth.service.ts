@@ -52,6 +52,10 @@ export class AuthService {
             this.logger.warn(`Login recusado: usuário "${username}" não existe.`);
             return null;
         }
+        if (!user.ativo) {
+            this.logger.warn(`Login recusado: usuário "${username}" está desativado.`);
+            return null;
+        }
         if (!(await bcrypt.compare(pass, user.password))) {
             this.logger.warn(`Login recusado: senha incorreta para o usuário "${username}".`);
             return null;
@@ -66,6 +70,11 @@ export class AuthService {
             access_token: this.jwtService.sign(payload),
             user,
         };
+    }
+
+    /** Dados do usuário logado com o cargo atual, para o desktop atualizar a sessão. */
+    async me(id: string) {
+        return this.usuarioService.usuarioBuscarPorId(id);
     }
 
     async register(data: IAuthRegister) {

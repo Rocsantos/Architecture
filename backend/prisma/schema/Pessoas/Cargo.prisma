@@ -1,0 +1,46 @@
+model Cargo {
+    id            Int       @db.Int  @id @default(autoincrement())
+    nome          String    @db.VarChar(63)  @unique
+    descricao     String?   @db.VarChar(255)
+    ativo         Boolean   @db.TinyInt @default(true)
+    criadoEm      DateTime  @default(now())
+    atualizadoEm  DateTime? @updatedAt
+
+    usuarios    Usuario[]         @relation("USUARIO_CARGO_FK")
+    permissoes  CargoPermissao[]  @relation("CARGOPERMISSAO_CARGO_FK")
+
+    @@map("Cargo")
+}
+
+/// Catálogo fixo das entidades do checklist, populado pelo seed.
+model Permissao {
+    id            Int       @db.Int  @id @default(autoincrement())
+    entidade      String    @db.VarChar(31)  @unique
+    nome          String    @db.VarChar(63)
+    descricao     String?   @db.VarChar(255)
+    criadoEm      DateTime  @default(now())
+    atualizadoEm  DateTime? @updatedAt
+
+    cargos  CargoPermissao[]  @relation("CARGOPERMISSAO_PERMISSAO_FK")
+
+    @@map("Permissao")
+}
+
+/// O que um cargo pode fazer em uma entidade do catálogo. "excluir" desativa o registro.
+model CargoPermissao {
+    id            Int       @db.Int  @id @default(autoincrement())
+    cargoId       Int       @db.Int
+    permissaoId   Int       @db.Int
+    ver           Boolean   @db.TinyInt @default(false)
+    criar         Boolean   @db.TinyInt @default(false)
+    editar        Boolean   @db.TinyInt @default(false)
+    excluir       Boolean   @db.TinyInt @default(false)
+    criadoEm      DateTime  @default(now())
+    atualizadoEm  DateTime? @updatedAt
+
+    cargo      Cargo      @relation("CARGOPERMISSAO_CARGO_FK", fields: [cargoId], references: [id])
+    permissao  Permissao  @relation("CARGOPERMISSAO_PERMISSAO_FK", fields: [permissaoId], references: [id])
+
+    @@unique([cargoId, permissaoId])
+    @@map("CargoPermissao")
+}

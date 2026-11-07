@@ -1,6 +1,7 @@
 import { Controller, Get, Post, Put, Delete, Body, Param, Query, UseGuards } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiParam, ApiQuery, ApiBody, ApiBearerAuth } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../../auth/jwt-auth.guard.js';
+import { ENTIDADE, RequerPermissao } from '../../auth/permissao.guard.js';
 import { PessoaJuridicaService, IPessoaJuridica, IPessoaJuridicaParcial } from './pessoaJuridica.service.js';
 
 @ApiTags('Pessoa Jurídica')
@@ -15,6 +16,7 @@ export class PessoaJuridicaController {
     @ApiQuery({ name: 'pagina', required: false, type: Number, example: 1 })
     @ApiQuery({ name: 'tamanho', required: false, type: Number, example: 10 })
     @ApiResponse({ status: 200, description: 'Lista paginada de pessoas jurídicas' })
+    @RequerPermissao(ENTIDADE.CLIENTE, 'ver')
     @Get()
     pessoaJuridicaBuscarTodos(
         @Query('pagina') pagina: string = '1',
@@ -27,6 +29,7 @@ export class PessoaJuridicaController {
     @ApiParam({ name: 'id', description: 'ID da pessoa jurídica' })
     @ApiResponse({ status: 200, description: 'Pessoa jurídica encontrada' })
     @ApiResponse({ status: 404, description: 'Pessoa jurídica não encontrada' })
+    @RequerPermissao(ENTIDADE.CLIENTE, 'ver')
     @Get(':id')
     pessoaJuridicaBuscarPorId(@Param('id') id: string) {
         return this.pessoaJuridicaService.pessoaJuridicaBuscarPorId(Number(id));
@@ -36,6 +39,7 @@ export class PessoaJuridicaController {
     @ApiBody({ type: IPessoaJuridica })
     @ApiResponse({ status: 201, description: 'Pessoa jurídica cadastrada com sucesso' })
     @ApiResponse({ status: 409, description: 'CNPJ já cadastrado ou representante já vinculado' })
+    @RequerPermissao(ENTIDADE.CLIENTE, 'criar', 'editar')
     @Post()
     pessoaJuridicaCadastrar(@Body() data: IPessoaJuridica) {
         return this.pessoaJuridicaService.pessoaJuridicaCadastrar(data);
@@ -47,6 +51,7 @@ export class PessoaJuridicaController {
     @ApiResponse({ status: 200, description: 'Pessoa jurídica atualizada com sucesso' })
     @ApiResponse({ status: 404, description: 'Pessoa jurídica não encontrada' })
     @ApiResponse({ status: 409, description: 'CNPJ conflitante com outro cadastro' })
+    @RequerPermissao(ENTIDADE.CLIENTE, 'criar', 'editar')
     @Put(':id')
     pessoaJuridicaAtualiza(@Param('id') id: string, @Body() data: IPessoaJuridicaParcial) {
         return this.pessoaJuridicaService.pessoaJuridicaAtualiza(Number(id), data);
@@ -56,6 +61,7 @@ export class PessoaJuridicaController {
     @ApiParam({ name: 'id', description: 'ID da pessoa jurídica' })
     @ApiResponse({ status: 200, description: 'Pessoa jurídica deletada com sucesso' })
     @ApiResponse({ status: 404, description: 'Pessoa jurídica não encontrada' })
+    @RequerPermissao(ENTIDADE.CLIENTE, 'excluir')
     @Delete(':id')
     pessoaJuridicaDeletar(@Param('id') id: string) {
         return this.pessoaJuridicaService.pessoaJuridicaDeletar(Number(id));

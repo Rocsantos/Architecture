@@ -1,6 +1,7 @@
 import { Controller, Get, Post, Put, Delete, Body, Param, Query, UseGuards } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiParam, ApiQuery, ApiBody, ApiBearerAuth } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../../auth/jwt-auth.guard.js';
+import { ENTIDADE, RequerPermissao } from '../../auth/permissao.guard.js';
 import { TipoServicoService, ITipoServico, ITipoServicoParcial } from './tipoServico.service.js';
 
 @ApiTags('Tipos de Serviço')
@@ -36,6 +37,7 @@ export class TipoServicoController {
     @ApiBody({ type: ITipoServico })
     @ApiResponse({ status: 201, description: 'Tipo de serviço criado com sucesso' })
     @ApiResponse({ status: 409, description: 'Tipo de serviço já existente' })
+    @RequerPermissao(ENTIDADE.TIPO_SERVICO, 'criar')
     @Post()
     tipoServicoCadastrar(@Body() data: ITipoServico) {
         return this.tipoServicoService.tipoServicoCadastrar(data);
@@ -47,6 +49,7 @@ export class TipoServicoController {
     @ApiResponse({ status: 200, description: 'Tipo de serviço atualizado com sucesso' })
     @ApiResponse({ status: 404, description: 'Tipo de serviço não encontrado' })
     @ApiResponse({ status: 409, description: 'Título já existente em outro registro' })
+    @RequerPermissao(ENTIDADE.TIPO_SERVICO, 'editar')
     @Put(':id')
     tipoServicoAtualiza(@Param('id') id: string, @Body() data: ITipoServicoParcial) {
         return this.tipoServicoService.tipoServicoAtualiza(Number(id), data);
@@ -56,6 +59,7 @@ export class TipoServicoController {
     @ApiParam({ name: 'id', description: 'ID do tipo de serviço' })
     @ApiResponse({ status: 200, description: 'Tipo de serviço desativado com sucesso' })
     @ApiResponse({ status: 404, description: 'Tipo de serviço não encontrado' })
+    @RequerPermissao(ENTIDADE.TIPO_SERVICO, 'excluir')
     @Delete(':id')
     tipoServicoDeletar(@Param('id') id: string) {
         return this.tipoServicoService.tipoServicoDeletar(Number(id));

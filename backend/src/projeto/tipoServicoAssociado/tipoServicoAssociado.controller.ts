@@ -1,6 +1,7 @@
 import { Controller, Get, Post, Put, Delete, Body, Param, Query, UseGuards } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiParam, ApiQuery, ApiBody, ApiBearerAuth } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../../auth/jwt-auth.guard.js';
+import { ENTIDADE, RequerPermissao } from '../../auth/permissao.guard.js';
 import { TipoServicoAssociadoService, ITipoServicoAssociado, ITipoServicoAssociadoParcial } from './tipoServicoAssociado.service.js';
 
 @ApiTags('Tipos de Serviço Associados')
@@ -36,6 +37,7 @@ export class TipoServicoAssociadoController {
     @ApiBody({ type: ITipoServicoAssociado })
     @ApiResponse({ status: 201, description: 'Associação criada com sucesso' })
     @ApiResponse({ status: 409, description: 'Associação já existente' })
+    @RequerPermissao(ENTIDADE.TIPO_SERVICO, 'criar')
     @Post()
     tipoServicoAssociadoCadastrar(@Body() data: ITipoServicoAssociado) {
         return this.tipoServicoAssociadoService.tipoServicoAssociadoCadastrar(data);
@@ -47,6 +49,7 @@ export class TipoServicoAssociadoController {
     @ApiResponse({ status: 200, description: 'Associação atualizada com sucesso' })
     @ApiResponse({ status: 404, description: 'Associação não encontrada' })
     @ApiResponse({ status: 409, description: 'Combinação já existente' })
+    @RequerPermissao(ENTIDADE.TIPO_SERVICO, 'editar')
     @Put(':id')
     tipoServicoAssociadoAtualiza(@Param('id') id: string, @Body() data: ITipoServicoAssociadoParcial) {
         return this.tipoServicoAssociadoService.tipoServicoAssociadoAtualiza(Number(id), data);
@@ -56,6 +59,7 @@ export class TipoServicoAssociadoController {
     @ApiParam({ name: 'id', description: 'ID da associação' })
     @ApiResponse({ status: 200, description: 'Associação deletada com sucesso' })
     @ApiResponse({ status: 404, description: 'Associação não encontrada' })
+    @RequerPermissao(ENTIDADE.TIPO_SERVICO, 'excluir')
     @Delete(':id')
     tipoServicoAssociadoDeletar(@Param('id') id: string) {
         return this.tipoServicoAssociadoService.tipoServicoAssociadoDeletar(Number(id));

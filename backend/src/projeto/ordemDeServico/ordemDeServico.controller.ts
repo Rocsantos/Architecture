@@ -1,6 +1,7 @@
 import { Controller, Get, Post, Put, Delete, Body, Param, Query, UseGuards } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiParam, ApiQuery, ApiBody, ApiBearerAuth } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../../auth/jwt-auth.guard.js';
+import { ENTIDADE, RequerPermissao } from '../../auth/permissao.guard.js';
 import { OrdemDeServicoService, IOrdemDeServico, IOrdemDeServicoParcial } from './ordemDeServico.service.js';
 
 @ApiTags('Ordens de Serviço')
@@ -17,6 +18,7 @@ export class OrdemDeServicoController {
     @ApiQuery({ name: 'clienteId', required: false, type: Number, description: 'Filtra as OS de um cliente' })
     @ApiQuery({ name: 'situacaoId', required: false, type: Number, description: 'Filtra as OS de uma situação' })
     @ApiResponse({ status: 200, description: 'Lista paginada de ordens de serviço, ordenada pelo prazo' })
+    @RequerPermissao(ENTIDADE.OS, 'ver')
     @Get()
     ordemDeServicoBuscarTodos(
         @Query('pagina') pagina: string = '1',
@@ -34,6 +36,7 @@ export class OrdemDeServicoController {
     @ApiParam({ name: 'id', description: 'ID da ordem de serviço' })
     @ApiResponse({ status: 200, description: 'Ordem de serviço encontrada' })
     @ApiResponse({ status: 404, description: 'Ordem de serviço não encontrada' })
+    @RequerPermissao(ENTIDADE.OS, 'ver')
     @Get(':id')
     ordemDeServicoBuscarPorId(@Param('id') id: string) {
         return this.ordemDeServicoService.ordemDeServicoBuscarPorId(Number(id));
@@ -45,6 +48,7 @@ export class OrdemDeServicoController {
     @ApiResponse({ status: 400, description: 'Campos obrigatórios não informados' })
     @ApiResponse({ status: 404, description: 'Cliente, imóvel, usuário, situação ou tipo de serviço não encontrado' })
     @ApiResponse({ status: 409, description: 'Imóvel de outro cliente ou tipo de serviço repetido' })
+    @RequerPermissao(ENTIDADE.OS, 'criar')
     @Post()
     ordemDeServicoCadastrar(@Body() data: IOrdemDeServico) {
         return this.ordemDeServicoService.ordemDeServicoCadastrar(data);
@@ -56,6 +60,7 @@ export class OrdemDeServicoController {
     @ApiResponse({ status: 200, description: 'Ordem de serviço atualizada com sucesso' })
     @ApiResponse({ status: 404, description: 'Ordem de serviço ou vínculo não encontrado' })
     @ApiResponse({ status: 409, description: 'Imóvel de outro cliente ou tipo de serviço repetido' })
+    @RequerPermissao(ENTIDADE.OS, 'editar')
     @Put(':id')
     ordemDeServicoAtualiza(@Param('id') id: string, @Body() data: IOrdemDeServicoParcial) {
         return this.ordemDeServicoService.ordemDeServicoAtualiza(Number(id), data);
@@ -65,6 +70,7 @@ export class OrdemDeServicoController {
     @ApiParam({ name: 'id', description: 'ID da ordem de serviço' })
     @ApiResponse({ status: 200, description: 'Ordem de serviço desativada com sucesso' })
     @ApiResponse({ status: 404, description: 'Ordem de serviço não encontrada' })
+    @RequerPermissao(ENTIDADE.OS, 'excluir')
     @Delete(':id')
     ordemDeServicoDeletar(@Param('id') id: string) {
         return this.ordemDeServicoService.ordemDeServicoDeletar(Number(id));

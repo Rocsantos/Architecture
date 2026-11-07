@@ -1,7 +1,8 @@
-import { Injectable, ConflictException, NotFoundException } from '@nestjs/common';
+import { Injectable, ConflictException, ForbiddenException, NotFoundException } from '@nestjs/common';
 import { ApiProperty, ApiPropertyOptional, PartialType } from '@nestjs/swagger';
 import * as bcrypt from 'bcrypt';
 import { IsEmail, IsInt, IsNotEmpty, IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
+import { CARGO_ADMIN } from '../../auth/permissao.guard.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
 
 export class IUsuario {
@@ -22,10 +23,10 @@ export class IUsuario {
     @MinLength(8)
     password?: string;
 
-    @ApiPropertyOptional({ description: 'ID da permissão associada', example: 1 })
+    @ApiPropertyOptional({ description: 'ID do cargo. Nulo deixa o usuário sem acesso', example: 1 })
     @IsOptional()
     @IsInt()
-    permissaoId?: number;
+    cargoId?: number | null;
 
     @ApiPropertyOptional({ description: 'ID da equipe associada', example: 1 })
     @IsOptional()
@@ -34,6 +35,11 @@ export class IUsuario {
 }
 
 export class IUsuarioParcial extends PartialType(IUsuario) { }
+
+const INCLUDE_USUARIO = {
+    cargo: { include: { permissoes: { include: { permissao: true } } } },
+    equipe: true,
+} as const;
 
 @Injectable()
 export class UsuarioService {
@@ -46,7 +52,8 @@ export class UsuarioService {
             this.prisma.usuario.findMany({
                 skip,
                 take: tamanho,
-                include: { permissao: true, equipe: true },
+                orderBy: [{ ativo: 'desc' }, { username: 'asc' }],
+                include: INCLUDE_USUARIO,
             }),
         ]);
 
@@ -63,10 +70,25 @@ export class UsuarioService {
         };
     }
 
+    /** Lista auxiliar dos formulários: só usuários ativos, com id, nome e e-mail. */
+    async usuarioBuscarResumo(pagina: number = 1, tamanho: number = 10) {
+        const [total, usuarios] = await Promise.all([
+            this.prisma.usuario.count({ where: { ativo: true } }),
+            this.prisma.usuario.findMany({
+                where: { ativo: true },
+                skip: (pagina - 1) * tamanho,
+                take: tamanho,
+                orderBy: { username: 'asc' },
+                select: { id: true, username: true, email: true },
+            }),
+        ]);
+        return { total, pagina, tamanho, usuarios };
+    }
+
     async usuarioBuscarPorId(id: string) {
         const user = await this.prisma.usuario.findUnique({
             where: { id },
-            include: { permissao: true, equipe: true },
+            include: INCLUDE_USUARIO,
         });
 
         if (!user) {
@@ -80,31 +102,34 @@ export class UsuarioService {
     async usuarioBuscarPorEmail(email: string) {
         return this.prisma.usuario.findUnique({
             where: { email },
-            include: { permissao: true, equipe: true },
+            include: INCLUDE_USUARIO,
         });
     }
 
     async usuarioBuscarPorUsername(username: string) {
         return this.prisma.usuario.findUnique({
             where: { username },
-            include: { permissao: true, equipe: true },
+            include: INCLUDE_USUARIO,
         });
     }
 
-    async usuarioCadastrar(data: IUsuario) {
+    async usuarioCadastrar(data: IUsuario, solicitanteId?: string) {
         const existingEmail = await this.prisma.usuario.findUnique({
             where: { email: data.email },
         });
         if (existingEmail) {
-            throw new ConflictException('Email já está em uso.');
+            throw new ConflictException(this.mensagemEmUso('Email', existingEmail.ativo));
         }
 
         const existingUsername = await this.prisma.usuario.findUnique({
             where: { username: data.username },
         });
         if (existingUsername) {
-            throw new ConflictException('Username já está em uso.');
+            throw new ConflictException(this.mensagemEmUso('Username', existingUsername.ativo));
         }
+
+        const novoCargoEhAdmin = await this.cargoInformadoEhAdmin(data.cargoId);
+        if (novoCargoEhAdmin) await this.exigirSolicitanteAdmin(solicitanteId);
 
         const saltRounds = 10;
         const senhaHash = data.password ? await bcrypt.hash(data.password, saltRounds) : '';
@@ -114,18 +139,18 @@ export class UsuarioService {
                 email: data.email,
                 username: data.username,
                 password: senhaHash,
-                permissaoId: data.permissaoId,
+                cargoId: data.cargoId,
                 equipeId: data.equipeId,
             },
-            include: { permissao: true, equipe: true },
+            include: INCLUDE_USUARIO,
         });
 
         const { password: _password, ...resto } = user;
         return resto;
     }
 
-    async usuarioAtualiza(id: string, data: IUsuarioParcial) {
-        await this.usuarioBuscarPorId(id);
+    async usuarioAtualiza(id: string, data: IUsuarioParcial, solicitanteId?: string) {
+        const alvo = await this.usuarioBuscarPorId(id);
 
         if (data.email) {
             const existingEmail = await this.prisma.usuario.findUnique({
@@ -145,10 +170,15 @@ export class UsuarioService {
             }
         }
 
+        const alvoEhAdmin = alvo.cargo?.nome === CARGO_ADMIN;
+        const novoCargoEhAdmin = await this.cargoInformadoEhAdmin(data.cargoId);
+        if (alvoEhAdmin || novoCargoEhAdmin) await this.exigirSolicitanteAdmin(solicitanteId);
+        if (alvoEhAdmin && alvo.ativo && data.cargoId !== undefined && !novoCargoEhAdmin) await this.recusarSeUltimoAdmin();
+
         const dadosAtualizacao: any = {
             ...(data.email && { email: data.email }),
             ...(data.username && { username: data.username }),
-            ...(data.permissaoId !== undefined && { permissaoId: data.permissaoId }),
+            ...(data.cargoId !== undefined && { cargoId: data.cargoId }),
             ...(data.equipeId !== undefined && { equipeId: data.equipeId }),
         };
 
@@ -159,18 +189,64 @@ export class UsuarioService {
         const atualizado = await this.prisma.usuario.update({
             where: { id },
             data: dadosAtualizacao,
-            include: { permissao: true, equipe: true },
+            include: INCLUDE_USUARIO,
         });
 
         const { password: _password, ...resto } = atualizado;
         return resto;
     }
 
-    async usuarioDeletar(id: string) {
-        await this.usuarioBuscarPorId(id);
-        await this.prisma.usuario.delete({
-            where: { id },
-        });
-        return { message: 'Usuário deletado com sucesso.' };
+    /** Desativa o usuário. As OS e os documentos dele continuam com o vínculo. */
+    async usuarioDeletar(id: string, solicitanteId?: string) {
+        if (id === solicitanteId) {
+            throw new ConflictException('Você não pode desativar o próprio usuário.');
+        }
+        const alvo = await this.usuarioBuscarPorId(id);
+        if (alvo.cargo?.nome === CARGO_ADMIN) {
+            await this.exigirSolicitanteAdmin(solicitanteId);
+            if (alvo.ativo) await this.recusarSeUltimoAdmin();
+        }
+        await this.prisma.usuario.update({ where: { id }, data: { ativo: false } });
+        return { message: 'Usuário desativado com sucesso.' };
+    }
+
+    async usuarioReativar(id: string, solicitanteId?: string) {
+        const alvo = await this.usuarioBuscarPorId(id);
+        if (alvo.cargo?.nome === CARGO_ADMIN) await this.exigirSolicitanteAdmin(solicitanteId);
+        await this.prisma.usuario.update({ where: { id }, data: { ativo: true } });
+        return { message: 'Usuário reativado com sucesso.' };
+    }
+
+    private mensagemEmUso(campo: string, ativo: boolean) {
+        return ativo
+            ? `${campo} já está em uso.`
+            : `${campo} já está em uso por um usuário desativado. Reative-o na tela Equipe.`;
+    }
+
+    /** Confere se o cargo informado existe e está ativo, e indica se é o cargo ADMIN. */
+    private async cargoInformadoEhAdmin(cargoId?: number | null): Promise<boolean> {
+        if (cargoId === undefined || cargoId === null) return false;
+        const cargo = await this.prisma.cargo.findFirst({ where: { id: cargoId, ativo: true } });
+        if (!cargo) {
+            throw new NotFoundException(`Cargo com ID ${cargoId} não encontrado.`);
+        }
+        return cargo.nome === CARGO_ADMIN;
+    }
+
+    /** Impede que quem só tem permissão em USUARIO assuma uma conta ADMIN ou conceda esse cargo. */
+    private async exigirSolicitanteAdmin(solicitanteId?: string) {
+        const solicitante = solicitanteId
+            ? await this.prisma.usuario.findUnique({ where: { id: solicitanteId }, select: { cargo: { select: { nome: true } } } })
+            : null;
+        if (solicitante?.cargo?.nome !== CARGO_ADMIN) {
+            throw new ForbiddenException(`Apenas o cargo ${CARGO_ADMIN} pode realizar esta alteração.`);
+        }
+    }
+
+    private async recusarSeUltimoAdmin() {
+        const total = await this.prisma.usuario.count({ where: { ativo: true, cargo: { nome: CARGO_ADMIN } } });
+        if (total <= 1) {
+            throw new ConflictException(`O sistema precisa de ao menos um usuário com o cargo ${CARGO_ADMIN}.`);
+        }
     }
 }

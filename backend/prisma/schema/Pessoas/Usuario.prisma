@@ -2,29 +2,21 @@ model Usuario {
     id            String    @db.Char(36)      @id @default(uuid())
     email         String    @db.VarChar(255)  @unique
     username      String    @db.VarChar(63)   @unique
-    permissaoId   Int?      @db.TinyInt
+    cargoId      Int?      @db.Int
     equipeId      Int?      @db.TinyInt
     criadoEm      DateTime  @default(now())
     atualizadoEm  DateTime? @updatedAt
     password      String    @db.VarChar(255)
+    ativo         Boolean   @db.TinyInt @default(true)
 
     equipe     Equipe?    @relation("EQUIPE_USUARIO_FK", fields: [equipeId], references: [id])
-    permissao  Permissao? @relation("USUARIO_PERMISSAO_FK", fields: [permissaoId], references: [id])
+    cargo      Cargo?     @relation("USUARIO_CARGO_FK", fields: [cargoId], references: [id])
 
     admin          Equipe?           @relation("ADMIN_USUARIO_FK")
     responsavelOS  OrdemDeServico[]  @relation("OS_RESPONSAVEL_FK")
     revisorOS      OrdemDeServico[]  @relation("OS_REVISOR_FK")
 
     @@map("Usuario")
-}
-
-model Permissao {
-    id    Int     @db.TinyInt     @id  @default(autoincrement())
-    name  String  @db.VarChar(63) @unique
-    desc  String? @db.VarChar(255)
-
-    usuarios  Usuario[]  @relation("USUARIO_PERMISSAO_FK")
-    @@map("Permissao")
 }
 
 model Equipe {

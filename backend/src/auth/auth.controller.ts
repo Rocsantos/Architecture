@@ -1,10 +1,12 @@
 import {
     Body,
     Controller,
+    Get,
     HttpException,
     InternalServerErrorException,
     Logger,
     Post,
+    Req,
     ServiceUnavailableException,
     UnauthorizedException,
     UseGuards,
@@ -13,7 +15,7 @@ import { ApiTags, ApiOperation, ApiResponse, ApiBody, ApiBearerAuth } from '@nes
 import { Prisma } from '@prisma/client';
 import { AuthService, IAuthLogin, IAuthRegister } from './auth.service.js';
 import { JwtAuthGuard } from './jwt-auth.guard.js';
-import { AdminGuard } from './admin.guard.js';
+import { ENTIDADE, RequerPermissao } from './permissao.guard.js';
 import ResponseDTO from '../utils/responseDTO.js';
 
 /** Códigos do Prisma para falha de conexão com o MySQL. */
@@ -55,15 +57,25 @@ export class AuthController {
         }
     }
 
-    @ApiOperation({ summary: 'Registra um novo usuário (somente ADMIN)' })
+    @ApiOperation({ summary: 'Devolve o usuário logado com o cargo e as permissões atuais' })
+    @ApiBearerAuth()
+    @ApiResponse({ status: 200, description: 'Usuário logado' })
+    @ApiResponse({ status: 401, description: 'Não autenticado' })
+    @UseGuards(JwtAuthGuard)
+    @Get('me')
+    async me(@Req() req: { user: { id: string } }) {
+        return this.authService.me(req.user.id);
+    }
+
+    @ApiOperation({ summary: 'Registra um novo usuário (exige criar em USUARIO)' })
     @ApiBearerAuth()
     @ApiResponse({ status: 201, description: 'Registro realizado com sucesso' })
     @ApiResponse({ status: 400, description: 'Dados inválidos' })
     @ApiResponse({ status: 401, description: 'Não autenticado' })
-    @ApiResponse({ status: 403, description: 'Usuário sem permissão ADMIN' })
     @ApiResponse({ status: 409, description: 'E-mail ou usuário já em uso' })
     @ApiBody({ type: IAuthRegister })
-    @UseGuards(JwtAuthGuard, AdminGuard)
+    @RequerPermissao(ENTIDADE.USUARIO, 'criar')
+    @UseGuards(JwtAuthGuard)
     @Post('register')
     async register(@Body() body: IAuthRegister) {
         try {

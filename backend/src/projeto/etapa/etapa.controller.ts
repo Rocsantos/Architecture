@@ -1,6 +1,7 @@
 import { Controller, Get, Post, Put, Delete, Body, Param, Query, UseGuards } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiParam, ApiQuery, ApiBody, ApiBearerAuth } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../../auth/jwt-auth.guard.js';
+import { ENTIDADE, RequerPermissao } from '../../auth/permissao.guard.js';
 import { EtapaService, IEtapa, IEtapaParcial, ILinhaDoTempo } from './etapa.service.js';
 
 @ApiTags('Etapas e Linha do Tempo')
@@ -35,6 +36,7 @@ export class EtapaController {
     @ApiOperation({ summary: 'Busca os marcos da linha do tempo vinculados a uma OS' })
     @ApiParam({ name: 'osId', description: 'ID da Ordem de Serviço' })
     @ApiResponse({ status: 200, description: 'Lista de marcos da linha do tempo' })
+    @RequerPermissao(ENTIDADE.OS, 'ver')
     @Get('os/:osId')
     etapaBuscarLinhaDoTempoPorOS(@Param('osId') osId: string) {
         return this.etapaService.etapaBuscarLinhaDoTempoPorOS(Number(osId));
@@ -43,6 +45,7 @@ export class EtapaController {
     @ApiOperation({ summary: 'Cadastra uma nova etapa para um tipo de serviço' })
     @ApiBody({ type: IEtapa })
     @ApiResponse({ status: 201, description: 'Etapa cadastrada com sucesso' })
+    @RequerPermissao(ENTIDADE.TIPO_SERVICO, 'criar')
     @Post()
     etapaCadastrar(@Body() data: IEtapa) {
         return this.etapaService.etapaCadastrar(data);
@@ -51,6 +54,7 @@ export class EtapaController {
     @ApiOperation({ summary: 'Registra um marco na linha do tempo de uma OS' })
     @ApiBody({ type: ILinhaDoTempo })
     @ApiResponse({ status: 201, description: 'Marco da linha do tempo registrado com sucesso' })
+    @RequerPermissao(ENTIDADE.OS, 'editar')
     @Post('linha-do-tempo')
     etapaCriarLinhaDoTempo(@Body() data: ILinhaDoTempo) {
         return this.etapaService.etapaCriarLinhaDoTempo(data);
@@ -61,6 +65,7 @@ export class EtapaController {
     @ApiBody({ type: IEtapaParcial })
     @ApiResponse({ status: 200, description: 'Etapa atualizada com sucesso' })
     @ApiResponse({ status: 404, description: 'Etapa não encontrada' })
+    @RequerPermissao(ENTIDADE.TIPO_SERVICO, 'editar')
     @Put(':id')
     etapaAtualiza(@Param('id') id: string, @Body() data: IEtapaParcial) {
         return this.etapaService.etapaAtualiza(Number(id), data);
@@ -70,6 +75,7 @@ export class EtapaController {
     @ApiParam({ name: 'id', description: 'ID da etapa' })
     @ApiResponse({ status: 200, description: 'Etapa desativada com sucesso' })
     @ApiResponse({ status: 404, description: 'Etapa não encontrada' })
+    @RequerPermissao(ENTIDADE.TIPO_SERVICO, 'excluir')
     @Delete(':id')
     etapaDeletar(@Param('id') id: string) {
         return this.etapaService.etapaDeletar(Number(id));

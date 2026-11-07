@@ -10,6 +10,7 @@ import { ClienteModule } from './pessoas/cliente/cliente.module.js';
 import { PessoaFisicaModule } from './pessoas/pessoaFisica/pessoaFisica.module.js';
 import { PessoaJuridicaModule } from './pessoas/pessoaJuridica/pessoaJuridica.module.js';
 import { UsuarioModule } from './pessoas/usuario/usuario.module.js';
+import { CargoModule } from './pessoas/cargo/cargo.module.js';
 
 import { OrdemDeServicoModule } from './projeto/ordemDeServico/ordemDeServico.module.js';
 import { SituacaoModule } from './projeto/situacao/situacao.module.js';
@@ -34,6 +35,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
         }),
         PrismaModule,
         UsuarioModule,
+        CargoModule,
         AuthModule,
         ClienteModule,
         PessoaFisicaModule,

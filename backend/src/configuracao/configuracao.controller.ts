@@ -1,7 +1,7 @@
 import { Body, Controller, Get, Param, Put, Req, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiBody, ApiOperation, ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard.js';
-import { AdminGuard } from '../auth/admin.guard.js';
+import { ENTIDADE, RequerPermissao } from '../auth/permissao.guard.js';
 import { ConfiguracaoService, IConfiguracaoValor } from './configuracao.service.js';
 
 @ApiTags('Configurações')
@@ -27,13 +27,12 @@ export class ConfiguracaoController {
         return this.configuracaoService.configuracaoBuscarPorChave(chave);
     }
 
-    @ApiOperation({ summary: 'Atualiza uma configuração (somente ADMIN)' })
+    @ApiOperation({ summary: 'Atualiza uma configuração (exige editar em CONFIGURACAO)' })
     @ApiParam({ name: 'chave', example: 'CAMINHO_DOCUMENTOS' })
     @ApiBody({ type: IConfiguracaoValor })
     @ApiResponse({ status: 200, description: 'Configuração atualizada' })
     @ApiResponse({ status: 401, description: 'Não autenticado' })
-    @ApiResponse({ status: 403, description: 'Usuário sem permissão ADMIN' })
-    @UseGuards(AdminGuard)
+    @RequerPermissao(ENTIDADE.CONFIGURACAO, 'editar')
     @Put(':chave')
     configuracaoAtualizar(
         @Param('chave') chave: string,

@@ -1,6 +1,7 @@
 import { Controller, Get, Post, Put, Delete, Body, Param, Query, UseGuards } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiParam, ApiQuery, ApiBody, ApiBearerAuth } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../../auth/jwt-auth.guard.js';
+import { ENTIDADE, RequerPermissao } from '../../auth/permissao.guard.js';
 import { SituacaoService, ISituacao, ISituacaoParcial } from './situacao.service.js';
 
 @ApiTags('Situação')
@@ -36,6 +37,7 @@ export class SituacaoController {
     @ApiBody({ type: ISituacao })
     @ApiResponse({ status: 201, description: 'Situação cadastrada com sucesso' })
     @ApiResponse({ status: 409, description: 'Situação já cadastrada' })
+    @RequerPermissao(ENTIDADE.SITUACAO, 'criar')
     @Post()
     situacaoCadastrar(@Body() data: ISituacao) {
         return this.situacaoService.situacaoCadastrar(data);
@@ -47,6 +49,7 @@ export class SituacaoController {
     @ApiResponse({ status: 200, description: 'Situação atualizada com sucesso' })
     @ApiResponse({ status: 404, description: 'Situação não encontrada' })
     @ApiResponse({ status: 409, description: 'Nome conflitante com outra situação' })
+    @RequerPermissao(ENTIDADE.SITUACAO, 'editar')
     @Put(':id')
     situacaoAtualiza(@Param('id') id: string, @Body() data: ISituacaoParcial) {
         return this.situacaoService.situacaoAtualiza(Number(id), data);
@@ -56,6 +59,7 @@ export class SituacaoController {
     @ApiParam({ name: 'id', description: 'ID da situação' })
     @ApiResponse({ status: 200, description: 'Situação desativada com sucesso' })
     @ApiResponse({ status: 404, description: 'Situação não encontrada' })
+    @RequerPermissao(ENTIDADE.SITUACAO, 'excluir')
     @Delete(':id')
     situacaoDeletar(@Param('id') id: string) {
         return this.situacaoService.situacaoDeletar(Number(id));

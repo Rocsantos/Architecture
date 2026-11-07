@@ -1,6 +1,7 @@
 import { Controller, Get, Post, Put, Delete, Body, Param, Query, UseGuards } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiParam, ApiQuery, ApiBody, ApiBearerAuth } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../../auth/jwt-auth.guard.js';
+import { ENTIDADE, RequerPermissao } from '../../auth/permissao.guard.js';
 import { ClienteService, ICliente, IClienteParcial } from './cliente.service.js';
 
 @ApiTags('Clientes')
@@ -15,6 +16,7 @@ export class ClienteController {
     @ApiQuery({ name: 'pagina', required: false, type: Number, example: 1 })
     @ApiQuery({ name: 'tamanho', required: false, type: Number, example: 10 })
     @ApiResponse({ status: 200, description: 'Lista paginada de clientes' })
+    @RequerPermissao(ENTIDADE.CLIENTE, 'ver')
     @Get()
     clienteBuscarTodos(
         @Query('pagina') pagina: string = '1',
@@ -27,6 +29,7 @@ export class ClienteController {
     @ApiParam({ name: 'id', description: 'ID do cliente' })
     @ApiResponse({ status: 200, description: 'Cliente encontrado' })
     @ApiResponse({ status: 404, description: 'Cliente não encontrado' })
+    @RequerPermissao(ENTIDADE.CLIENTE, 'ver')
     @Get(':id')
     clienteBuscarPorId(@Param('id') id: string) {
         return this.clienteService.clienteBuscarPorId(Number(id));
@@ -36,6 +39,7 @@ export class ClienteController {
     @ApiParam({ name: 'cpf', description: 'CPF do cliente' })
     @ApiResponse({ status: 200, description: 'Cliente encontrado' })
     @ApiResponse({ status: 404, description: 'Cliente não encontrado' })
+    @RequerPermissao(ENTIDADE.CLIENTE, 'ver')
     @Get('cpf/:cpf')
     clienteBuscarPorCPF(@Param('cpf') cpf: string) {
         return this.clienteService.clienteBuscarPorCPF(cpf);
@@ -45,6 +49,7 @@ export class ClienteController {
     @ApiBody({ type: ICliente })
     @ApiResponse({ status: 201, description: 'Cliente cadastrado com sucesso' })
     @ApiResponse({ status: 409, description: 'Conflito de dados (e-mail ou PF já vinculada)' })
+    @RequerPermissao(ENTIDADE.CLIENTE, 'criar')
     @Post()
     clienteCadastrar(@Body() data: ICliente) {
         return this.clienteService.clienteCadastrar(data);
@@ -56,6 +61,7 @@ export class ClienteController {
     @ApiResponse({ status: 200, description: 'Cliente atualizado com sucesso' })
     @ApiResponse({ status: 404, description: 'Cliente não encontrado' })
     @ApiResponse({ status: 409, description: 'E-mail em uso por outro cliente' })
+    @RequerPermissao(ENTIDADE.CLIENTE, 'editar')
     @Put(':id')
     clienteAtualiza(@Param('id') id: string, @Body() data: IClienteParcial) {
         return this.clienteService.clienteAtualiza(Number(id), data);
@@ -65,6 +71,7 @@ export class ClienteController {
     @ApiParam({ name: 'id', description: 'ID do cliente' })
     @ApiResponse({ status: 200, description: 'Cliente desativado com sucesso' })
     @ApiResponse({ status: 404, description: 'Cliente não encontrado' })
+    @RequerPermissao(ENTIDADE.CLIENTE, 'excluir')
     @Delete(':id')
     clienteDeletar(@Param('id') id: string) {
         return this.clienteService.clienteDeletar(Number(id));

@@ -34,7 +34,8 @@ async function bootstrap() {
         .addTag('Documentos', 'Gestão de documentos e vínculos com entidades')
         .addTag('Endereços e Imóveis', 'Cadastro de endereços e imóveis de clientes')
         .addTag('Etapas e Linha do Tempo', 'Etapas padrão e acompanhamento da OS')
-        .addTag('Configurações', 'Configurações globais da plataforma (alteração restrita a ADMIN)')
+        .addTag('Configurações', 'Configurações globais da plataforma')
+        .addTag('Cargos', 'Cargos e checklist de permissões por entidade')
         .build();
 
     const document = SwaggerModule.createDocument(app, config);
