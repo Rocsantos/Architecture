@@ -1,27 +1,27 @@
 model Etapa {
-    id             Int      @db.Int  @id @default(autoincrement())
-    tipoServicoId  Int      @db.Int
-    titulo         String   @db.VarChar(100)
-    descricao      String?  @db.VarChar(255)
-    ativo          Boolean  @db.TinyInt @default(true)
+  id            Int     @id @default(autoincrement()) @db.Int
+  tipoServicoId Int     @db.Int
+  titulo        String  @db.VarChar(100)
+  descricao     String? @db.VarChar(255)
+  ativo         Boolean @default(true) @db.TinyInt
 
-    tipoServico    TipoServico    @relation("ETAPA_TIPOSERVICO_FK", fields: [tipoServicoId], references: [id])
-    linhasDoTempo  LinhaDoTempo[] @relation("LINDOTEMPO_ETAPA_FK")
+  tipoServico   TipoServico    @relation("ETAPA_TIPOSERVICO_FK", fields: [tipoServicoId], references: [id])
+  linhasDoTempo LinhaDoTempo[] @relation("LINDOTEMPO_ETAPA_FK")
 
-    @@map("Etapa")
+  @@map("Etapa")
 }
 
 model LinhaDoTempo {
-    id                Int       @db.Int  @id @default(autoincrement())
-    ordemDeServicoId  Int       @db.Int
-    etapaId           Int       @db.Int
-    titulo            String    @db.VarChar(100)
-    descricao         String?   @db.VarChar(255)
-    dataCriacao       DateTime  @default(now())
-    dataConclusao     DateTime? // Data de negócio: gravada pela service ao concluir a etapa
+  id               Int       @id @default(autoincrement()) @db.Int
+  ordemDeServicoId Int       @db.Int
+  etapaId          Int       @db.Int
+  titulo           String    @db.VarChar(100)
+  descricao        String?   @db.VarChar(255)
+  dataCriacao      DateTime  @default(now())
+  dataConclusao    DateTime? // Data de negócio: gravada pela service ao concluir a etapa
 
-    ordemDeServico OrdemDeServico @relation("LINHADOTEMPO_OS_FK", fields: [ordemDeServicoId], references: [id])
-    etapa          Etapa          @relation("LINDOTEMPO_ETAPA_FK", fields: [etapaId], references: [id])
+  ordemDeServico OrdemDeServico @relation("LINHADOTEMPO_OS_FK", fields: [ordemDeServicoId], references: [id])
+  etapa          Etapa          @relation("LINDOTEMPO_ETAPA_FK", fields: [etapaId], references: [id])
 
-    @@map("LinhaDoTempo")
+  @@map("LinhaDoTempo")
 }

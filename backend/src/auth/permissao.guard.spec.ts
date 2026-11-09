@@ -19,6 +19,8 @@ import { ServicoController } from '../projeto/servico/servico.controller.js';
 import { SituacaoController } from '../projeto/situacao/situacao.controller.js';
 import { TipoServicoController } from '../projeto/tipoServico/tipoServico.controller.js';
 import { TipoServicoAssociadoController } from '../projeto/tipoServicoAssociado/tipoServicoAssociado.controller.js';
+import { ContratoController } from '../contrato/contrato/contrato.controller.js';
+import { ModeloContratoController } from '../contrato/modeloContrato/modeloContrato.controller.js';
 
 const contexto = (exigida: { entidade: Entidade; acoes: Acao[] } | undefined, user?: { id: string }) => {
     const handler = () => undefined;
@@ -141,6 +143,26 @@ describe('Permissão exigida por rota', () => {
     it('servico: pertence à OS', () => {
         for (const rota of rotas(ServicoController)) {
             expect(rota.exigida?.entidade, rota.nome).toBe(ENTIDADE.OS);
+        }
+    });
+
+    it('contrato: consulta exige ver, e versão, aditivo, PDF e assinatura exigem editar', () => {
+        const ESCRITA_DO_CONTRATO = [
+            'contratoCadastrarVersao', 'contratoRegistrarPdfVersao', 'contratoAssinarVersao',
+            'contratoCadastrarAditivo', 'contratoRegistrarPdfAditivo', 'contratoAssinarAditivo',
+        ];
+        const lista = rotas(ContratoController);
+        expect(lista.map(r => r.nome)).toEqual(expect.arrayContaining(ESCRITA_DO_CONTRATO));
+        for (const rota of lista) {
+            const esperado = ESCRITA_DO_CONTRATO.includes(rota.nome) ? 'editar' : ACAO_POR_METODO[rota.metodo];
+            expect(rota.exigida, rota.nome).toEqual({ entidade: ENTIDADE.CONTRATO, acoes: [esperado] });
+        }
+    });
+
+    it('modelo-contrato: consulta livre e cada escrita exige a ação do verbo', () => {
+        for (const rota of rotas(ModeloContratoController)) {
+            if (rota.metodo === RequestMethod.GET) expect(rota.exigida, rota.nome).toBeUndefined();
+            else expect(rota.exigida, rota.nome).toEqual({ entidade: ENTIDADE.MODELO_CONTRATO, acoes: [ACAO_POR_METODO[rota.metodo]] });
         }
     });
 

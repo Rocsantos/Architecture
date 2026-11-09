@@ -22,6 +22,9 @@ import { EnderecoModule } from './projeto/endereco/endereco.module.js';
 import { EtapaModule } from './projeto/etapa/etapa.module.js';
 import { ConfiguracaoModule } from './configuracao/configuracao.module.js';
 
+import { ModeloContratoModule } from './contrato/modeloContrato/modeloContrato.module.js';
+import { ContratoModule } from './contrato/contrato/contrato.module.js';
+
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
 @Module({
@@ -49,6 +52,8 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
         EnderecoModule,
         EtapaModule,
         ConfiguracaoModule,
+        ModeloContratoModule,
+        ContratoModule,
     ],
     controllers: [AppController],
     providers: [AppService],

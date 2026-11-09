@@ -1,21 +1,21 @@
 model PessoaJuridica {
-    id                  Int       @db.Int          @id @default(autoincrement())
-    representanteId     Int       @db.Int          @unique
-    cnpj                String    @db.Char(14)     @unique
-    copiaCnpj           Boolean   @db.TinyInt   @default(false)
-    inscricaoMunicipal  String?   @db.VarChar(15)
-    copiaInscricao      Boolean   @db.TinyInt   @default(false)
-    razaoSocial         String    @db.VarChar(255)
-    nomeFantasia        String?   @db.VarChar(255)
-    ramoAtividade       String?   @db.VarChar(100)
-    representanteCargo  String?    @db.VarChar(100)
-    criadoEm            DateTime  @default(now())
-    atualizadoEm        DateTime? @updatedAt
+  id                 Int       @id @default(autoincrement()) @db.Int
+  representanteId    Int       @unique @db.Int
+  cnpj               String    @unique @db.Char(14)
+  copiaCnpj          Boolean   @default(false) @db.TinyInt
+  inscricaoMunicipal String?   @db.VarChar(15)
+  copiaInscricao     Boolean   @default(false) @db.TinyInt
+  razaoSocial        String    @db.VarChar(255)
+  nomeFantasia       String?   @db.VarChar(255)
+  ramoAtividade      String?   @db.VarChar(100)
+  representanteCargo String?   @db.VarChar(100)
+  criadoEm           DateTime  @default(now())
+  atualizadoEm       DateTime? @updatedAt
 
-    representante       PessoaFisica  @relation("PJ_PF_FK", fields: [representanteId], references: [id])
+  representante PessoaFisica @relation("PJ_PF_FK", fields: [representanteId], references: [id])
 
-    cliente             Cliente?       @relation("CLIENTE_PJ_FK")
-    documentos          DocumentoPJ[]  @relation("PJ_DOC_FK")
+  cliente    Cliente?      @relation("CLIENTE_PJ_FK")
+  documentos DocumentoPJ[] @relation("PJ_DOC_FK")
 
-    @@map("PessoaJuridica")
+  @@map("PessoaJuridica")
 }

@@ -13,6 +13,8 @@ const PERMISSOES = [
     { entidade: 'USUARIO', nome: 'Usuários', descricao: 'Tela Equipe. Quem edita pode trocar o cargo dos usuários' },
     { entidade: 'CARGO', nome: 'Cargos', descricao: 'Quem edita pode ampliar as próprias permissões' },
     { entidade: 'CONFIGURACAO', nome: 'Configurações', descricao: 'Consulta aberta a quem está logado' },
+    { entidade: 'CONTRATO', nome: 'Contratos', descricao: 'Versões, aditivos e PDF assinado. Gerar versão e enviar o PDF assinado exigem Editar. Para criar, marque também Ver em Clientes' },
+    { entidade: 'MODELO_CONTRATO', nome: 'Modelos de Contrato', descricao: 'Consulta aberta a quem está logado' },
 ]
 
 // Ações por letra: V (ver), C (criar), E (editar), X (excluir)
@@ -22,22 +24,25 @@ const CARGOS: { nome: string; descricao: string; permissoes: Record<string, stri
     {
         nome: 'SOCIO',
         descricao: 'Gerencia clientes, OS e catálogos e pode desativar registros',
-        permissoes: { CLIENTE: 'VCEX', OS: 'VCEX', DOCUMENTO: 'VCEX', TIPO_SERVICO: 'CEX', SITUACAO: 'CEX' },
+        permissoes: {
+            CLIENTE: 'VCEX', OS: 'VCEX', DOCUMENTO: 'VCEX', TIPO_SERVICO: 'CEX', SITUACAO: 'CEX',
+            CONTRATO: 'VCEX', MODELO_CONTRATO: 'CEX',
+        },
     },
     {
         nome: 'ARQUITETO',
         descricao: 'Altera clientes e consulta OS e catálogos',
-        permissoes: { CLIENTE: 'VCE', OS: 'V', DOCUMENTO: 'VCE' },
+        permissoes: { CLIENTE: 'VCE', OS: 'V', DOCUMENTO: 'VCE', CONTRATO: 'V' },
     },
     {
         nome: 'ADMINISTRATIVO',
-        descricao: 'Cadastra clientes e consulta OS',
-        permissoes: { CLIENTE: 'VCE', OS: 'V', DOCUMENTO: 'VCE' },
+        descricao: 'Cadastra clientes e contratos e consulta OS',
+        permissoes: { CLIENTE: 'VCE', OS: 'V', DOCUMENTO: 'VCE', CONTRATO: 'VCE' },
     },
     {
         nome: 'ESTAGIARIO',
         descricao: 'Altera clientes e OS, sem desativar registros',
-        permissoes: { CLIENTE: 'VCE', OS: 'VCE', DOCUMENTO: 'VCE' },
+        permissoes: { CLIENTE: 'VCE', OS: 'VCE', DOCUMENTO: 'VCE', CONTRATO: 'V' },
     },
 ]
 
@@ -47,6 +52,13 @@ const SITUACOES = [
     { nome: 'EM ANDAMENTO', cor: '#26C6DA' },
     { nome: 'FINALIZADO', cor: '#98FB98' },
     { nome: 'ENTREGUE', cor: '#2E8C4F' },
+]
+
+// Situações do contrato: lista fixa, mudada só pelo sistema (backend/src/contrato/contrato/contrato.service.ts)
+const SITUACOES_CONTRATO = [
+    { codigo: 'RASCUNHO', nome: 'Rascunho' },
+    { codigo: 'AGUARDANDO_ASSINATURA', nome: 'Aguardando assinatura' },
+    { codigo: 'ASSINADO', nome: 'Assinado' },
 ]
 
 const TAGS = [
@@ -95,6 +107,13 @@ async function main() {
     }
     for (const situacao of SITUACOES) {
         await prisma.situacao.upsert({ where: { nome: situacao.nome }, update: {}, create: situacao })
+    }
+    for (const situacao of SITUACOES_CONTRATO) {
+        await prisma.situacaoContrato.upsert({
+            where: { codigo: situacao.codigo },
+            update: { nome: situacao.nome },
+            create: situacao,
+        })
     }
     for (const tag of TAGS) {
         // Tag.nome não é único no schema, então o upsert não se aplica

@@ -1,40 +1,40 @@
 model PessoaFisica {
-    id              Int       @db.Int          @id @default(autoincrement())
-    cpf             String    @db.Char(14)     @unique
-    copiaCpf        Boolean   @db.TinyInt      @default(false)
-    estadoCivilId   Int?      @db.Int
-    nome            String    @db.VarChar(255)
-    dataNascimento  DateTime? @db.Date
-    criadoEm        DateTime  @default(now())
-    atualizadoEm    DateTime? @updatedAt
+  id             Int       @id @default(autoincrement()) @db.Int
+  cpf            String    @unique @db.Char(14)
+  copiaCpf       Boolean   @default(false) @db.TinyInt
+  estadoCivilId  Int?      @db.Int
+  nome           String    @db.VarChar(255)
+  dataNascimento DateTime? @db.Date
+  criadoEm       DateTime  @default(now())
+  atualizadoEm   DateTime? @updatedAt
 
-    estadocivil    EstadoCivil?    @relation("PF_ESTADOCIVIL_FK", fields: [estadoCivilId], references: [id])
-    cliente        Cliente?        @relation("CLIENTE_PF_FK")
-    representante  PessoaJuridica? @relation("PJ_PF_FK")
-    rg             Rg?             @relation("RG_PF_FK")
-    documentos     DocumentoPF[]   @relation("PF_DOC_FK")
+  estadocivil   EstadoCivil?    @relation("PF_ESTADOCIVIL_FK", fields: [estadoCivilId], references: [id])
+  cliente       Cliente?        @relation("CLIENTE_PF_FK")
+  representante PessoaJuridica? @relation("PJ_PF_FK")
+  rg            Rg?             @relation("RG_PF_FK")
+  documentos    DocumentoPF[]   @relation("PF_DOC_FK")
 
-    @@map("PessoaFisica")
+  @@map("PessoaFisica")
 }
 
 model Rg {
-    pfId         Int       @db.Int       @id
-    rg           String    @db.Char(20)  @unique
-    copiaRg      Boolean   @db.TinyInt   @default(false)
-    uf           String    @db.Char(2)
-    orgao        String    @db.Char(10)
-    dataEmissao  DateTime  @db.Date
+  pfId        Int      @id @db.Int
+  rg          String   @unique @db.Char(20)
+  copiaRg     Boolean  @default(false) @db.TinyInt
+  uf          String   @db.Char(2)
+  orgao       String   @db.Char(10)
+  dataEmissao DateTime @db.Date
 
-    PF  PessoaFisica  @relation("RG_PF_FK", fields: [pfId], references: [id])
+  PF PessoaFisica @relation("RG_PF_FK", fields: [pfId], references: [id])
 
-    @@map("RG")
+  @@map("RG")
 }
 
 model EstadoCivil {
-    id    Int     @db.Int          @id  @default(autoincrement())
-    desc  String  @db.VarChar(20)  @unique
+  id   Int    @id @default(autoincrement()) @db.Int
+  desc String @unique @db.VarChar(20)
 
-    pfs  PessoaFisica[]  @relation("PF_ESTADOCIVIL_FK")
+  pfs PessoaFisica[] @relation("PF_ESTADOCIVIL_FK")
 
-    @@map("EstadoCivil")
+  @@map("EstadoCivil")
 }

@@ -1,32 +1,34 @@
 model Usuario {
-    id            String    @db.Char(36)      @id @default(uuid())
-    email         String    @db.VarChar(255)  @unique
-    username      String    @db.VarChar(63)   @unique
-    cargoId      Int?      @db.Int
-    equipeId      Int?      @db.TinyInt
-    criadoEm      DateTime  @default(now())
-    atualizadoEm  DateTime? @updatedAt
-    password      String    @db.VarChar(255)
-    ativo         Boolean   @db.TinyInt @default(true)
+  id           String    @id @default(uuid()) @db.Char(36)
+  email        String    @unique @db.VarChar(255)
+  username     String    @unique @db.VarChar(63)
+  cargoId      Int?      @db.Int
+  equipeId     Int?      @db.TinyInt
+  criadoEm     DateTime  @default(now())
+  atualizadoEm DateTime? @updatedAt
+  password     String    @db.VarChar(255)
+  ativo        Boolean   @default(true) @db.TinyInt
 
-    equipe     Equipe?    @relation("EQUIPE_USUARIO_FK", fields: [equipeId], references: [id])
-    cargo      Cargo?     @relation("USUARIO_CARGO_FK", fields: [cargoId], references: [id])
+  equipe Equipe? @relation("EQUIPE_USUARIO_FK", fields: [equipeId], references: [id])
+  cargo  Cargo?  @relation("USUARIO_CARGO_FK", fields: [cargoId], references: [id])
 
-    admin          Equipe?           @relation("ADMIN_USUARIO_FK")
-    responsavelOS  OrdemDeServico[]  @relation("OS_RESPONSAVEL_FK")
-    revisorOS      OrdemDeServico[]  @relation("OS_REVISOR_FK")
+  admin            Equipe?           @relation("ADMIN_USUARIO_FK")
+  responsavelOS    OrdemDeServico[]  @relation("OS_RESPONSAVEL_FK")
+  revisorOS        OrdemDeServico[]  @relation("OS_REVISOR_FK")
+  versoesContrato  VersaoContrato[]  @relation("VERSAOCONTRATO_USUARIO_FK")
+  aditivosContrato AditivoContrato[] @relation("ADITIVOCONTRATO_USUARIO_FK")
 
-    @@map("Usuario")
+  @@map("Usuario")
 }
 
 model Equipe {
-    id       Int     @db.TinyInt       @id  @default(autoincrement())
-    adminId  String  @db.Char(36)      @unique
-    name     String  @db.VarChar(63)
-    desc     String? @db.VarChar(255)
+  id      Int     @id @default(autoincrement()) @db.TinyInt
+  adminId String  @unique @db.Char(36)
+  name    String  @db.VarChar(63)
+  desc    String? @db.VarChar(255)
 
-    admin     Usuario    @relation("ADMIN_USUARIO_FK", fields: [adminId], references: [id])
-    usuarios  Usuario[]  @relation("EQUIPE_USUARIO_FK")
+  admin    Usuario   @relation("ADMIN_USUARIO_FK", fields: [adminId], references: [id])
+  usuarios Usuario[] @relation("EQUIPE_USUARIO_FK")
 
-    @@map("Equipe")
+  @@map("Equipe")
 }

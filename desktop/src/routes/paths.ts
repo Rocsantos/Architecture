@@ -20,6 +20,13 @@ export const ROUTE_PATHS = {
     cargos: '/cargos',
     'cadastrar-cargo': '/cargos/cadastrar',
     'editar-cargo': '/cargos/:id/editar',
+    contratos: '/contratos',
+    'cadastrar-contrato': '/contratos/cadastrar',
+    'detalhe-contrato': '/contratos/:id',
+    'editar-contrato': '/contratos/:id/editar',
+    'modelos-contrato': '/contratos/modelos',
+    'cadastrar-modelo-contrato': '/contratos/modelos/cadastrar',
+    'editar-modelo-contrato': '/contratos/modelos/:id/editar',
 } as const;
 
 export type AppRouteKey = keyof typeof ROUTE_PATHS;

@@ -1,75 +1,76 @@
 model OrdemDeServico {
-    id             Int     @db.Int  @id @default(autoincrement())
-    clienteId      Int     @db.Int
-    imovelId       Int?    @db.Int
-    responsavelId  String  @db.VarChar(36)
-    revisorId      String  @db.VarChar(36)
-    situacaoId     Int?    @db.Int
-    titulo         String  @db.VarChar(100)
-    descricao      String? @db.VarChar(255)
-    ativo          Boolean @db.TinyInt @default(true)
+  id            Int     @id @default(autoincrement()) @db.Int
+  clienteId     Int     @db.Int
+  imovelId      Int?    @db.Int
+  responsavelId String  @db.VarChar(36)
+  revisorId     String  @db.VarChar(36)
+  situacaoId    Int?    @db.Int
+  titulo        String  @db.VarChar(100)
+  descricao     String? @db.VarChar(255)
+  ativo         Boolean @default(true) @db.TinyInt
 
-    dataCriacao      DateTime  @default(now())
-    dataRecebido     DateTime?
-    dataFinalizacao  DateTime?
-    dataPrazo        DateTime  @db.Date
+  dataCriacao     DateTime  @default(now())
+  dataRecebido    DateTime?
+  dataFinalizacao DateTime?
+  dataPrazo       DateTime  @db.Date
 
-    cliente        Cliente        @relation("OS_CLIENTE_FK", fields: [clienteId], references: [id])
-    imovel         ImovelCliente? @relation("OS_IMOVEL_FK", fields: [imovelId], references: [id])
-    responsavel    Usuario   @relation("OS_RESPONSAVEL_FK", fields: [responsavelId], references: [id])
-    revisor        Usuario   @relation("OS_REVISOR_FK", fields: [revisorId], references: [id])
-    situacao       Situacao? @relation("OS_SITUACAO_FK", fields: [situacaoId], references: [id])
+  cliente     Cliente        @relation("OS_CLIENTE_FK", fields: [clienteId], references: [id])
+  imovel      ImovelCliente? @relation("OS_IMOVEL_FK", fields: [imovelId], references: [id])
+  responsavel Usuario        @relation("OS_RESPONSAVEL_FK", fields: [responsavelId], references: [id])
+  revisor     Usuario        @relation("OS_REVISOR_FK", fields: [revisorId], references: [id])
+  situacao    Situacao?      @relation("OS_SITUACAO_FK", fields: [situacaoId], references: [id])
 
-    tags           OSTag[]         @relation("OS_TAG_FK")
-    documentos     DocumentoOS[]   @relation("OS_DOC_FK")
-    servicos       Servico[]       @relation("SERVICO_OS_FK")
-    linhaDoTempo   LinhaDoTempo[]  @relation("LINHADOTEMPO_OS_FK")
+  tags         OSTag[]        @relation("OS_TAG_FK")
+  documentos   DocumentoOS[]  @relation("OS_DOC_FK")
+  servicos     Servico[]      @relation("SERVICO_OS_FK")
+  linhaDoTempo LinhaDoTempo[] @relation("LINHADOTEMPO_OS_FK")
 
-    @@map("OrdemDeServico")
+  @@map("OrdemDeServico")
 }
 
 model Servico {
-    id                Int      @db.Int  @id @default(autoincrement())
-    ordemDeServicoId  Int      @db.Int
-    tipoServicoId     Int      @db.Int
-    observacao        String?  @db.VarChar(255)
-    ativo             Boolean  @db.TinyInt @default(true)
+  id               Int     @id @default(autoincrement()) @db.Int
+  ordemDeServicoId Int     @db.Int
+  tipoServicoId    Int     @db.Int
+  observacao       String? @db.VarChar(255)
+  ativo            Boolean @default(true) @db.TinyInt
 
-    ordemDeServico    OrdemDeServico @relation("SERVICO_OS_FK", fields: [ordemDeServicoId], references: [id])
-    tipoServico       TipoServico    @relation("SERVICO_TIPOSERVICO_FK", fields: [tipoServicoId], references: [id])
+  ordemDeServico OrdemDeServico @relation("SERVICO_OS_FK", fields: [ordemDeServicoId], references: [id])
+  tipoServico    TipoServico    @relation("SERVICO_TIPOSERVICO_FK", fields: [tipoServicoId], references: [id])
 
-    @@map("Servico")
+  @@map("Servico")
 }
 
 model Situacao {
-    id     Int      @default(autoincrement()) @db.Int @id
-    nome   String   @db.VarChar(100)  @unique
-    cor    String   @db.VarChar(7)    @default("#000000")
-    ativo  Boolean  @db.TinyInt       @default(true)
+  id    Int     @id @default(autoincrement()) @db.Int
+  nome  String  @unique @db.VarChar(100)
+  cor   String  @default("#000000") @db.VarChar(7)
+  ativo Boolean @default(true) @db.TinyInt
 
-    ordensDeServico OrdemDeServico[] @relation("OS_SITUACAO_FK")
+  ordensDeServico OrdemDeServico[] @relation("OS_SITUACAO_FK")
 
-    @@map("Situacao")
+  @@map("Situacao")
 }
 
 model Tag {
-    id  Int  @default(autoincrement()) @db.Int @id
-    nome String @db.VarChar(100)
-    cor String @db.VarChar(7)
-    ativo Boolean @db.TinyInt @default(true)
+  id    Int     @id @default(autoincrement()) @db.Int
+  nome  String  @db.VarChar(100)
+  cor   String  @db.VarChar(7)
+  ativo Boolean @default(true) @db.TinyInt
 
-    ordensDeServico  OSTag[]  @relation("TAG_OS_FK")
-    @@map("Tag")
+  ordensDeServico OSTag[] @relation("TAG_OS_FK")
+
+  @@map("Tag")
 }
 
 model OSTag {
-    id     Int  @default(autoincrement()) @db.Int @id
-    tagId  Int  @db.Int
-    osId   Int  @db.Int
+  id    Int @id @default(autoincrement()) @db.Int
+  tagId Int @db.Int
+  osId  Int @db.Int
 
-    tag              Tag             @relation("TAG_OS_FK", fields: [tagId], references: [id])
-    ordemDeServico   OrdemDeServico  @relation("OS_TAG_FK", fields: [osId], references: [id])
+  tag            Tag            @relation("TAG_OS_FK", fields: [tagId], references: [id])
+  ordemDeServico OrdemDeServico @relation("OS_TAG_FK", fields: [osId], references: [id])
 
-    @@unique([tagId, osId])
-    @@map("OSTag")
+  @@unique([tagId, osId])
+  @@map("OSTag")
 }

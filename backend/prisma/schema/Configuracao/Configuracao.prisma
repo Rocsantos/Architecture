@@ -1,9 +1,9 @@
 /// Configurações globais da plataforma no formato chave/valor
 model Configuracao {
-    chave          String    @db.VarChar(63)   @id
-    valor          String    @db.VarChar(1024)
-    atualizadoEm   DateTime  @updatedAt
-    atualizadoPor  String?   @db.Char(36)
+  chave         String   @id @db.VarChar(63)
+  valor         String   @db.VarChar(1024)
+  atualizadoEm  DateTime @updatedAt
+  atualizadoPor String?  @db.Char(36)
 
-    @@map("Configuracao")
+  @@map("Configuracao")
 }

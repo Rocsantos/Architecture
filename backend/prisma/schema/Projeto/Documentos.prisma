@@ -1,70 +1,76 @@
 model Documento {
-    id  Int @db.Int @id @default(autoincrement())
-    descricao String @db.VarChar(255)
-    dataCriacao DateTime @default(now())
-    dataAtualizado DateTime @updatedAt
-    localizado String @db.VarChar(255)
+  id             Int      @id @default(autoincrement()) @db.Int
+  descricao      String   @db.VarChar(255)
+  dataCriacao    DateTime @default(now())
+  dataAtualizado DateTime @updatedAt
+  localizado     String   @db.VarChar(255)
 
-    clientes         DocumentoCliente[]  @relation("DOC_CLIENTE_FK")
-    imoveis          DocumentoImovel[]   @relation("DOC_IMOVEL_FK")
-    ordemDeServicos  DocumentoOS[]       @relation("DOC_OS_FK")
-    pf               DocumentoPF[]       @relation("DOC_PF_FK")
-    pj               DocumentoPJ[]       @relation("DOC_PJ_FK")
+  clientes        DocumentoCliente[] @relation("DOC_CLIENTE_FK")
+  imoveis         DocumentoImovel[]  @relation("DOC_IMOVEL_FK")
+  ordemDeServicos DocumentoOS[]      @relation("DOC_OS_FK")
+  pf              DocumentoPF[]      @relation("DOC_PF_FK")
+  pj              DocumentoPJ[]      @relation("DOC_PJ_FK")
 
-    @@map("Documento")
+  // PDF gerado e PDF assinado de uma versão ou de um aditivo de contrato
+  versaoContrato          VersaoContrato?  @relation("VERSAOCONTRATO_DOCUMENTO_FK")
+  versaoContratoAssinada  VersaoContrato?  @relation("VERSAOCONTRATO_DOCASSINADO_FK")
+  aditivoContrato         AditivoContrato? @relation("ADITIVOCONTRATO_DOCUMENTO_FK")
+  aditivoContratoAssinado AditivoContrato? @relation("ADITIVOCONTRATO_DOCASSINADO_FK")
+
+  @@map("Documento")
 }
 
 model DocumentoCliente {
-    clienteId    Int  @db.Int
-    documentoId  Int  @db.Int
+  clienteId   Int @db.Int
+  documentoId Int @db.Int
 
-    cliente    Cliente    @relation("CLIENTE_DOC_FK", fields: [clienteId], references: [id])
-    documento  Documento  @relation("DOC_CLIENTE_FK", fields: [documentoId], references: [id])
+  cliente   Cliente   @relation("CLIENTE_DOC_FK", fields: [clienteId], references: [id])
+  documento Documento @relation("DOC_CLIENTE_FK", fields: [documentoId], references: [id])
 
-    @@id([clienteId, documentoId])
-    @@map("DocumentoCliente")
+  @@id([clienteId, documentoId])
+  @@map("DocumentoCliente")
 }
 
 model DocumentoImovel {
-    imovelId     Int  @db.Int
-    documentoId  Int  @db.Int
+  imovelId    Int @db.Int
+  documentoId Int @db.Int
 
-    imovel     ImovelCliente  @relation("IMOVEL_DOC_FK", fields: [imovelId], references: [id])
-    documento  Documento      @relation("DOC_IMOVEL_FK", fields: [documentoId], references: [id])
+  imovel    ImovelCliente @relation("IMOVEL_DOC_FK", fields: [imovelId], references: [id])
+  documento Documento     @relation("DOC_IMOVEL_FK", fields: [documentoId], references: [id])
 
-    @@id([imovelId, documentoId])
-    @@map("DocumentoImovel")
+  @@id([imovelId, documentoId])
+  @@map("DocumentoImovel")
 }
 
 model DocumentoOS {
-    ordemDeServicoId  Int  @db.Int
-    documentoId       Int  @db.Int
+  ordemDeServicoId Int @db.Int
+  documentoId      Int @db.Int
 
-    ordemDeServico  OrdemDeServico  @relation("OS_DOC_FK", fields: [ordemDeServicoId], references: [id])
-    documento       Documento       @relation("DOC_OS_FK", fields: [documentoId], references: [id])
+  ordemDeServico OrdemDeServico @relation("OS_DOC_FK", fields: [ordemDeServicoId], references: [id])
+  documento      Documento      @relation("DOC_OS_FK", fields: [documentoId], references: [id])
 
-    @@id([ordemDeServicoId, documentoId])
-    @@map("DocumentoOS")
+  @@id([ordemDeServicoId, documentoId])
+  @@map("DocumentoOS")
 }
 
 model DocumentoPF {
-    pfId        Int  @db.Int
-    documentoId Int  @db.Int
+  pfId        Int @db.Int
+  documentoId Int @db.Int
 
-    pf         PessoaFisica  @relation("PF_DOC_FK", fields: [pfId], references: [id])
-    documento  Documento     @relation("DOC_PF_FK", fields: [documentoId], references: [id])
+  pf        PessoaFisica @relation("PF_DOC_FK", fields: [pfId], references: [id])
+  documento Documento    @relation("DOC_PF_FK", fields: [documentoId], references: [id])
 
-    @@id([pfId, documentoId])
-    @@map("DocumentoPF")
+  @@id([pfId, documentoId])
+  @@map("DocumentoPF")
 }
 
 model DocumentoPJ {
-    pjId        Int  @db.Int
-    documentoId Int  @db.Int
+  pjId        Int @db.Int
+  documentoId Int @db.Int
 
-    pj         PessoaJuridica  @relation("PJ_DOC_FK", fields: [pjId], references: [id])
-    documento  Documento       @relation("DOC_PJ_FK", fields: [documentoId], references: [id])
+  pj        PessoaJuridica @relation("PJ_DOC_FK", fields: [pjId], references: [id])
+  documento Documento      @relation("DOC_PJ_FK", fields: [documentoId], references: [id])
 
-    @@id([pjId, documentoId])
-    @@map("DocumentoPJ")
+  @@id([pjId, documentoId])
+  @@map("DocumentoPJ")
 }

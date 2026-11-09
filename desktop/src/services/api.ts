@@ -5,6 +5,16 @@ export const API_BASE_URL = import.meta.env.VITE_BACKEND_URL || 'http://localhos
 /** Disparado quando o backend recusa o token (401). O AuthProvider encerra a sessão. */
 export const EVENTO_SESSAO_EXPIRADA = 'arch:sessao-expirada';
 
+/** Formato `ResponseDTO` do backend (`backend/src/utils/responseDTO.ts`) */
+export interface RespostaDTO<T> {
+    status: number;
+    message: string;
+    data: T;
+    page?: number;
+    size?: number;
+    total?: number;
+}
+
 export class ApiError extends Error {
     constructor(
         public statusCode: number,

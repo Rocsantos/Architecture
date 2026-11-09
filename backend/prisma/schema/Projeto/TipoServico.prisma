@@ -1,25 +1,28 @@
 model TipoServico {
-    id         Int      @db.Int           @id @default(autoincrement())
-    titulo     String   @db.VarChar(100)  @unique
-    descricao  String   @db.VarChar(255)
-    ativo      Boolean  @db.TinyInt       @default(true)
+  id        Int     @id @default(autoincrement()) @db.Int
+  titulo    String  @unique @db.VarChar(100)
+  descricao String  @db.VarChar(255)
+  ativo     Boolean @default(true) @db.TinyInt
 
-    associados  TipoServicoAssociado[] @relation("TIPOSERVICO_PAI_FK")
-    referentes  TipoServicoAssociado[] @relation("TIPOSERVICO_FILHO_FK")
-    servicos    Servico[]              @relation("SERVICO_TIPOSERVICO_FK")
-    etapas      Etapa[]                @relation("ETAPA_TIPOSERVICO_FK")
+  associados TipoServicoAssociado[] @relation("TIPOSERVICO_PAI_FK")
+  referentes TipoServicoAssociado[] @relation("TIPOSERVICO_FILHO_FK")
+  servicos   Servico[]              @relation("SERVICO_TIPOSERVICO_FK")
+  etapas     Etapa[]                @relation("ETAPA_TIPOSERVICO_FK")
 
-    @@map("TipoServico")
+  modelosContrato ModeloContrato[]      @relation("MODELOCONTRATO_TIPOSERVICO_FK")
+  contratos       ContratoTipoServico[] @relation("CONTRATOTIPOSERVICO_TIPOSERVICO_FK")
+
+  @@map("TipoServico")
 }
 
 model TipoServicoAssociado {
-    id              Int  @db.Int  @id @default(autoincrement())
-    servicoPaiId    Int  @db.Int
-    servicoFilhoId  Int  @db.Int
+  id             Int @id @default(autoincrement()) @db.Int
+  servicoPaiId   Int @db.Int
+  servicoFilhoId Int @db.Int
 
-    referente  TipoServico @relation("TIPOSERVICO_PAI_FK", fields: [servicoPaiId], references: [id])
-    associado  TipoServico @relation("TIPOSERVICO_FILHO_FK", fields: [servicoFilhoId], references: [id])
+  referente TipoServico @relation("TIPOSERVICO_PAI_FK", fields: [servicoPaiId], references: [id])
+  associado TipoServico @relation("TIPOSERVICO_FILHO_FK", fields: [servicoFilhoId], references: [id])
 
-    @@unique([servicoPaiId, servicoFilhoId])
-    @@map("TipoServicoAssociado")
+  @@unique([servicoPaiId, servicoFilhoId])
+  @@map("TipoServicoAssociado")
 }

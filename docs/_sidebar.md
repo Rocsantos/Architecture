@@ -7,5 +7,6 @@
   * [004 — Cargos e Permissões](architecture/004-cargos-e-permissoes.md)
   * [005 — Catálogo de Permissões e Equipe](architecture/005-catalogo-de-permissoes-e-equipe.md)
   * [006 — Migrações do Prisma](architecture/006-migracoes-do-prisma.md)
+  * [007 — Contratos](architecture/007-contratos.md)
 * Inspiração
   * [Lume (Lumehaus3D)](inspiracao/lumehaus3d.md)

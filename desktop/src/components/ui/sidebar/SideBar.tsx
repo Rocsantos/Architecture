@@ -5,6 +5,7 @@ import { useTheme } from '../../../services/theme.context';
 
 import SideBarCliente from './SideBarCliente';
 import SideBarServico from './SideBarServico';
+import SideBarContrato from './SideBarContrato';
 import SideBarFooter from './SideBarFooter';
 
 const SIDEBAR_COLLAPSED_KEY = 'vital_sidebar_collapsed';
@@ -14,6 +15,10 @@ const SUBPANEL_AUTO_COLLAPSE_KEY = 'vital_subpanel_auto_collapse';
 const SUBPANEL_GROUPS = {
     clientes: ['clientes', 'cadastrar-cliente', 'listar-cliente', 'editar-cliente'],
     servicos: ['servicos', 'cadastrar-tipo-servico', 'listar-os', 'cadastrar-os', 'editar-os'],
+    contratos: [
+        'contratos', 'cadastrar-contrato', 'detalhe-contrato', 'editar-contrato',
+        'modelos-contrato', 'cadastrar-modelo-contrato', 'editar-modelo-contrato',
+    ],
 } as const;
 
 type SubPanelGroup = keyof typeof SUBPANEL_GROUPS;
@@ -120,6 +125,18 @@ export const SideBar: React.FC<SideBarProps> = ({
             ),
         },
         {
+            id: 'contratos',
+            label: 'Contratos',
+            icon: (
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                    <polyline points="14 2 14 8 20 8"></polyline>
+                    <line x1="8" y1="13" x2="16" y2="13"></line>
+                    <path d="M8 17c1.5-1.5 2.5 1.5 4 0s2.5 1.5 4 0"></path>
+                </svg>
+            ),
+        },
+        {
             id: 'sincronizacao',
             label: 'Sincronização',
             icon: (
@@ -142,6 +159,7 @@ export const SideBar: React.FC<SideBarProps> = ({
     ].filter(item => {
         if (item.id === 'clientes') return pode(user, 'CLIENTE', 'ver') || pode(user, 'CLIENTE', 'criar');
         if (item.id === 'equipe') return pode(user, 'USUARIO', 'ver');
+        if (item.id === 'contratos') return pode(user, 'CONTRATO', 'ver') || pode(user, 'MODELO_CONTRATO', 'criar');
         return true;
     });
 
@@ -235,6 +253,13 @@ export const SideBar: React.FC<SideBarProps> = ({
             )}
             {subPanelOpen && activeGroup === 'servicos' && (
                 <SideBarServico
+                    onNavigate={handleSubNavigate}
+                    autoCollapse={autoCollapseSubPanel}
+                    onToggleAutoCollapse={toggleAutoCollapseSubPanel}
+                />
+            )}
+            {subPanelOpen && activeGroup === 'contratos' && (
+                <SideBarContrato
                     onNavigate={handleSubNavigate}
                     autoCollapse={autoCollapseSubPanel}
                     onToggleAutoCollapse={toggleAutoCollapseSubPanel}

@@ -1,0 +1,18 @@
+/// Texto do contrato com campos de mesclagem ({{cliente.nome}}), vinculado a um tipo de serviço pai.
+/// `padrao` marca o modelo sugerido para o tipo: no máximo um por tipo, garantido pela service.
+model ModeloContrato {
+  id            Int       @id @default(autoincrement()) @db.Int
+  tipoServicoId Int       @db.Int
+  titulo        String    @db.VarChar(100)
+  texto         String    @db.MediumText
+  padrao        Boolean   @default(false) @db.TinyInt
+  ativo         Boolean   @default(true) @db.TinyInt
+  criadoEm      DateTime  @default(now())
+  atualizadoEm  DateTime? @updatedAt
+
+  tipoServico TipoServico @relation("MODELOCONTRATO_TIPOSERVICO_FK", fields: [tipoServicoId], references: [id])
+
+  contratos Contrato[] @relation("CONTRATO_MODELOCONTRATO_FK")
+
+  @@map("ModeloContrato")
+}

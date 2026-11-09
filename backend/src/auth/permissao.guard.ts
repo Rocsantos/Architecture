@@ -24,6 +24,9 @@ export const ENTIDADE = {
     USUARIO: 'USUARIO',
     CARGO: 'CARGO',
     CONFIGURACAO: 'CONFIGURACAO',
+    /** Inclui versões, aditivos e o PDF assinado */
+    CONTRATO: 'CONTRATO',
+    MODELO_CONTRATO: 'MODELO_CONTRATO',
 } as const;
 
 export type Entidade = (typeof ENTIDADE)[keyof typeof ENTIDADE];

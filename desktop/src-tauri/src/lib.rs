@@ -1,9 +1,11 @@
 use std::fs;
 use std::path::{Component, PathBuf};
 
+mod arquivos;
+
 /// Valida o diretório base configurado pelo administrador:
 /// precisa ser absoluto (ex.: `D:\Docs` ou `\\servidor\pasta`) e não pode conter `..`.
-fn validar_diretorio_base(base_dir: &str) -> Result<PathBuf, String> {
+pub(crate) fn validar_diretorio_base(base_dir: &str) -> Result<PathBuf, String> {
     let base = base_dir.trim();
     if base.is_empty() {
         return Err("O diretório de armazenamento de documentos não está configurado.".into());
@@ -97,7 +99,8 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             greet,
             salvar_documento_rede_unc,
-            verificar_diretorio
+            verificar_diretorio,
+            arquivos::abrir_arquivo
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

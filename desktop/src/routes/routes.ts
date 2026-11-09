@@ -13,6 +13,11 @@ import ListarEquipe from '../pages/equipe/ListarEquipe';
 import CadastrarUsuario from '../pages/equipe/CadastrarUsuario';
 import ListarCargo from '../pages/cargo/ListarCargo';
 import CadastrarCargo from '../pages/cargo/CadastrarCargo';
+import ListarContrato from '../pages/contrato/ListarContrato';
+import CadastrarContrato from '../pages/contrato/CadastrarContrato';
+import DetalheContrato from '../pages/contrato/DetalheContrato';
+import ListarModeloContrato from '../pages/modeloContrato/ListarModeloContrato';
+import CadastrarModeloContrato from '../pages/modeloContrato/CadastrarModeloContrato';
 import { AppRouteKey, ROUTE_PATHS } from './paths';
 
 export { ROUTE_PATHS, isAppRouteKey, caminhoDaRota, montarCaminho } from './paths';
@@ -49,6 +54,13 @@ const ROUTE_CONFIG: Record<AppRouteKey, RouteConfig> = {
     cargos: { title: 'Cargos', component: ListarCargo },
     'cadastrar-cargo': { title: 'Novo Cargo', component: CadastrarCargo },
     'editar-cargo': { title: 'Editar Cargo', component: CadastrarCargo },
+    contratos: { title: 'Contratos', component: ListarContrato },
+    'cadastrar-contrato': { title: 'Novo Contrato', component: CadastrarContrato },
+    'detalhe-contrato': { title: 'Contrato', component: DetalheContrato },
+    'editar-contrato': { title: 'Editar Contrato', component: CadastrarContrato },
+    'modelos-contrato': { title: 'Modelos de Contrato', component: ListarModeloContrato },
+    'cadastrar-modelo-contrato': { title: 'Novo Modelo de Contrato', component: CadastrarModeloContrato },
+    'editar-modelo-contrato': { title: 'Editar Modelo de Contrato', component: CadastrarModeloContrato },
 };
 
 export const APP_ROUTES = Object.fromEntries(

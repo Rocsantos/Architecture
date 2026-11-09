@@ -36,6 +36,8 @@ async function bootstrap() {
         .addTag('Etapas e Linha do Tempo', 'Etapas padrão e acompanhamento da OS')
         .addTag('Configurações', 'Configurações globais da plataforma')
         .addTag('Cargos', 'Cargos e checklist de permissões por entidade')
+        .addTag('Modelos de Contrato', 'Textos com campos de mesclagem por tipo de serviço')
+        .addTag('Contratos', 'Contratos, versões seladas, aditivos e PDF assinado')
         .build();
 
     const document = SwaggerModule.createDocument(app, config);

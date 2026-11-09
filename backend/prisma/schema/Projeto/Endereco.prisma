@@ -1,32 +1,33 @@
 model Endereco {
-    id            Int       @db.Int @id @default(autoincrement())
-    cep           String    @db.Char(8)
-    estado        String    @db.Char(2)
-    cidade        String    @db.VarChar(255)
-    bairro        String    @db.VarChar(255)
-    logradouro    String    @db.VarChar(255)
-    numero        String    @db.VarChar(10)
-    complemento   String?   @db.VarChar(255)
-    criadoEm      DateTime  @default(now())
-    atualizadoEm  DateTime? @updatedAt
-    ativo         Boolean   @db.TinyInt @default(true)
+  id           Int       @id @default(autoincrement()) @db.Int
+  cep          String    @db.Char(8)
+  estado       String    @db.Char(2)
+  cidade       String    @db.VarChar(255)
+  bairro       String    @db.VarChar(255)
+  logradouro   String    @db.VarChar(255)
+  numero       String    @db.VarChar(10)
+  complemento  String?   @db.VarChar(255)
+  criadoEm     DateTime  @default(now())
+  atualizadoEm DateTime? @updatedAt
+  ativo        Boolean   @default(true) @db.TinyInt
 
-    imovel        ImovelCliente[] @relation("IMOVELCLIENTE_ENDERENCO_FK")
-    @@map("Endereco")
+  imovel ImovelCliente[] @relation("IMOVELCLIENTE_ENDERENCO_FK")
+
+  @@map("Endereco")
 }
 
 model ImovelCliente {
-    id            Int       @db.Int @id @default(autoincrement())
-    clienteId     Int       @db.Int
-    enderecoId    Int       @db.Int
-    ativo         Boolean   @db.TinyInt @default(true)
+  id         Int     @id @default(autoincrement()) @db.Int
+  clienteId  Int     @db.Int
+  enderecoId Int     @db.Int
+  ativo      Boolean @default(true) @db.TinyInt
 
-    cliente     Cliente   @relation("IMOVELCLIENTE_CLIENTE_FK", fields: [clienteId], references: [id])
-    endereco    Endereco  @relation("IMOVELCLIENTE_ENDERENCO_FK", fields: [enderecoId], references: [id])
+  cliente  Cliente  @relation("IMOVELCLIENTE_CLIENTE_FK", fields: [clienteId], references: [id])
+  endereco Endereco @relation("IMOVELCLIENTE_ENDERENCO_FK", fields: [enderecoId], references: [id])
 
-    documentos  DocumentoImovel[] @relation("IMOVEL_DOC_FK")
-    ordensDeServico  OrdemDeServico[] @relation("OS_IMOVEL_FK")
+  documentos      DocumentoImovel[] @relation("IMOVEL_DOC_FK")
+  ordensDeServico OrdemDeServico[]  @relation("OS_IMOVEL_FK")
+  contratos       Contrato[]        @relation("CONTRATO_IMOVEL_FK")
 
-    @@map("ImovelCliente")
+  @@map("ImovelCliente")
 }
-
