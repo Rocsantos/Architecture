@@ -4,6 +4,7 @@ WORKDIR /app
 RUN npm install -g pnpm@8
 COPY package.json pnpm-lock.yaml* pnpm-workspace.yaml* ./
 COPY prisma ./prisma
+COPY prisma.config.ts ./
 RUN pnpm install
 COPY . .
 CMD ["pnpm", "run", "start:debug"]
@@ -24,10 +25,11 @@ WORKDIR /app
 RUN npm install -g pnpm@8
 COPY package.json pnpm-lock.yaml* pnpm-workspace.yaml* ./
 COPY prisma ./prisma
-# Instala apenas dependências de produção para manter a imagem leve
+COPY prisma.config.ts ./
+# Instala apenas dependências de produção para manter a imagem leve.
+# O CLI `prisma` fica em dependencies porque o container roda `prisma migrate deploy`.
 RUN pnpm install --prod
+# Com pnpm, o client gerado fica dentro de node_modules/.pnpm: gerar aqui em vez de copiar da etapa de build
+RUN npx prisma generate
 COPY --from=build /app/dist ./dist
-# Prisma engine precisa ser copiado ou gerado novamente em prod
-COPY --from=build /app/node_modules/.prisma ./node_modules/.prisma
-COPY --from=build /app/node_modules/@prisma ./node_modules/@prisma
 CMD ["node", "dist/main"]

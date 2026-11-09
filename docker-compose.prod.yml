@@ -11,7 +11,7 @@ services:
             - JWT_SECRET=${JWT_SECRET:-chave-ultra-secreta-para-tokens-jwt}
         depends_on:
             - arch-mysql
-        # Em produção, usar deploy em vez de db push para não perder dados acidentalmente
+        # Aplica só as migrações versionadas em backend/prisma/migrations (ADR 006)
         command: sh -c "npx prisma migrate deploy && pnpm run start:prod"
 
     arch-mysql:

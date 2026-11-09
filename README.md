@@ -55,7 +55,7 @@ cp .env.example .env
 
 ## Opção 1 — Backend via Docker (recomendado)
 
-Sobe a API e o banco já integrados. O container executa `npx prisma db push` ao iniciar e roda a API em modo watch, com o código de `backend/` montado como volume.
+Sobe a API e o banco já integrados. O container aplica as migrações (`prisma migrate deploy`), gera o Prisma Client ao iniciar e roda a API em modo watch, com o código de `backend/` montado como volume.
 
 ```bash
 docker compose up -d --build
@@ -71,11 +71,11 @@ Comandos úteis:
 # Logs da API
 docker compose logs -f arch-backend
 
-# Popular o banco com a role ADMIN e o usuário admin
+# Popular o banco: cargos, catálogo de permissões, situações, tags e o usuário admin
 docker compose exec arch-backend npx prisma db seed
 
-# Sincronizar o schema manualmente
-docker compose exec arch-backend npx prisma db push
+# Criar uma migração depois de alterar o schema (backend/prisma/migrations)
+docker compose exec arch-backend npx prisma migrate dev --name descricao_em_snake_case
 
 # Parar os serviços
 docker compose down
@@ -87,7 +87,14 @@ docker compose down
 docker compose -f docker-compose.prod.yml up -d --build
 ```
 
-Usa a imagem `production` (só dependências de produção), executa `prisma migrate deploy` em vez de `db push` e serve a documentação via NGINX em http://localhost:3333.
+Usa a imagem `production` (só dependências de produção), executa `prisma migrate deploy` e serve a documentação via NGINX em http://localhost:3333.
+
+- **Banco novo:** depois da primeira subida, popule com `docker compose -f docker-compose.prod.yml exec arch-backend npx prisma db seed`.
+- **Banco criado antes de `backend/prisma/migrations` existir** (com `db push`): marque a base uma vez antes de subir, e o `migrate deploy` aplica o resto. A migração de cargos copia cada papel antigo para um cargo de mesmo nome. Veja o ADR 006.
+
+  ```bash
+  docker compose -f docker-compose.prod.yml run --rm arch-backend npx prisma migrate resolve --applied 0_init
+  ```
 
 ---
 
@@ -110,13 +117,13 @@ Usa a imagem `production` (só dependências de produção), executa `prisma mig
    PASSWORD_ADMIN="<PASSWORD_ADMIN>"
    ```
 
-3. Instale as dependências, gere o Prisma Client e sincronize o schema:
+3. Instale as dependências, gere o Prisma Client e aplique as migrações:
 
    ```bash
    cd backend
    pnpm install
    npx prisma generate
-   npx prisma db push
+   npx prisma migrate deploy
    npx prisma db seed   # opcional: cria o usuário admin
    ```
 

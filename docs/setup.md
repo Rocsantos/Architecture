@@ -21,7 +21,7 @@ npm install prisma --save-dev
 npm install @prisma/client
 npx prisma init
 ```
-*(Observação: O arquivo `prisma/schema.prisma` gerado já foi substituído por nós. Se você recriar o backend, garanta que o schema.prisma esteja com o model Usuario).*
+*(Observação: o schema fica dividido em pastas por domínio em `backend/prisma/schema/`, e as migrações em `backend/prisma/migrations/`, como define `backend/prisma.config.ts`.)*
 
 ```bash
 # Gera o módulo de Usuário
@@ -38,11 +38,8 @@ cd desktop
 
 # 3. Instalar as dependências do Node
 npm install
-
-# 4. Instalar e inicializar o TailwindCSS
-npm install -D tailwindcss postcss autoprefixer
-npx tailwindcss init -p
 ```
+*(O desktop usa um design system próprio em `desktop/src/App.css`, sem Tailwind.)*
 
 ## 2. Iniciar a Orquestração Docker
 
@@ -54,23 +51,37 @@ docker-compose up -d
 ```
 
 ### Serviços Criados:
-- **Frontend**: http://localhost:5174
-- **Backend**: http://localhost:3001
-- **MySQL**: localhost:3307 (database: `gestao_escritorio`)
+- **Backend**: http://localhost:3001 (Swagger em http://localhost:3001/api/docs)
+- **MySQL**: localhost:3308 (database: `gestao_escritorio`)
 
-## 3. Rodar as Migrations do Banco de Dados (Desenvolvimento)
-
-Com os containers de Dev rodando, o banco já deve ser sincronizado automaticamente, mas se precisar forçar manualmente, rode no diretório `backend`:
+A documentação não tem serviço no ambiente de desenvolvimento. Para vê-la:
 ```bash
-# Gera os tipos do Prisma e cria a tabela no banco
-npx prisma db push
+npx docsify-cli serve docs -p 3333
+```
+
+## 3. Migrações do Banco de Dados (Desenvolvimento)
+
+Ao subir, o container `arch-backend` aplica as migrações pendentes (`prisma migrate deploy`) e gera o Prisma Client. Depois de alterar o schema, crie a migração e revise o SQL gerado:
+```bash
+docker-compose exec arch-backend npx prisma migrate dev --name descricao_em_snake_case
+```
+
+Para popular um banco novo (cargos, catálogo de permissões, situações, tags e o usuário admin):
+```bash
+docker-compose exec arch-backend npx prisma db seed
+```
+
+Se o seu banco foi criado antes de `backend/prisma/migrations` existir (com `db push`), marque a base uma vez:
+```bash
+docker-compose exec arch-backend npx prisma migrate resolve --applied 0_init
+docker-compose exec arch-backend npx prisma migrate deploy
 ```
 
 ## 4. Ambiente de Produção
 
-Para rodar o ambiente otimizado para produção (imagens mais leves, frontend via NGINX e sem volumes de código atrelados):
+Para rodar o ambiente otimizado para produção (imagens mais leves, documentação via NGINX e sem volumes de código atrelados):
 
 ```bash
 docker-compose -f docker-compose.prod.yml up -d --build
 ```
-*(No ambiente de produção, o frontend estará acessível na porta 80 por padrão, e o backend usará `prisma migrate deploy` garantindo a integridade dos dados).*
+*(No ambiente de produção, a documentação fica na porta 3333, e o backend usa `prisma migrate deploy`, aplicando só as migrações versionadas.)*

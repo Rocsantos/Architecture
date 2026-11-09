@@ -14,7 +14,8 @@ services:
             - JWT_SECRET=${JWT_SECRET:-chave-ultra-secreta-para-tokens-jwt}
         depends_on:
             - arch-mysql
-        command: sh -c "npx prisma db push && pnpm run start:debug"
+        # Aplica as migrações pendentes (backend/prisma/migrations) e gera o Prisma Client antes de subir a API
+        command: sh -c "npx prisma migrate deploy && npx prisma generate && pnpm run start:debug"
 
     arch-mysql:
         image: mysql:8
