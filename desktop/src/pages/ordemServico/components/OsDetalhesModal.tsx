@@ -1,35 +1,60 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
+import { Alert } from '../../../components/ui/Alert';
 import { Modal } from '../../../components/ui/Modal';
+import { useAuth } from '../../../services/auth.context';
+import { ISituacao, situacoesListar } from '../../../services/catalogos.service';
 import { osBuscarPorId, OrdemServicoResponse } from '../../../services/ordensServico.service';
+import { pode } from '../../../services/permissoes.service';
 import { formatarCnpj, formatarCpf, formatarDataBR, formatarDataCalendario } from '../../../utils/formatters';
 import { descreverImovel } from '../clienteSelecionado';
+import { participaDaOs } from '../os.situacao';
+import { ChecklistOs } from './ChecklistOs';
 import { nomeClienteOs, PrazoBadge, SituacaoBadge } from './OsBadges';
+import { SituacaoOsPainel } from './SituacaoOsPainel';
+import { TagsOsPainel } from './TagsOsPainel';
 
 interface OsDetalhesModalProps {
-    /** OS vinda da listagem, exibida enquanto a ficha completa (com documentos) é carregada */
+    /** OS vinda da listagem, exibida enquanto a ficha completa (com documentos e histórico) é carregada */
     os: OrdemServicoResponse;
     onFechar: () => void;
     /** Sem o callback, a ação não aparece (usuário sem o papel necessário) */
     onEditar?: (os: OrdemServicoResponse) => void;
+    /** Chamado depois de mudar a situação ou o checklist, para a tela de trás recarregar */
+    onAlterada?: () => void;
 }
 
-export const OsDetalhesModal: React.FC<OsDetalhesModalProps> = ({ os, onFechar, onEditar }) => {
+export const OsDetalhesModal: React.FC<OsDetalhesModalProps> = ({ os, onFechar, onEditar, onAlterada }) => {
+    const { user } = useAuth();
     const [detalhes, setDetalhes] = useState<OrdemServicoResponse>(os);
+    const [situacoes, setSituacoes] = useState<ISituacao[]>([]);
     const [carregando, setCarregando] = useState(true);
     const [erro, setErro] = useState<string | null>(null);
+    const [erroAcao, setErroAcao] = useState<string | null>(null);
 
-    // GET /os/:id traz os documentos, que não vêm na listagem
-    useEffect(() => {
-        let ativo = true;
-        osBuscarPorId(os.id)
-            .then(completa => ativo && setDetalhes(completa))
-            .catch(err => ativo && setErro(err instanceof Error ? err.message : String(err)))
-            .finally(() => ativo && setCarregando(false));
-        return () => { ativo = false; };
+    // GET /os/:id traz documentos e histórico, que não vêm na listagem
+    const carregar = useCallback(async () => {
+        try {
+            setDetalhes(await osBuscarPorId(os.id));
+        } catch (err) {
+            setErro(err instanceof Error ? err.message : String(err));
+        } finally {
+            setCarregando(false);
+        }
     }, [os.id]);
 
+    useEffect(() => {
+        carregar();
+        situacoesListar().then(setSituacoes).catch(() => setSituacoes([]));
+    }, [carregar]);
+
+    const alterada = async () => {
+        setErroAcao(null);
+        await carregar();
+        onAlterada?.();
+    };
+
     const { cliente, imovel, servicos, documentos } = detalhes;
-    const linhaDoTempo = [...detalhes.linhaDoTempo].sort((a, b) => a.dataCriacao.localeCompare(b.dataCriacao));
+    const participa = participaDaOs(detalhes, user?.id, pode(user, 'OS', 'editar'));
 
     return (
         <Modal
@@ -49,9 +74,11 @@ export const OsDetalhesModal: React.FC<OsDetalhesModalProps> = ({ os, onFechar, 
                 </>
             }
         >
+            {erroAcao && <Alert type="error" onClose={() => setErroAcao(null)}>{erroAcao}</Alert>}
             <div className="ficha-blocos">
                 <div className="ficha-bloco">
                     <h4 style={{ color: 'var(--primary)' }}>📋 {detalhes.titulo}</h4>
+                    {detalhes.projeto && <p className="cel-sub" style={{ margin: '0 0 0.5rem' }}>Projeto nº {detalhes.projeto.id} — {detalhes.projeto.titulo}</p>}
                     {detalhes.descricao && <p style={{ margin: '0 0 0.75rem' }}>{detalhes.descricao}</p>}
                     <div className="ficha-grid">
                         <div><strong>Situação:</strong> <SituacaoBadge situacao={detalhes.situacao} /></div>
@@ -80,6 +107,7 @@ export const OsDetalhesModal: React.FC<OsDetalhesModalProps> = ({ os, onFechar, 
                 <div className="ficha-bloco">
                     <h4 style={{ color: 'var(--accent-gold)' }}>📅 Prazos</h4>
                     <div className="ficha-grid">
+                        <div><strong>Início:</strong> {formatarDataCalendario(detalhes.dataInicio)}</div>
                         <div>
                             <strong>Prazo:</strong> {formatarDataCalendario(detalhes.dataPrazo)} <PrazoBadge os={detalhes} />
                         </div>
@@ -105,23 +133,31 @@ export const OsDetalhesModal: React.FC<OsDetalhesModalProps> = ({ os, onFechar, 
                 </div>
 
                 <div className="ficha-bloco">
-                    <h4>🕒 Linha do Tempo</h4>
-                    {linhaDoTempo.length === 0 ? (
-                        <span className="cel-sub">Nenhum marco registrado.</span>
-                    ) : (
-                        <ol className="linha-tempo">
-                            {linhaDoTempo.map(marco => (
-                                <li key={marco.id} className={marco.dataConclusao ? 'is-concluido' : undefined}>
-                                    <div className="cel-texto"><strong>{marco.titulo}</strong> · {marco.etapa.titulo}</div>
-                                    {marco.descricao && <div className="cel-sub">{marco.descricao}</div>}
-                                    <div className="cel-sub">
-                                        Início: {formatarDataBR(marco.dataCriacao)}
-                                        {marco.dataConclusao && ` • Concluído: ${formatarDataBR(marco.dataConclusao)}`}
-                                    </div>
-                                </li>
-                            ))}
-                        </ol>
-                    )}
+                    <h4>🚦 Situação</h4>
+                    <SituacaoOsPainel
+                        os={detalhes}
+                        situacoes={situacoes}
+                        usuarioId={user?.id}
+                        podeAlterar={participa && !carregando}
+                        onAlterada={alterada}
+                        onErro={setErroAcao}
+                    />
+                </div>
+
+                <div className="ficha-bloco">
+                    <h4>🏷️ Tags</h4>
+                    <TagsOsPainel os={detalhes} podeAlterar={participa && !carregando} onAlterada={alterada} onErro={setErroAcao} />
+                </div>
+
+                <div className="ficha-bloco">
+                    <h4>✅ Checklist</h4>
+                    <ChecklistOs
+                        osId={detalhes.id}
+                        itens={detalhes.linhaDoTempo}
+                        podeMarcar={participa}
+                        onAlterado={alterada}
+                        onErro={setErroAcao}
+                    />
                 </div>
 
                 <div className="ficha-bloco">

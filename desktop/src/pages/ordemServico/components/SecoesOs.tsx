@@ -2,7 +2,7 @@ import React from 'react';
 import { CampoSelect, CampoTextarea, CampoTexto } from '../../../components/ui/form/Campos';
 import { SecaoCard } from '../../../components/ui/form/SecaoCard';
 import type { ITipoServicoResumo } from '../../../services/catalogos.service';
-import type { CatalogosOs } from '../hooks/useOsForm';
+import type { CatalogosOs, ProjetoDaOs } from '../hooks/useOsForm';
 import { LIMITE_DESCRICAO, LIMITE_OBSERVACAO, LIMITE_TITULO, OsFormState, ServicoFormItem } from '../os.form';
 import { ClienteSelecionado, descreverImovel } from '../clienteSelecionado';
 import { hojeInputDate } from '../../../utils/formatters';
@@ -16,7 +16,21 @@ interface SecaoFormOsProps {
 }
 
 // -------------------------------------------------------------------------
-// Cliente e imóvel
+// Projeto (OS nova e OS de projeto): cliente e imóvel vêm do contrato
+// -------------------------------------------------------------------------
+
+export const SecaoProjetoOs: React.FC<{ projeto: ProjetoDaOs }> = ({ projeto }) => (
+    <SecaoCard titulo="🏗️ Projeto" descricao="A OS pertence ao projeto. Cliente e imóvel vêm do contrato e não mudam aqui.">
+        <div className="ficha-grid contrato-dados">
+            <div className="form-span-2"><strong>Projeto:</strong> nº {projeto.id} — {projeto.titulo}</div>
+            <div className="form-span-2"><strong>Cliente:</strong> {projeto.cliente}</div>
+            <div className="form-span-2"><strong>Imóvel:</strong> {projeto.imovel}</div>
+        </div>
+    </SecaoCard>
+);
+
+// -------------------------------------------------------------------------
+// Cliente e imóvel (só OS antiga, criada antes dos projetos)
 // -------------------------------------------------------------------------
 
 interface SecaoClienteOsProps extends SecaoFormOsProps {
@@ -57,9 +71,11 @@ export const SecaoClienteOs: React.FC<SecaoClienteOsProps> = ({ form, onChange, 
 interface SecaoDadosOsProps extends SecaoFormOsProps {
     catalogos: CatalogosOs;
     usuarioLogadoId?: string;
+    /** Na edição, a situação muda pela ficha da OS, que aplica a regra do revisor */
+    modoEdicao: boolean;
 }
 
-export const SecaoDadosOs: React.FC<SecaoDadosOsProps> = ({ form, onChange, catalogos, usuarioLogadoId }) => {
+export const SecaoDadosOs: React.FC<SecaoDadosOsProps> = ({ form, onChange, catalogos, usuarioLogadoId, modoEdicao }) => {
     const opcoesUsuario = [
         { value: '', label: 'Selecione...' },
         ...catalogos.usuarios.map(u => ({
@@ -84,11 +100,12 @@ export const SecaoDadosOs: React.FC<SecaoDadosOsProps> = ({ form, onChange, cata
                     value={form.descricao} onChange={onChange}
                 />
                 <CampoSelect
-                    label="Situação" name="situacaoId"
+                    label={modoEdicao ? 'Situação (muda pela ficha da OS)' : 'Situação inicial'} name="situacaoId"
                     value={form.situacaoId ?? ''} onChange={onChange}
+                    disabled={modoEdicao}
                     opcoes={[
                         { value: '', label: 'Sem situação definida' },
-                        ...catalogos.situacoes.map(s => ({ value: s.id, label: s.nome })),
+                        ...catalogos.situacoes.map(s => ({ value: s.id, label: `${s.nome} (${s.categoria.nome})` })),
                     ]}
                 />
                 <CampoSelect
@@ -111,8 +128,16 @@ export const SecaoDadosOs: React.FC<SecaoDadosOsProps> = ({ form, onChange, cata
 // -------------------------------------------------------------------------
 
 export const SecaoPrazosOs: React.FC<SecaoFormOsProps & { modoEdicao: boolean }> = ({ form, onChange, modoEdicao }) => (
-    <SecaoCard titulo="📅 Prazos" descricao="O prazo de entrega é obrigatório; recebimento e finalização podem ser preenchidos ao longo da OS.">
+    <SecaoCard
+        titulo="📅 Prazos"
+        descricao="Início e prazo são preenchidos à mão. A finalização é gravada também quando o revisor conclui a OS."
+    >
         <div className="form-grid" style={{ '--form-col-min': '200px' } as React.CSSProperties}>
+            <CampoTexto
+                label="Data de Início" name="dataInicio" type="date"
+                max={form.dataPrazo || undefined}
+                value={form.dataInicio} onChange={onChange}
+            />
             <CampoTexto
                 label="Prazo de Entrega *" name="dataPrazo" type="date" required
                 min={modoEdicao ? undefined : hojeInputDate()}

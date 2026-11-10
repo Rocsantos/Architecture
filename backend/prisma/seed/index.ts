@@ -6,7 +6,7 @@ const prisma = new PrismaClient()
 // Catálogo fixo do checklist. A ordem define a ordem na tela.
 const PERMISSOES = [
     { entidade: 'CLIENTE', nome: 'Clientes', descricao: 'Pessoa física, jurídica e endereços' },
-    { entidade: 'OS', nome: 'Ordens de Serviço', descricao: 'Serviços da OS e linha do tempo. Para criar OS, marque também Ver em Clientes' },
+    { entidade: 'OS', nome: 'Ordens de Serviço', descricao: 'Serviços, checklist e situação. A OS nasce num projeto: para criar, marque também Ver em Projetos. Responsável e revisor mudam a situação e o checklist da própria OS mesmo sem Editar' },
     { entidade: 'DOCUMENTO', nome: 'Documentos', descricao: 'Documentos de clientes e de OS' },
     { entidade: 'TIPO_SERVICO', nome: 'Tipos de Serviço', descricao: 'Associações e etapas. Consulta aberta a quem está logado' },
     { entidade: 'SITUACAO', nome: 'Situações', descricao: 'Consulta aberta a quem está logado' },
@@ -15,6 +15,8 @@ const PERMISSOES = [
     { entidade: 'CONFIGURACAO', nome: 'Configurações', descricao: 'Consulta aberta a quem está logado' },
     { entidade: 'CONTRATO', nome: 'Contratos', descricao: 'Versões, aditivos e PDF assinado. Gerar versão e enviar o PDF assinado exigem Editar. Para criar, marque também Ver em Clientes' },
     { entidade: 'MODELO_CONTRATO', nome: 'Modelos de Contrato', descricao: 'Consulta aberta a quem está logado' },
+    { entidade: 'PROJETO', nome: 'Projetos', descricao: 'Nasce de contrato assinado. Criar o projeto também cria as OS confirmadas' },
+    { entidade: 'TAG', nome: 'Tags', descricao: 'Catálogo de tags das OS. Consulta aberta a quem está logado. Marcar tags numa OS segue a regra da OS: responsável, revisor ou quem edita OS' },
 ]
 
 // Ações por letra: V (ver), C (criar), E (editar), X (excluir)
@@ -26,32 +28,43 @@ const CARGOS: { nome: string; descricao: string; permissoes: Record<string, stri
         descricao: 'Gerencia clientes, OS e catálogos e pode desativar registros',
         permissoes: {
             CLIENTE: 'VCEX', OS: 'VCEX', DOCUMENTO: 'VCEX', TIPO_SERVICO: 'CEX', SITUACAO: 'CEX',
-            CONTRATO: 'VCEX', MODELO_CONTRATO: 'CEX',
+            CONTRATO: 'VCEX', MODELO_CONTRATO: 'CEX', PROJETO: 'VCEX', TAG: 'CEX',
         },
     },
     {
         nome: 'ARQUITETO',
         descricao: 'Altera clientes e consulta OS e catálogos',
-        permissoes: { CLIENTE: 'VCE', OS: 'V', DOCUMENTO: 'VCE', CONTRATO: 'V' },
+        permissoes: { CLIENTE: 'VCE', OS: 'V', DOCUMENTO: 'VCE', CONTRATO: 'V', PROJETO: 'V' },
     },
     {
         nome: 'ADMINISTRATIVO',
         descricao: 'Cadastra clientes e contratos e consulta OS',
-        permissoes: { CLIENTE: 'VCE', OS: 'V', DOCUMENTO: 'VCE', CONTRATO: 'VCE' },
+        permissoes: { CLIENTE: 'VCE', OS: 'V', DOCUMENTO: 'VCE', CONTRATO: 'VCE', PROJETO: 'VCE' },
     },
     {
         nome: 'ESTAGIARIO',
         descricao: 'Altera clientes e OS, sem desativar registros',
-        permissoes: { CLIENTE: 'VCE', OS: 'VCE', DOCUMENTO: 'VCE', CONTRATO: 'V' },
+        permissoes: { CLIENTE: 'VCE', OS: 'VCE', DOCUMENTO: 'VCE', CONTRATO: 'V', PROJETO: 'V' },
     },
 ]
 
+// Categorias fixas da situação. A regra do revisor (regra 7) usa o código.
+const CATEGORIAS_SITUACAO = [
+    { codigo: 'A_FAZER', nome: 'A fazer' },
+    { codigo: 'EM_ANDAMENTO', nome: 'Em andamento' },
+    { codigo: 'EM_REVISAO', nome: 'Em revisão' },
+    { codigo: 'CONCLUIDA', nome: 'Concluída' },
+    { codigo: 'ATRASADA', nome: 'Atrasada' },
+]
+
+// Nome e cor são do escritório: o seed só cria as que faltam
 const SITUACOES = [
-    { nome: 'EM NEGOCIAÇÃO', cor: '#DAD9DE' },
-    { nome: 'INICIADO', cor: '#90CAF9' },
-    { nome: 'EM ANDAMENTO', cor: '#26C6DA' },
-    { nome: 'FINALIZADO', cor: '#98FB98' },
-    { nome: 'ENTREGUE', cor: '#2E8C4F' },
+    { nome: 'EM NEGOCIAÇÃO', cor: '#DAD9DE', categoria: 'A_FAZER' },
+    { nome: 'INICIADO', cor: '#90CAF9', categoria: 'A_FAZER' },
+    { nome: 'EM ANDAMENTO', cor: '#26C6DA', categoria: 'EM_ANDAMENTO' },
+    { nome: 'EM REVISÃO', cor: '#FFB74D', categoria: 'EM_REVISAO' },
+    { nome: 'FINALIZADO', cor: '#98FB98', categoria: 'CONCLUIDA' },
+    { nome: 'ENTREGUE', cor: '#2E8C4F', categoria: 'CONCLUIDA' },
 ]
 
 // Situações do contrato: lista fixa, mudada só pelo sistema (backend/src/contrato/contrato/contrato.service.ts)
@@ -105,8 +118,16 @@ async function main() {
             })
         }
     }
-    for (const situacao of SITUACOES) {
-        await prisma.situacao.upsert({ where: { nome: situacao.nome }, update: {}, create: situacao })
+    for (const categoria of CATEGORIAS_SITUACAO) {
+        await prisma.categoriaSituacao.upsert({
+            where: { codigo: categoria.codigo },
+            update: { nome: categoria.nome },
+            create: categoria,
+        })
+    }
+    for (const { nome, cor, categoria } of SITUACOES) {
+        const { id: categoriaId } = await prisma.categoriaSituacao.findUniqueOrThrow({ where: { codigo: categoria } })
+        await prisma.situacao.upsert({ where: { nome }, update: {}, create: { nome, cor, categoriaId } })
     }
     for (const situacao of SITUACOES_CONTRATO) {
         await prisma.situacaoContrato.upsert({

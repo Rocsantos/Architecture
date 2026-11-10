@@ -12,11 +12,12 @@ model Usuario {
   equipe Equipe? @relation("EQUIPE_USUARIO_FK", fields: [equipeId], references: [id])
   cargo  Cargo?  @relation("USUARIO_CARGO_FK", fields: [cargoId], references: [id])
 
-  admin            Equipe?           @relation("ADMIN_USUARIO_FK")
-  responsavelOS    OrdemDeServico[]  @relation("OS_RESPONSAVEL_FK")
-  revisorOS        OrdemDeServico[]  @relation("OS_REVISOR_FK")
-  versoesContrato  VersaoContrato[]  @relation("VERSAOCONTRATO_USUARIO_FK")
-  aditivosContrato AditivoContrato[] @relation("ADITIVOCONTRATO_USUARIO_FK")
+  admin               Equipe?               @relation("ADMIN_USUARIO_FK")
+  responsavelOS       OrdemDeServico[]      @relation("OS_RESPONSAVEL_FK")
+  revisorOS           OrdemDeServico[]      @relation("OS_REVISOR_FK")
+  versoesContrato     VersaoContrato[]      @relation("VERSAOCONTRATO_USUARIO_FK")
+  aditivosContrato    AditivoContrato[]     @relation("ADITIVOCONTRATO_USUARIO_FK")
+  historicoSituacaoOS HistoricoSituacaoOS[] @relation("HISTORICOSITUACAO_USUARIO_FK")
 
   @@map("Usuario")
 }

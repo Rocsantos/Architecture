@@ -1,6 +1,6 @@
 import React from 'react';
-import type { ISituacao } from '../../../services/catalogos.service';
-import type { OrdemServicoResponse } from '../../../services/ordensServico.service';
+import type { ISituacao, ITag } from '../../../services/catalogos.service';
+import type { IOSTag, OrdemServicoResponse } from '../../../services/ordensServico.service';
 import { diasEntre, formatarDataCalendario, hojeInputDate, paraInputDate } from '../../../utils/formatters';
 
 export type TipoStatusPrazo = 'finalizada' | 'atrasada' | 'proxima' | 'no-prazo';
@@ -36,3 +36,22 @@ export const PrazoBadge: React.FC<{ os: Pick<OrdemServicoResponse, 'dataPrazo' |
     const { tipo, rotulo } = statusPrazo(os);
     return <span className={`badge-prazo is-${tipo}`}>{rotulo}</span>;
 };
+
+/**
+ * Variável CSS com a cor cadastrada no banco (#RRGGBB). A cor só pinta fundo, borda e marcador;
+ * o texto usa a cor do tema e fica legível em qualquer cor. Cor fora do formato fica com a do CSS.
+ */
+export const estiloCor = (variavel: string, cor: string | null | undefined): React.CSSProperties | undefined =>
+    cor && /^#[0-9a-f]{6}$/i.test(cor) ? ({ [variavel]: cor } as React.CSSProperties) : undefined;
+
+export const TagBadge: React.FC<{ tag: ITag }> = ({ tag }) => (
+    <span className="badge-tag" style={estiloCor('--tag-cor', tag.cor)}>{tag.nome}</span>
+);
+
+/** Tags da OS, ou nada se ela não tem tags */
+export const TagsOs: React.FC<{ tags: IOSTag[] }> = ({ tags }) =>
+    tags.length === 0 ? null : (
+        <span className="lista-tags">
+            {tags.map(vinculo => <TagBadge key={vinculo.tagId} tag={vinculo.tag} />)}
+        </span>
+    );

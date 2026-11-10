@@ -36,13 +36,13 @@ export default function AbaServico({ onNavigate }: AbaServicoProps) {
                                 📋 Ordens de Serviço
                             </button>
                         )}
-                        {pode(user, 'OS', 'criar') && (
+                        {pode(user, 'PROJETO', 'ver') && (
                             <button
                                 type="button"
                                 className="vital-btn vital-btn-primary"
-                                onClick={() => onNavigate?.('cadastrar-os')}
+                                onClick={() => onNavigate?.('projetos')}
                             >
-                                + Nova OS
+                                🏗️ Projetos
                             </button>
                         )}
                     </div>

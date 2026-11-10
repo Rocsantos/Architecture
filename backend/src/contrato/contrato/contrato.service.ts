@@ -122,6 +122,7 @@ const INCLUDE_ADITIVO = { criadoPor: AUTOR, documento: DOCUMENTO_RESUMO, documen
 
 const INCLUDE_CONTRATO = {
     ...INCLUDE_LISTA,
+    projeto: { select: { id: true, titulo: true, ativo: true } },
     versoes: { include: INCLUDE_VERSAO, orderBy: { numero: 'desc' } },
     aditivos: { include: INCLUDE_ADITIVO, orderBy: { numero: 'desc' } },
 } satisfies Prisma.ContratoInclude;

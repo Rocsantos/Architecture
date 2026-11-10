@@ -56,6 +56,10 @@ export const hojeInputDate = (): string => {
 export const diasEntre = (a: string, b: string): number =>
     Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / 86_400_000);
 
+/** Soma dias a uma data yyyy-mm-dd (negativo subtrai) */
+export const somarDias = (data: string, dias: number): string =>
+    new Date(Date.parse(`${data}T00:00:00Z`) + dias * 86_400_000).toISOString().slice(0, 10);
+
 /** Converte uma data para o formato aceito por <input type="date"> (yyyy-mm-dd) */
 export const paraInputDate = (d?: string | Date | null): string => {
     if (!d) return '';

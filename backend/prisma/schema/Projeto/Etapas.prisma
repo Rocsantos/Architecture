@@ -3,6 +3,8 @@ model Etapa {
   tipoServicoId Int     @db.Int
   titulo        String  @db.VarChar(100)
   descricao     String? @db.VarChar(255)
+  /// Posição no checklist da OS, dentro do tipo de serviço
+  ordem         Int     @default(0) @db.Int
   ativo         Boolean @default(true) @db.TinyInt
 
   tipoServico   TipoServico    @relation("ETAPA_TIPOSERVICO_FK", fields: [tipoServicoId], references: [id])
@@ -23,5 +25,7 @@ model LinhaDoTempo {
   ordemDeServico OrdemDeServico @relation("LINHADOTEMPO_OS_FK", fields: [ordemDeServicoId], references: [id])
   etapa          Etapa          @relation("LINDOTEMPO_ETAPA_FK", fields: [etapaId], references: [id])
 
+  /// Um item de checklist por etapa em cada OS
+  @@unique([ordemDeServicoId, etapaId])
   @@map("LinhaDoTempo")
 }

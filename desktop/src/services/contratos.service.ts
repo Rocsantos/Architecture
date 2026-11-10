@@ -69,6 +69,8 @@ export interface ContratoResumo {
 export interface ContratoResponse extends ContratoResumo {
     versoes: IVersaoContrato[];
     aditivos: IAditivoContrato[];
+    /** Projeto nascido do contrato assinado (regra 2), se já existe */
+    projeto: { id: number; titulo: string; ativo: boolean } | null;
 }
 
 export interface ContratoPayload {

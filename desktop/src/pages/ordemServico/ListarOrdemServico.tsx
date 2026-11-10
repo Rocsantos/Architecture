@@ -7,7 +7,7 @@ import { Paginacao } from '../../components/ui/Paginacao';
 import { ApiError } from '../../services/api';
 import { useAuth } from '../../services/auth.context';
 import { pode } from '../../services/permissoes.service';
-import { ISituacao, situacoesListar } from '../../services/catalogos.service';
+import { ISituacao, ITag, situacoesListar, tagsListar } from '../../services/catalogos.service';
 import { osBuscarTodos, osDeletar, OrdemServicoResponse } from '../../services/ordensServico.service';
 import { montarCaminho } from '../../routes/paths';
 import { OsTabela } from './components/OsTabela';
@@ -47,8 +47,10 @@ export const ListarOrdemServico: React.FC<ListarOrdemServicoProps> = ({ onNaviga
     const [erro, setErro] = useState<string | null>(null);
 
     const [situacoes, setSituacoes] = useState<ISituacao[]>([]);
-    // Filtro aplicado no backend (`?situacaoId=`); a busca textual é local à página
+    const [tags, setTags] = useState<ITag[]>([]);
+    // Filtros aplicados no backend (`?situacaoId=` e `?tagId=`); a busca textual é local à página
     const [situacaoId, setSituacaoId] = useState<number | null>(null);
+    const [tagId, setTagId] = useState<number | null>(null);
     const [busca, setBusca] = useState('');
     const [apenasAtrasadas, setApenasAtrasadas] = useState(false);
 
@@ -57,11 +59,14 @@ export const ListarOrdemServico: React.FC<ListarOrdemServicoProps> = ({ onNaviga
     const [desativando, setDesativando] = useState(false);
     const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
 
-    const carregarOrdens = useCallback(async (page: number, situacao: number | null) => {
+    const carregarOrdens = useCallback(async (page: number, situacao: number | null, tag: number | null) => {
         setLoading(true);
         setErro(null);
         try {
-            const data = await osBuscarTodos(page, TAMANHO_PAGINA, { situacaoId: situacao ?? undefined });
+            const data = await osBuscarTodos(page, TAMANHO_PAGINA, {
+                situacaoIds: situacao ? [situacao] : [],
+                tagIds: tag ? [tag] : [],
+            });
             setOrdens(data.ordensDeServico || []);
             setTotalRegistros(data.total || 0);
         } catch (err) {
@@ -75,12 +80,13 @@ export const ListarOrdemServico: React.FC<ListarOrdemServicoProps> = ({ onNaviga
     }, []);
 
     useEffect(() => {
-        carregarOrdens(pagina, situacaoId);
-    }, [pagina, situacaoId, carregarOrdens]);
+        carregarOrdens(pagina, situacaoId, tagId);
+    }, [pagina, situacaoId, tagId, carregarOrdens]);
 
     useEffect(() => {
         // Sem situações o filtro apenas fica vazio; a listagem continua funcionando
         situacoesListar().then(setSituacoes).catch(() => setSituacoes([]));
+        tagsListar().then(setTags).catch(() => setTags([]));
     }, []);
 
     const ordensFiltradas = useMemo(() => {
@@ -99,13 +105,20 @@ export const ListarOrdemServico: React.FC<ListarOrdemServicoProps> = ({ onNaviga
         setPagina(1);
     };
 
+    const mudarTag = (valor: string) => {
+        setTagId(valor ? Number(valor) : null);
+        setPagina(1);
+    };
+
     const limparFiltros = () => {
         setBusca('');
         setApenasAtrasadas(false);
         mudarSituacao('');
+        mudarTag('');
     };
 
-    const novaOs = () => onNavigate?.('cadastrar-os');
+    // A OS nasce no projeto: o cadastro começa pela tela do projeto
+    const novaOs = () => onNavigate?.('projetos');
     const editarOs = (os: OrdemServicoResponse) => navigate(montarCaminho('editar-os', { id: os.id }));
 
     const handleConfirmarDesativacao = async () => {
@@ -120,7 +133,7 @@ export const ListarOrdemServico: React.FC<ListarOrdemServicoProps> = ({ onNaviga
             if (ordens.length === 1 && pagina > 1) {
                 setPagina(p => p - 1);
             } else {
-                await carregarOrdens(pagina, situacaoId);
+                await carregarOrdens(pagina, situacaoId, tagId);
             }
         } catch (err) {
             setFeedback({ type: 'error', message: err instanceof Error ? err.message : 'Erro ao desativar a Ordem de Serviço.' });
@@ -145,7 +158,7 @@ export const ListarOrdemServico: React.FC<ListarOrdemServicoProps> = ({ onNaviga
                     <div className="estado-lista-icone">⚠️</div>
                     <h3>Erro na Conexão com a API</h3>
                     <p>{erro}</p>
-                    <button type="button" onClick={() => carregarOrdens(pagina, situacaoId)} className="vital-btn vital-btn-primary">
+                    <button type="button" onClick={() => carregarOrdens(pagina, situacaoId, tagId)} className="vital-btn vital-btn-primary">
                         🔄 Tentar Novamente
                     </button>
                 </div>
@@ -153,7 +166,7 @@ export const ListarOrdemServico: React.FC<ListarOrdemServicoProps> = ({ onNaviga
         }
 
         if (ordensFiltradas.length === 0) {
-            const filtrando = filtrandoLocal || situacaoId !== null;
+            const filtrando = filtrandoLocal || situacaoId !== null || tagId !== null;
             return (
                 <div className="estado-lista">
                     <div className="estado-lista-icone">📋</div>
@@ -169,7 +182,7 @@ export const ListarOrdemServico: React.FC<ListarOrdemServicoProps> = ({ onNaviga
                         </button>
                     ) : podeCriar && (
                         <button type="button" className="vital-btn vital-btn-primary" onClick={novaOs}>
-                            + Cadastrar Primeira OS
+                            Ir para Projetos
                         </button>
                     )}
                 </div>
@@ -199,7 +212,7 @@ export const ListarOrdemServico: React.FC<ListarOrdemServicoProps> = ({ onNaviga
                     <div className="cliente-header-acoes">
                         <button
                             type="button"
-                            onClick={() => carregarOrdens(pagina, situacaoId)}
+                            onClick={() => carregarOrdens(pagina, situacaoId, tagId)}
                             disabled={loading}
                             className="vital-btn vital-btn-secondary"
                             title="Atualizar lista"
@@ -207,8 +220,8 @@ export const ListarOrdemServico: React.FC<ListarOrdemServicoProps> = ({ onNaviga
                             🔄 Atualizar
                         </button>
                         {podeCriar && (
-                            <button type="button" onClick={novaOs} className="vital-btn vital-btn-primary">
-                                + Nova Ordem de Serviço
+                            <button type="button" onClick={novaOs} className="vital-btn vital-btn-primary" title="A OS é criada dentro do projeto">
+                                + Nova OS (pelo projeto)
                             </button>
                         )}
                     </div>
@@ -249,6 +262,17 @@ export const ListarOrdemServico: React.FC<ListarOrdemServicoProps> = ({ onNaviga
                                 <option key={s.id} value={s.id}>{s.nome}</option>
                             ))}
                         </select>
+                        <select
+                            className="vital-input sem-icone"
+                            value={tagId ?? ''}
+                            onChange={e => mudarTag(e.target.value)}
+                            aria-label="Filtrar por tag"
+                        >
+                            <option value="">Todas as tags</option>
+                            {tags.map(t => (
+                                <option key={t.id} value={t.id}>{t.nome}</option>
+                            ))}
+                        </select>
                         <label className="checkbox-label">
                             <input type="checkbox" checked={apenasAtrasadas} onChange={e => setApenasAtrasadas(e.target.checked)} />
                             Apenas atrasadas
@@ -258,7 +282,7 @@ export const ListarOrdemServico: React.FC<ListarOrdemServicoProps> = ({ onNaviga
                     {filtrandoLocal && (
                         <p className="cliente-busca-dica">
                             Busca e "Apenas atrasadas" consideram as {ordens.length} OS desta página
-                            {situacaoId !== null ? ' (já filtradas pela situação)' : ''}.
+                            {situacaoId !== null || tagId !== null ? ' (já filtradas pela situação e pela tag)' : ''}.
                         </p>
                     )}
                 </div>
@@ -281,6 +305,7 @@ export const ListarOrdemServico: React.FC<ListarOrdemServicoProps> = ({ onNaviga
                     <OsDetalhesModal
                         os={osDetalhes}
                         onFechar={() => setOsDetalhes(null)}
+                        onAlterada={() => carregarOrdens(pagina, situacaoId, tagId)}
                         onEditar={podeEditar ? os => {
                             setOsDetalhes(null);
                             editarOs(os);

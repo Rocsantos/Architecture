@@ -4,7 +4,6 @@ import {
     DefaultValuePipe,
     Delete,
     Get,
-    HttpException,
     HttpStatus,
     Param,
     ParseIntPipe,
@@ -16,6 +15,7 @@ import {
 import { ApiBearerAuth, ApiBody, ApiOperation, ApiParam, ApiQuery, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../../auth/jwt-auth.guard.js';
 import { ENTIDADE, RequerPermissao } from '../../auth/permissao.guard.js';
+import { responder } from '../../utils/responder.js';
 import ResponseDTO from '../../utils/responseDTO.js';
 import { IModeloContrato, IModeloContratoParcial, ModeloContratoService } from './modeloContrato.service.js';
 
@@ -41,7 +41,7 @@ export class ModeloContratoController {
         @Query('tipoServicoId', new ParseIntPipe({ optional: true })) tipoServicoId?: number,
         @Query('titulo') titulo?: string,
     ) {
-        return this.responder(HttpStatus.OK, 'Modelos encontrados.', async () => {
+        return responder(HttpStatus.OK, 'Modelos encontrados.', async () => {
             const { modelos, total } = await this.modeloContratoService.modeloContratoBuscarTodos(pagina, tamanho, { tipoServicoId, titulo });
             return new ResponseDTO(HttpStatus.OK, 'Modelos encontrados.', modelos, pagina, tamanho, total);
         });
@@ -51,7 +51,7 @@ export class ModeloContratoController {
     @ApiResponse({ status: 200, description: 'Campos de mesclagem' })
     @Get('campos')
     async modeloContratoBuscarCampos() {
-        return this.responder(HttpStatus.OK, 'Campos de mesclagem.', async () => this.modeloContratoService.modeloContratoBuscarCampos());
+        return responder(HttpStatus.OK, 'Campos de mesclagem.', async () => this.modeloContratoService.modeloContratoBuscarCampos());
     }
 
     @ApiOperation({ summary: 'Busca um modelo por ID, com o texto' })
@@ -60,7 +60,7 @@ export class ModeloContratoController {
     @ApiResponse({ status: 404, description: 'Modelo não encontrado' })
     @Get(':id')
     async modeloContratoBuscarPorId(@Param('id', ParseIntPipe) id: number) {
-        return this.responder(HttpStatus.OK, 'Modelo encontrado.', () => this.modeloContratoService.modeloContratoBuscarPorId(id));
+        return responder(HttpStatus.OK, 'Modelo encontrado.', () => this.modeloContratoService.modeloContratoBuscarPorId(id));
     }
 
     @ApiOperation({ summary: 'Cadastra um modelo de contrato' })
@@ -71,7 +71,7 @@ export class ModeloContratoController {
     @RequerPermissao(ENTIDADE.MODELO_CONTRATO, 'criar')
     @Post()
     async modeloContratoCadastrar(@Body() data: IModeloContrato) {
-        return this.responder(HttpStatus.CREATED, 'Modelo cadastrado.', () => this.modeloContratoService.modeloContratoCadastrar(data));
+        return responder(HttpStatus.CREATED, 'Modelo cadastrado.', () => this.modeloContratoService.modeloContratoCadastrar(data));
     }
 
     @ApiOperation({ summary: 'Atualiza um modelo. Contratos e versões já gerados não mudam' })
@@ -83,7 +83,7 @@ export class ModeloContratoController {
     @RequerPermissao(ENTIDADE.MODELO_CONTRATO, 'editar')
     @Put(':id')
     async modeloContratoAtualizar(@Param('id', ParseIntPipe) id: number, @Body() data: IModeloContratoParcial) {
-        return this.responder(HttpStatus.OK, 'Modelo atualizado.', () => this.modeloContratoService.modeloContratoAtualizar(id, data));
+        return responder(HttpStatus.OK, 'Modelo atualizado.', () => this.modeloContratoService.modeloContratoAtualizar(id, data));
     }
 
     @ApiOperation({ summary: 'Desativa um modelo. Contratos que já o usam continuam ligados a ele' })
@@ -93,18 +93,6 @@ export class ModeloContratoController {
     @RequerPermissao(ENTIDADE.MODELO_CONTRATO, 'excluir')
     @Delete(':id')
     async modeloContratoDeletar(@Param('id', ParseIntPipe) id: number) {
-        return this.responder(HttpStatus.OK, 'Modelo desativado.', () => this.modeloContratoService.modeloContratoDeletar(id));
-    }
-
-    /** Monta a resposta em ResponseDTO, mantendo o status HTTP correto nos erros. */
-    private async responder(status: number, mensagem: string, acao: () => Promise<unknown>) {
-        try {
-            const resultado = await acao();
-            return resultado instanceof ResponseDTO ? resultado : new ResponseDTO(status, mensagem, resultado);
-        } catch (erro) {
-            const statusErro = erro instanceof HttpException ? erro.getStatus() : HttpStatus.INTERNAL_SERVER_ERROR;
-            const mensagemErro = erro instanceof Error ? erro.message : 'Erro inesperado';
-            throw new HttpException(new ResponseDTO(statusErro, mensagemErro, null), statusErro);
-        }
+        return responder(HttpStatus.OK, 'Modelo desativado.', () => this.modeloContratoService.modeloContratoDeletar(id));
     }
 }

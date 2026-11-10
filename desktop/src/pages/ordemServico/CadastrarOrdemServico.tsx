@@ -2,11 +2,11 @@ import React from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import MainLayout from '../../components/layouts/MainLayout';
 import { Alert } from '../../components/ui/Alert';
-import { montarCaminho, ROUTE_PATHS } from '../../routes/paths';
+import { montarCaminho } from '../../routes/paths';
 import { useAuth } from '../../services/auth.context';
 import { pode } from '../../services/permissoes.service';
 import { useOsForm } from './hooks/useOsForm';
-import { SecaoClienteOs, SecaoDadosOs, SecaoPrazosOs, SecaoServicosOs } from './components/SecoesOs';
+import { SecaoClienteOs, SecaoDadosOs, SecaoPrazosOs, SecaoProjetoOs, SecaoServicosOs } from './components/SecoesOs';
 
 interface CadastrarOrdemServicoProps {
     onNavigate?: (view: string) => void;
@@ -18,20 +18,23 @@ interface EstadoRotaOs {
 }
 
 export const CadastrarOrdemServico: React.FC<CadastrarOrdemServicoProps> = ({ onNavigate }) => {
-    const { id } = useParams<{ id: string }>();
+    // Cadastro: /projetos/:projetoId/os/cadastrar. Edição: /os/:id/editar
+    const { id, projetoId: projetoParam } = useParams<{ id: string; projetoId: string }>();
     const navigate = useNavigate();
     const location = useLocation();
     const { user } = useAuth();
 
     // /os/cadastrar → null; /os/:id/editar → id numérico (NaN se inválido)
     const osId = id === undefined ? null : Number(id);
-    const idInvalido = osId !== null && !(Number.isInteger(osId) && osId > 0);
+    const projetoId = projetoParam === undefined ? null : Number(projetoParam);
+    const valido = (n: number | null) => n === null || (Number.isInteger(n) && n > 0);
+    const idInvalido = !valido(osId) || !valido(projetoId);
 
     const {
-        form, handleChange, osAtual, modoEdicao, cliente, selecionarCliente, catalogos, usuarioLogadoId,
+        form, handleChange, osAtual, modoEdicao, projeto, cliente, selecionarCliente, catalogos, usuarioLogadoId,
         carregando, erroCarregamento, recarregar, salvando, status, fecharStatus,
         adicionarServico, alterarServico, removerServico, submit, limpar,
-    } = useOsForm(idInvalido ? null : osId, {
+    } = useOsForm(idInvalido ? null : osId, idInvalido ? null : projetoId, {
         mensagemInicial: (location.state as EstadoRotaOs | null)?.mensagem,
         onCriado: os => {
             const estado: EstadoRotaOs = { mensagem: `Ordem de Serviço #${os.id} cadastrada com sucesso!` };
@@ -39,8 +42,8 @@ export const CadastrarOrdemServico: React.FC<CadastrarOrdemServicoProps> = ({ on
         },
     });
 
-    const voltar = () => onNavigate?.('listar-os');
-    const novaOs = () => navigate(ROUTE_PATHS['cadastrar-os']);
+    const voltar = () => onNavigate?.(projeto ? montarCaminho('detalhe-projeto', { id: projeto.id }) : 'listar-os');
+    const novaOs = () => projeto && navigate(montarCaminho('cadastrar-os', { projetoId: projeto.id }));
 
     const renderConteudo = () => {
         if (idInvalido) {
@@ -48,8 +51,8 @@ export const CadastrarOrdemServico: React.FC<CadastrarOrdemServicoProps> = ({ on
                 <div className="dashboard-panel-card estado-lista">
                     <div className="estado-lista-icone">⚠️</div>
                     <h3>Endereço inválido</h3>
-                    <p>"{id}" não é um número de Ordem de Serviço válido.</p>
-                    <button type="button" className="vital-btn vital-btn-primary" onClick={novaOs}>+ Nova Ordem de Serviço</button>
+                    <p>"{id ?? projetoParam}" não é um número válido.</p>
+                    <button type="button" className="vital-btn vital-btn-primary" onClick={() => onNavigate?.('projetos')}>Ver Projetos</button>
                 </div>
             );
         }
@@ -76,8 +79,10 @@ export const CadastrarOrdemServico: React.FC<CadastrarOrdemServicoProps> = ({ on
 
         return (
             <form onSubmit={submit} className="cliente-form">
-                <SecaoClienteOs form={form} onChange={handleChange} cliente={cliente} onSelecionarCliente={selecionarCliente} />
-                <SecaoDadosOs form={form} onChange={handleChange} catalogos={catalogos} usuarioLogadoId={usuarioLogadoId} />
+                {projeto
+                    ? <SecaoProjetoOs projeto={projeto} />
+                    : <SecaoClienteOs form={form} onChange={handleChange} cliente={cliente} onSelecionarCliente={selecionarCliente} />}
+                <SecaoDadosOs form={form} onChange={handleChange} catalogos={catalogos} usuarioLogadoId={usuarioLogadoId} modoEdicao={modoEdicao} />
                 <SecaoPrazosOs form={form} onChange={handleChange} modoEdicao={modoEdicao} />
                 <SecaoServicosOs
                     servicos={form.servicos}
@@ -120,18 +125,18 @@ export const CadastrarOrdemServico: React.FC<CadastrarOrdemServicoProps> = ({ on
                         <p className="welcome-subtitle">
                             {modoEdicao
                                 ? 'Alterações nos serviços substituem a lista atual: itens removidos são desativados.'
-                                : 'Cadastro da OS com cliente, imóvel, equipe, prazos e serviços contratados.'}
+                                : 'A OS nasce no projeto, com o cliente e o imóvel do contrato. O checklist vem das etapas dos serviços.'}
                         </p>
                     </div>
 
                     <div className="cliente-header-acoes">
-                        {modoEdicao && (
+                        {modoEdicao && projeto && pode(user, 'OS', 'criar') && (
                             <button type="button" className="vital-btn vital-btn-secondary" onClick={novaOs}>
-                                + Nova OS
+                                + Nova OS no projeto
                             </button>
                         )}
                         <button type="button" className="vital-btn vital-btn-secondary" onClick={voltar}>
-                            ← Ver Ordens de Serviço
+                            {projeto ? '← Ver Projeto' : '← Ver Ordens de Serviço'}
                         </button>
                     </div>
                 </header>

@@ -116,7 +116,7 @@ O acesso é definido por área e por nível. O padrão vem do papel e pode ser r
 1. **Correções** que travam o fluxo atual (rotas do desktop, autenticação, validação, linha do tempo).
 2. **Papéis e permissões.**
 3. **Contratos**, com modelos, versões e aditivos. Feito no [ADR 007](architecture/007-contratos.md).
-4. **Projeto e OS**, com OS sugeridas, checklist de etapas e aprovação do revisor.
-5. **Visões da linha do tempo.**
+4. **Projeto e OS**, com OS sugeridas, checklist de etapas e aprovação do revisor. Feito no [ADR 008](architecture/008-projeto-e-os.md).
+5. **Visões da linha do tempo**, com Gantt, linha do tempo por usuário, painel de prazos, Kanban e tags. Feito no [ADR 009](architecture/009-visoes-da-linha-do-tempo.md).
 
 Cada passo terá o seu ADR em [Arquitetura](architecture/001-configuracoes-plataforma.md).

@@ -11,7 +11,7 @@ const CLASSE: Record<CodigoSituacaoContrato, string> = {
 export const PROXIMO_PASSO: Record<CodigoSituacaoContrato, string> = {
     RASCUNHO: 'Gere a primeira versão do texto a partir do modelo.',
     AGUARDANDO_ASSINATURA: 'Gere o PDF da última versão, colete a assinatura e envie o PDF assinado. Uma mudança no texto gera uma nova versão.',
-    ASSINADO: 'Contrato assinado. Uma mudança agora entra por aditivo.',
+    ASSINADO: 'Contrato assinado. Uma mudança agora entra por aditivo. O projeto nasce deste contrato.',
 };
 
 export const SituacaoContratoBadge: React.FC<{ situacao: ISituacaoContrato }> = ({ situacao }) => (

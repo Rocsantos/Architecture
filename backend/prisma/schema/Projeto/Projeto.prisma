@@ -1,0 +1,16 @@
+/// Nasce de um contrato assinado, na relação 1:1 (regra 2). Cliente e imóvel vêm do contrato.
+model Projeto {
+  id           Int       @id @default(autoincrement()) @db.Int
+  contratoId   Int       @unique @db.Int
+  titulo       String    @db.VarChar(100)
+  observacao   String?   @db.VarChar(255)
+  ativo        Boolean   @default(true) @db.TinyInt
+  criadoEm     DateTime  @default(now())
+  atualizadoEm DateTime? @updatedAt
+
+  contrato Contrato @relation("PROJETO_CONTRATO_FK", fields: [contratoId], references: [id])
+
+  ordensDeServico OrdemDeServico[] @relation("OS_PROJETO_FK")
+
+  @@map("Projeto")
+}

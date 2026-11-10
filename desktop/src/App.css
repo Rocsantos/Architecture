@@ -2558,3 +2558,858 @@ select {
         grid-template-columns: 1fr;
     }
 }
+
+/* ==========================================================================
+   Projetos, OS (situação e checklist) e Etapas
+   ========================================================================== */
+.os-sugeridas {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.os-sugerida {
+    padding: 0.9rem 1rem;
+    background: var(--bg-input);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+}
+
+.os-sugerida.is-ignorada {
+    opacity: 0.6;
+}
+
+.os-sugerida-cabecalho {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 0.5rem;
+}
+
+.os-sugerida-datas {
+    grid-column: 1 / -1;
+}
+
+.checklist-progresso {
+    height: 6px;
+    border-radius: 9999px;
+    background: var(--border-color);
+    overflow: hidden;
+}
+
+.checklist-progresso-barra {
+    height: 100%;
+    background: var(--accent-emerald);
+    transition: width 0.2s ease;
+}
+
+.checklist-os {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+}
+
+.checklist-os .checkbox-label {
+    align-items: flex-start;
+}
+
+.checklist-os li.is-concluido .cel-texto {
+    text-decoration: line-through;
+    color: var(--text-muted);
+}
+
+.situacao-os-form {
+    margin-top: 0.5rem;
+    align-items: end;
+}
+
+.situacao-os-acao {
+    display: flex;
+    align-items: flex-end;
+    padding-bottom: 0.15rem;
+}
+
+.historico-situacao {
+    margin-top: 1rem;
+}
+
+.historico-situacao li.tem-ressalva::before {
+    border-color: var(--accent-gold);
+}
+
+.historico-ressalva {
+    margin-top: 0.25rem;
+    padding: 0.4rem 0.6rem;
+    border-left: 3px solid var(--accent-gold);
+    background: color-mix(in srgb, var(--accent-gold) 10%, transparent);
+    color: var(--text-secondary);
+    font-size: 0.85rem;
+    border-radius: var(--radius-sm);
+}
+
+.lista-etapas {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.lista-etapas li {
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+    padding: 0.75rem 1rem;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.lista-etapas li:last-child {
+    border-bottom: none;
+}
+
+.lista-etapas-numero {
+    flex: 0 0 1.8rem;
+    height: 1.8rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 9999px;
+    background: color-mix(in srgb, var(--primary) 12%, transparent);
+    color: var(--primary);
+    font-weight: 700;
+    font-size: 0.85rem;
+}
+
+.lista-etapas-texto {
+    flex: 1;
+    min-width: 0;
+}
+
+/* ==========================================================================
+   Tags e visões da linha do tempo: filtros, Gantt, Kanban e painel de prazos (ADR 009)
+   As cores vindas do banco (situação, tag) chegam por variável CSS e só pintam fundo,
+   borda e marcador. O texto usa a cor do tema, legível nos dois temas.
+   ========================================================================== */
+.texto-alerta {
+    color: var(--status-offline);
+}
+
+.badge-tag {
+    --tag-cor: var(--text-muted);
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0.1rem 0.5rem;
+    border-radius: 9999px;
+    border: 1px solid color-mix(in srgb, var(--tag-cor) 55%, transparent);
+    background: color-mix(in srgb, var(--tag-cor) 16%, transparent);
+    color: var(--text-primary);
+    font-size: 0.7rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.badge-tag::before {
+    content: '';
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 9999px;
+    background: var(--tag-cor);
+}
+
+.lista-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem;
+    margin-top: 0.3rem;
+}
+
+.tags-os {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+}
+
+.tags-os .lista-tags {
+    margin-top: 0;
+}
+
+.tags-os-edicao {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+}
+
+.tag-cor-campo {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.tag-cor-seletor {
+    width: 3rem;
+    height: 2.4rem;
+    padding: 0.15rem;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-sm);
+    background: var(--bg-input);
+    cursor: pointer;
+}
+
+/* Filtros das visões */
+.filtros-visao {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.filtros-visao-papel {
+    min-width: 200px;
+}
+
+.filtros-visao-periodo {
+    display: flex;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+}
+
+.filtros-visao-periodo label {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.82rem;
+    color: var(--text-secondary);
+}
+
+.filtros-visao-chips {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+}
+
+.filtros-visao-rotulo {
+    min-width: 4.5rem;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+}
+
+.filtros-visao-limpar {
+    margin-left: auto;
+}
+
+.chip-filtro {
+    --chip-cor: var(--text-muted);
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.2rem 0.65rem;
+    border-radius: 9999px;
+    border: 1px solid color-mix(in srgb, var(--chip-cor) 45%, var(--border-color));
+    background: transparent;
+    color: var(--text-secondary);
+    font-size: 0.75rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease;
+}
+
+.chip-filtro::before {
+    content: '';
+    width: 0.55rem;
+    height: 0.55rem;
+    border-radius: 9999px;
+    background: var(--chip-cor);
+}
+
+.chip-filtro:hover {
+    color: var(--text-primary);
+}
+
+.chip-filtro.is-ativo {
+    background: color-mix(in srgb, var(--chip-cor) 20%, transparent);
+    border-color: var(--chip-cor);
+    color: var(--text-primary);
+}
+
+.chip-filtro:focus-visible {
+    outline: 2px solid var(--border-focus);
+    outline-offset: 1px;
+}
+
+/* Gantt */
+.gantt {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.gantt-ferramentas {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.gantt-escalas {
+    display: inline-flex;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-sm);
+    overflow: hidden;
+}
+
+.gantt-escalas button {
+    padding: 0.3rem 0.8rem;
+    border: none;
+    border-right: 1px solid var(--border-color);
+    background: var(--bg-surface);
+    color: var(--text-secondary);
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.gantt-escalas button:last-child {
+    border-right: none;
+}
+
+.gantt-escalas button.is-ativa {
+    background: color-mix(in srgb, var(--primary) 14%, var(--bg-surface));
+    color: var(--primary);
+}
+
+.gantt-legenda {
+    font-size: 0.75rem;
+    color: var(--text-muted);
+}
+
+.gantt-rolagem {
+    overflow: auto;
+    max-height: 70vh;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    background: var(--bg-surface);
+}
+
+.gantt-tabela {
+    --gantt-rotulo: 260px;
+    position: relative;
+    min-width: 100%;
+}
+
+.gantt-cabecalho,
+.gantt-linha,
+.gantt-grupo {
+    display: flex;
+}
+
+.gantt-cabecalho {
+    position: sticky;
+    top: 0;
+    z-index: 4;
+    background: var(--bg-surface-elevated);
+    border-bottom: 1px solid var(--border-color);
+}
+
+.gantt-rotulo {
+    position: sticky;
+    left: 0;
+    z-index: 2;
+    flex: 0 0 var(--gantt-rotulo);
+    width: var(--gantt-rotulo);
+    padding: 0.4rem 0.75rem;
+    overflow: hidden;
+    background: var(--bg-surface);
+    border-right: 1px solid var(--border-color);
+}
+
+.gantt-canto {
+    z-index: 5;
+    display: flex;
+    align-items: flex-end;
+    background: var(--bg-surface-elevated);
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+}
+
+.gantt-rotulo-os {
+    display: flex;
+    flex-direction: column;
+    gap: 0.1rem;
+    border-top: none;
+    border-bottom: none;
+    border-left: none;
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
+    font: inherit;
+}
+
+.gantt-rotulo-os .cel-principal,
+.gantt-rotulo-os .cel-sub {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.gantt-rotulo-os:hover .cel-principal {
+    color: var(--primary);
+}
+
+.gantt-escala-linha {
+    position: relative;
+    height: 1.5rem;
+}
+
+.gantt-marca {
+    position: absolute;
+    top: 0;
+    height: 100%;
+    padding: 0.2rem 0.3rem;
+    border-left: 1px solid var(--border-color);
+    font-size: 0.7rem;
+    color: var(--text-secondary);
+    white-space: nowrap;
+    overflow: hidden;
+}
+
+.gantt-marca.is-destaque {
+    background: color-mix(in srgb, var(--text-muted) 10%, transparent);
+}
+
+.gantt-grupo {
+    border-bottom: 1px solid var(--border-color);
+    background: var(--bg-input);
+}
+
+.gantt-grupo .gantt-rotulo {
+    flex: 0 0 auto;
+    width: auto;
+    max-width: 100vw;
+    background: var(--bg-input);
+    border-right: none;
+    font-weight: 700;
+    font-size: 0.82rem;
+    color: var(--text-primary);
+    white-space: nowrap;
+}
+
+.gantt-linha {
+    min-height: 2.6rem;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.gantt-trilha {
+    position: relative;
+    flex: 0 0 auto;
+    background-image: linear-gradient(to right, var(--border-color) 1px, transparent 1px);
+    background-size: var(--gantt-passo) 100%;
+}
+
+.gantt-barra {
+    --barra-cor: var(--text-muted);
+    position: absolute;
+    top: 0.45rem;
+    bottom: 0.45rem;
+    display: flex;
+    align-items: center;
+    padding: 0 0.4rem;
+    overflow: hidden;
+    border: none;
+    border-left: 3px solid var(--barra-cor);
+    border-radius: var(--radius-sm);
+    background: color-mix(in srgb, var(--barra-cor) 30%, var(--bg-surface));
+    color: var(--text-primary);
+    font: inherit;
+    font-size: 0.72rem;
+    font-weight: 600;
+    text-align: left;
+    cursor: pointer;
+}
+
+.gantt-barra:hover,
+.gantt-barra:focus-visible {
+    outline: 2px solid var(--border-focus);
+    outline-offset: 1px;
+    z-index: 1;
+}
+
+.gantt-barra.is-vencida {
+    box-shadow: inset 0 0 0 2px var(--status-offline);
+}
+
+.gantt-barra.is-concluida {
+    opacity: 0.6;
+}
+
+.gantt-barra.is-cortada-inicio {
+    border-left-style: dashed;
+}
+
+.gantt-barra.is-marco {
+    width: 14px;
+    padding: 0;
+    border: none;
+    background: transparent;
+    overflow: visible;
+    justify-content: center;
+}
+
+.gantt-barra.is-marco::before {
+    content: '';
+    width: 10px;
+    height: 10px;
+    transform: rotate(45deg);
+    background: var(--barra-cor);
+    border: 1px solid var(--bg-surface);
+}
+
+.gantt-barra.is-marco.is-vencida {
+    box-shadow: none;
+}
+
+.gantt-barra.is-marco.is-vencida::before {
+    outline: 2px solid var(--status-offline);
+}
+
+.gantt-barra-texto {
+    position: relative;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.gantt-barra-progresso {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    height: 3px;
+    background: var(--barra-cor);
+}
+
+.gantt-hoje {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    background: var(--status-offline);
+    opacity: 0.7;
+    z-index: 3;
+    pointer-events: none;
+}
+
+/* Cores fixas das categorias (painel e Kanban) */
+.painel-barra-categorias > *,
+.painel-legenda > li,
+.kanban-coluna {
+    --categoria-cor: var(--border-color);
+}
+
+.painel-barra-categorias > .is-a-fazer,
+.painel-legenda > li.is-a-fazer,
+.kanban-coluna.is-a-fazer {
+    --categoria-cor: var(--text-muted);
+}
+
+.painel-barra-categorias > .is-em-andamento,
+.painel-legenda > li.is-em-andamento,
+.kanban-coluna.is-em-andamento {
+    --categoria-cor: var(--primary);
+}
+
+.painel-barra-categorias > .is-em-revisao,
+.painel-legenda > li.is-em-revisao,
+.kanban-coluna.is-em-revisao {
+    --categoria-cor: var(--accent-purple);
+}
+
+.painel-barra-categorias > .is-concluida,
+.painel-legenda > li.is-concluida,
+.kanban-coluna.is-concluida {
+    --categoria-cor: var(--accent-emerald);
+}
+
+.painel-barra-categorias > .is-atrasada,
+.painel-legenda > li.is-atrasada,
+.kanban-coluna.is-atrasada {
+    --categoria-cor: var(--status-offline);
+}
+
+/* Kanban */
+.kanban {
+    display: flex;
+    gap: 1rem;
+    overflow-x: auto;
+    padding-bottom: 0.5rem;
+    align-items: flex-start;
+}
+
+.kanban-coluna {
+    flex: 0 0 280px;
+    display: flex;
+    flex-direction: column;
+    max-height: 72vh;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-color);
+    border-top: 4px solid var(--coluna-cor, var(--categoria-cor));
+    border-radius: var(--radius-md);
+    transition: opacity 0.15s ease, box-shadow 0.15s ease;
+}
+
+.kanban-coluna.is-bloqueada {
+    opacity: 0.45;
+}
+
+.kanban-coluna.is-permitida {
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary) 35%, transparent);
+}
+
+.kanban-coluna.is-sobre {
+    box-shadow: 0 0 0 3px var(--border-focus);
+    background: color-mix(in srgb, var(--primary) 6%, var(--bg-surface));
+}
+
+.kanban-coluna-cabecalho {
+    display: flex;
+    flex-direction: column;
+    gap: 0.1rem;
+    padding: 0.7rem 0.9rem;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.kanban-coluna-titulo {
+    font-weight: 700;
+    font-size: 0.88rem;
+    color: var(--text-primary);
+}
+
+.kanban-coluna-categoria {
+    font-size: 0.72rem;
+    color: var(--text-muted);
+}
+
+.kanban-cartoes {
+    list-style: none;
+    margin: 0;
+    padding: 0.6rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    overflow-y: auto;
+    min-height: 4rem;
+}
+
+.kanban-vazia {
+    padding: 0.75rem;
+    text-align: center;
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    border: 1px dashed var(--border-color);
+    border-radius: var(--radius-sm);
+}
+
+.kanban-cartao {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    padding: 0.65rem 0.75rem;
+    background: var(--bg-surface-elevated);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-sm);
+    box-shadow: var(--shadow-sm);
+}
+
+.kanban-cartao.is-movel {
+    cursor: grab;
+}
+
+.kanban-cartao.is-arrastando {
+    opacity: 0.5;
+}
+
+.kanban-cartao.is-vencida {
+    box-shadow: inset 3px 0 0 var(--status-offline), var(--shadow-sm);
+}
+
+.kanban-cartao-abrir {
+    display: flex;
+    flex-direction: column;
+    gap: 0.1rem;
+    padding: 0;
+    border: none;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.kanban-cartao-abrir:hover .cel-principal {
+    color: var(--primary);
+}
+
+.kanban-cartao .lista-tags {
+    margin-top: 0;
+}
+
+.kanban-cartao-rodape {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+}
+
+.kanban-cartao-rodape .badge-prazo {
+    margin-top: 0;
+}
+
+/* Painel de prazos (tela Início) */
+.painel-prazos {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
+.painel-prazos-topo {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    flex-wrap: wrap;
+}
+
+.painel-prazos-topo .cliente-header-acoes {
+    margin-left: auto;
+}
+
+.painel-metrica.is-vencida .metric-value {
+    color: var(--status-offline);
+}
+
+.painel-metrica.is-hoje .metric-value {
+    color: var(--accent-gold);
+}
+
+.painel-metrica.is-proximos .metric-value {
+    color: var(--primary);
+}
+
+.painel-metrica.is-revisao .metric-value {
+    color: var(--accent-purple);
+}
+
+.painel-categorias {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.painel-barra-categorias {
+    display: flex;
+    height: 12px;
+    border-radius: 9999px;
+    overflow: hidden;
+    background: var(--border-color);
+}
+
+.painel-barra-categorias > span {
+    flex-basis: 0;
+    background: var(--categoria-cor);
+}
+
+.painel-legenda {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.25rem;
+    font-size: 0.82rem;
+    color: var(--text-secondary);
+}
+
+.painel-legenda > li {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+}
+
+.painel-legenda > li::before {
+    content: '';
+    width: 0.65rem;
+    height: 0.65rem;
+    border-radius: 3px;
+    background: var(--categoria-cor);
+}
+
+.painel-grupos {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 1rem;
+    align-items: start;
+}
+
+.painel-grupo {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+    border-top: 3px solid var(--border-color);
+}
+
+.painel-grupo.is-vencida {
+    border-top-color: var(--status-offline);
+}
+
+.painel-grupo.is-hoje {
+    border-top-color: var(--accent-gold);
+}
+
+.painel-grupo.is-proximos {
+    border-top-color: var(--primary);
+}
+
+.painel-lista {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    max-height: 420px;
+    overflow-y: auto;
+}
+
+.painel-item {
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 0.75rem;
+    padding: 0.55rem 0.7rem;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-sm);
+    background: var(--bg-input);
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.painel-item:hover {
+    border-color: var(--border-focus);
+}
+
+.painel-item-texto {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+    min-width: 0;
+}

@@ -1,7 +1,7 @@
 import React from 'react';
 import type { OrdemServicoResponse } from '../../../services/ordensServico.service';
 import { formatarDataCalendario } from '../../../utils/formatters';
-import { nomeClienteOs, PrazoBadge, SituacaoBadge, statusPrazo } from './OsBadges';
+import { nomeClienteOs, PrazoBadge, SituacaoBadge, statusPrazo, TagsOs } from './OsBadges';
 
 interface OsTabelaProps {
     ordens: OrdemServicoResponse[];
@@ -35,12 +35,14 @@ export const OsTabela: React.FC<OsTabelaProps> = ({ ordens, onDetalhes, onEditar
                             <td>
                                 <div className="cel-principal">{os.titulo}</div>
                                 {os.descricao && <div className="cel-sub texto-truncado" title={os.descricao}>{os.descricao}</div>}
+                                <TagsOs tags={os.tags} />
                             </td>
                             <td>
                                 <div className="cel-texto">{nomeClienteOs(os)}</div>
                                 <div className="cel-sub">
                                     {os.imovel ? `${os.imovel.endereco.cidade} - ${os.imovel.endereco.estado}` : 'Sem imóvel vinculado'}
                                 </div>
+                                <div className="cel-sub">{os.projeto ? `Projeto nº ${os.projeto.id}` : 'Sem projeto'}</div>
                             </td>
                             <td>
                                 <div className="cel-badges" style={{ marginTop: 0 }}>

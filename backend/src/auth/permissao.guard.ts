@@ -27,6 +27,9 @@ export const ENTIDADE = {
     /** Inclui versões, aditivos e o PDF assinado */
     CONTRATO: 'CONTRATO',
     MODELO_CONTRATO: 'MODELO_CONTRATO',
+    PROJETO: 'PROJETO',
+    /** Catálogo de tags. Marcar tags numa OS segue a regra por registro da OS */
+    TAG: 'TAG',
 } as const;
 
 export type Entidade = (typeof ENTIDADE)[keyof typeof ENTIDADE];
@@ -40,6 +43,31 @@ export const PERMISSAO_METADATA = 'permissao';
 interface PermissaoExigida {
     entidade: Entidade;
     acoes: Acao[];
+}
+
+/**
+ * Indica se o cargo do usuário permite alguma das ações na entidade. O cargo ADMIN pode tudo.
+ * Usuário ou cargo inativo não pode nada. Consulta o banco, para que uma mudança de cargo valha na hora.
+ */
+export async function cargoPermite(prisma: PrismaService, usuarioId: string, entidade: Entidade, ...acoes: Acao[]): Promise<boolean> {
+    const usuario = await prisma.usuario.findUnique({
+        where: { id: usuarioId },
+        select: {
+            ativo: true,
+            cargo: {
+                select: {
+                    nome: true,
+                    ativo: true,
+                    permissoes: { where: { permissao: { entidade } } },
+                },
+            },
+        },
+    });
+    const cargo = usuario?.cargo;
+    if (!usuario?.ativo || !cargo?.ativo) return false;
+    if (cargo.nome === CARGO_ADMIN) return true;
+    const permissao = cargo.permissoes[0];
+    return Boolean(permissao && acoes.some(acao => permissao[acao]));
 }
 
 /**
@@ -61,27 +89,8 @@ export class PermissaoGuard implements CanActivate {
         ]);
         const { user } = context.switchToHttp().getRequest();
 
-        const usuario = exigida && user?.id
-            ? await this.prisma.usuario.findUnique({
-                where: { id: user.id },
-                select: {
-                    ativo: true,
-                    cargo: {
-                        select: {
-                            nome: true,
-                            ativo: true,
-                            permissoes: { where: { permissao: { entidade: exigida.entidade } } },
-                        },
-                    },
-                },
-            })
-            : null;
-        const cargo = usuario?.cargo;
-
-        if (usuario?.ativo && cargo?.ativo) {
-            if (cargo.nome === CARGO_ADMIN) return true;
-            const permissao = cargo.permissoes[0];
-            if (permissao && exigida.acoes.some(acao => permissao[acao])) return true;
+        if (exigida && user?.id && await cargoPermite(this.prisma, user.id, exigida.entidade, ...exigida.acoes)) {
+            return true;
         }
         throw new ForbiddenException('Você não tem permissão para realizar esta ação.');
     }

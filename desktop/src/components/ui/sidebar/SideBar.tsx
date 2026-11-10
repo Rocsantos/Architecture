@@ -14,7 +14,11 @@ const SUBPANEL_AUTO_COLLAPSE_KEY = 'vital_subpanel_auto_collapse';
 /** Rotas que pertencem a cada grupo com segundo painel */
 const SUBPANEL_GROUPS = {
     clientes: ['clientes', 'cadastrar-cliente', 'listar-cliente', 'editar-cliente'],
-    servicos: ['servicos', 'cadastrar-tipo-servico', 'listar-os', 'cadastrar-os', 'editar-os'],
+    servicos: [
+        'servicos', 'cadastrar-tipo-servico', 'listar-os', 'cadastrar-os', 'editar-os', 'etapas',
+        'projetos', 'detalhe-projeto', 'editar-projeto', 'cadastrar-projeto',
+        'linha-do-tempo', 'kanban-os', 'tags',
+    ],
     contratos: [
         'contratos', 'cadastrar-contrato', 'detalhe-contrato', 'editar-contrato',
         'modelos-contrato', 'cadastrar-modelo-contrato', 'editar-modelo-contrato',

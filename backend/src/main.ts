@@ -38,6 +38,8 @@ async function bootstrap() {
         .addTag('Cargos', 'Cargos e checklist de permissões por entidade')
         .addTag('Modelos de Contrato', 'Textos com campos de mesclagem por tipo de serviço')
         .addTag('Contratos', 'Contratos, versões seladas, aditivos e PDF assinado')
+        .addTag('Projetos', 'Projeto do contrato assinado e OS sugeridas')
+        .addTag('Tags', 'Catálogo de tags das ordens de serviço')
         .build();
 
     const document = SwaggerModule.createDocument(app, config);

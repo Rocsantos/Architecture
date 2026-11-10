@@ -19,6 +19,7 @@ model Contrato {
   tiposServico ContratoTipoServico[] @relation("CONTRATOTIPOSERVICO_CONTRATO_FK")
   versoes      VersaoContrato[]      @relation("VERSAOCONTRATO_CONTRATO_FK")
   aditivos     AditivoContrato[]     @relation("ADITIVOCONTRATO_CONTRATO_FK")
+  projeto      Projeto?              @relation("PROJETO_CONTRATO_FK")
 
   @@map("Contrato")
 }

@@ -1,9 +1,12 @@
-import { Injectable, BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { ApiProperty, ApiPropertyOptional, PartialType } from '@nestjs/swagger';
 import { Prisma } from '@prisma/client';
 import { Type } from 'class-transformer';
 import { IsArray, IsBoolean, IsDateString, IsInt, IsNotEmpty, IsOptional, IsString, IsUUID, MaxLength, ValidateNested } from 'class-validator';
+import { cargoPermite, ENTIDADE } from '../../auth/permissao.guard.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
+import { hojeNoEscritorio } from '../../utils/datas.js';
+import { CATEGORIA_SITUACAO } from '../situacao/situacao.service.js';
 
 export class IServicoOS {
     @ApiPropertyOptional({ description: 'ID do serviço já vinculado (informar na edição para manter o item)', example: 1 })
@@ -23,11 +26,16 @@ export class IServicoOS {
 }
 
 export class IOrdemDeServico {
-    @ApiProperty({ description: 'ID do cliente da OS', example: 1 })
+    @ApiProperty({ description: 'ID do projeto. Toda OS nova nasce num projeto, e cliente e imóvel vêm do contrato dele', example: 1 })
     @IsInt()
-    clienteId!: number;
+    projetoId!: number;
 
-    @ApiPropertyOptional({ description: 'ID do imóvel (ImovelCliente) do cliente onde o serviço será executado', example: 1, nullable: true })
+    @ApiPropertyOptional({ description: 'Só para OS antiga, sem projeto. Na OS de projeto, vem do contrato', example: 1 })
+    @IsOptional()
+    @IsInt()
+    clienteId?: number;
+
+    @ApiPropertyOptional({ description: 'Só para OS antiga, sem projeto. Na OS de projeto, vem do contrato', example: 1, nullable: true })
     @IsOptional()
     @IsInt()
     imovelId?: number | null;
@@ -40,7 +48,11 @@ export class IOrdemDeServico {
     @IsUUID()
     revisorId!: string;
 
-    @ApiPropertyOptional({ description: 'ID da situação atual da OS', example: 1, nullable: true })
+    @ApiPropertyOptional({
+        description: 'Situação inicial, fora da categoria Concluída. Depois de criada, a situação muda por PUT /os/:id/situacao',
+        example: 1,
+        nullable: true,
+    })
     @IsOptional()
     @IsInt()
     situacaoId?: number | null;
@@ -62,17 +74,22 @@ export class IOrdemDeServico {
     @IsBoolean()
     ativo?: boolean;
 
+    @ApiPropertyOptional({ description: 'Data de início, preenchida à mão (ISO 8601)', example: '2026-11-10', nullable: true })
+    @IsOptional()
+    @IsDateString()
+    dataInicio?: string | null;
+
     @ApiPropertyOptional({ description: 'Data de recebimento (ISO 8601)', example: '2026-11-04', nullable: true })
     @IsOptional()
     @IsDateString()
     dataRecebido?: string | null;
 
-    @ApiPropertyOptional({ description: 'Data de finalização (ISO 8601)', example: '2026-12-20', nullable: true })
+    @ApiPropertyOptional({ description: 'Data de finalização (ISO 8601). Gravada também quando o revisor conclui a OS', example: '2026-12-20', nullable: true })
     @IsOptional()
     @IsDateString()
     dataFinalizacao?: string | null;
 
-    @ApiProperty({ description: 'Data limite / prazo de entrega da OS (ISO 8601)', example: '2026-12-15' })
+    @ApiProperty({ description: 'Prazo de entrega, preenchido à mão (ISO 8601)', example: '2026-12-15' })
     @IsDateString()
     dataPrazo!: string;
 
@@ -89,14 +106,99 @@ export class IOrdemDeServico {
 
 export class IOrdemDeServicoParcial extends PartialType(IOrdemDeServico) { }
 
-export interface IOrdemDeServicoFiltros {
+/** Papel do usuário na OS, para restringir o filtro `usuarioId` */
+export const PAPEL_OS = { RESPONSAVEL: 'responsavel', REVISOR: 'revisor' } as const;
+export type PapelOS = (typeof PAPEL_OS)[keyof typeof PAPEL_OS];
+
+/** Filtros das listas e das visões (Gantt, linha do tempo, Kanban e painel de prazos) */
+export interface IOrdemDeServicoFiltro {
     clienteId?: number;
-    situacaoId?: number;
+    projetoId?: number;
+    /** Responsável ou revisor da OS. `papel` restringe a um dos dois */
+    usuarioId?: string;
+    papel?: PapelOS;
+    /** Qualquer uma das situações */
+    situacaoIds?: number[];
+    /** Códigos de `CategoriaSituacao`, qualquer um deles */
+    categorias?: string[];
+    /** OS com pelo menos uma das tags */
+    tagIds?: number[];
+    /** Só OS fora da categoria Concluída, incluindo as sem situação */
+    abertas?: boolean;
+    /** Período (AAAA-MM-DD): OS cuja faixa início → prazo cruza o período. Sem início, conta só o dia do prazo */
+    de?: string;
+    ate?: string;
+}
+
+/**
+ * Monta o `where` das OS ativas a partir dos filtros. Os critérios se somam (E);
+ * dentro de uma lista (situações, categorias, tags), basta um valor (OU).
+ */
+export function filtroDaOS(filtros: IOrdemDeServicoFiltro): Prisma.OrdemDeServicoWhereInput {
+    if (filtros.de && filtros.ate && filtros.de > filtros.ate) {
+        throw new BadRequestException('O início do período não pode ser depois do fim.');
+    }
+    const criterios: Prisma.OrdemDeServicoWhereInput[] = [];
+    if (filtros.usuarioId) {
+        const usuarioId = filtros.usuarioId;
+        if (filtros.papel === PAPEL_OS.RESPONSAVEL) criterios.push({ responsavelId: usuarioId });
+        else if (filtros.papel === PAPEL_OS.REVISOR) criterios.push({ revisorId: usuarioId });
+        else criterios.push({ OR: [{ responsavelId: usuarioId }, { revisorId: usuarioId }] });
+    }
+    if (filtros.situacaoIds?.length) criterios.push({ situacaoId: { in: filtros.situacaoIds } });
+    if (filtros.categorias?.length) criterios.push({ situacao: { categoria: { codigo: { in: filtros.categorias } } } });
+    if (filtros.tagIds?.length) criterios.push({ tags: { some: { tagId: { in: filtros.tagIds }, tag: { ativo: true } } } });
+    if (filtros.abertas) {
+        criterios.push({ OR: [{ situacaoId: null }, { situacao: { categoria: { codigo: { not: CATEGORIA_SITUACAO.CONCLUIDA } } } }] });
+    }
+    if (filtros.de) criterios.push({ dataPrazo: { gte: new Date(filtros.de) } });
+    if (filtros.ate) {
+        const ate = new Date(filtros.ate);
+        criterios.push({ OR: [{ dataInicio: { lte: ate } }, { dataInicio: null, dataPrazo: { lte: ate } }] });
+    }
+    return {
+        ativo: true,
+        ...(filtros.clienteId && { clienteId: filtros.clienteId }),
+        ...(filtros.projetoId && { projetoId: filtros.projetoId }),
+        ...(criterios.length && { AND: criterios }),
+    };
+}
+
+export class ITagsOS {
+    @ApiProperty({ description: 'IDs das tags ativas da OS. A lista substitui as tags atuais', example: [1, 3], type: [Number] })
+    @IsArray()
+    @IsInt({ each: true })
+    tagIds!: number[];
+}
+
+export class ISituacaoOS {
+    @ApiProperty({ description: 'ID da situação nova', example: 3 })
+    @IsInt()
+    situacaoId!: number;
+
+    @ApiPropertyOptional({ description: 'Ressalva. Obrigatória ao devolver uma OS em revisão para Em andamento', example: 'Faltou a planta de cobertura.' })
+    @IsOptional()
+    @IsString()
+    @MaxLength(500)
+    ressalva?: string;
+}
+
+export class IEtapaChecklist {
+    @ApiProperty({ description: 'Marca (true) ou desmarca (false) o item do checklist', example: true })
+    @IsBoolean()
+    concluida!: boolean;
+}
+
+/** Projeto com o cliente e o imóvel do contrato, de onde a OS herda os dois */
+export interface ProjetoDaOS {
+    id: number;
+    contrato: { clienteId: number; imovelId: number };
 }
 
 const USUARIO_RESUMO = { select: { id: true, username: true, email: true } } as const;
+const SITUACAO_COM_CATEGORIA = { include: { categoria: true } } as const;
 
-const INCLUDE_OS = {
+export const INCLUDE_OS = {
     cliente: {
         select: {
             id: true,
@@ -106,187 +208,463 @@ const INCLUDE_OS = {
         },
     },
     imovel: { include: { endereco: true } },
+    projeto: { select: { id: true, titulo: true, contratoId: true } },
     responsavel: USUARIO_RESUMO,
     revisor: USUARIO_RESUMO,
-    situacao: true,
+    situacao: SITUACAO_COM_CATEGORIA,
+    // Tag desativada some da OS; o vínculo fica e volta se a tag for reativada
+    tags: { where: { tag: { ativo: true } }, include: { tag: true }, orderBy: { tag: { nome: 'asc' } } },
     servicos: { where: { ativo: true }, include: { tipoServico: true } },
-    linhaDoTempo: { include: { etapa: true } },
+    linhaDoTempo: {
+        include: { etapa: true },
+        orderBy: [{ etapa: { tipoServicoId: 'asc' } }, { etapa: { ordem: 'asc' } }, { id: 'asc' }],
+    },
 } satisfies Prisma.OrdemDeServicoInclude;
 
-const CAMPOS_OBRIGATORIOS: (keyof IOrdemDeServico)[] = ['clienteId', 'responsavelId', 'revisorId', 'titulo', 'dataPrazo'];
+const INCLUDE_OS_COMPLETA = {
+    ...INCLUDE_OS,
+    documentos: { include: { documento: true } },
+    historicoSituacao: {
+        include: { usuario: USUARIO_RESUMO, situacaoAnterior: true, situacaoNova: true },
+        orderBy: { id: 'desc' },
+    },
+} satisfies Prisma.OrdemDeServicoInclude;
+
+const SITUACAO_PELA_ROTA = 'A situação muda pela rota PUT /os/:id/situacao, que aplica a regra do revisor.';
+
+/** Quantas OS de cada grupo o painel de prazos devolve. O total vem à parte */
+export const LIMITE_PAINEL = 20;
+const DIA_EM_MS = 86_400_000;
+/** "Próximos dias" do painel: de amanhã até hoje + 7 */
+export const DIAS_PROXIMOS = 7;
 
 @Injectable()
 export class OrdemDeServicoService {
     constructor(private readonly prisma: PrismaService) { }
 
-    async ordemDeServicoBuscarTodos(pagina: number = 1, tamanho: number = 10, filtros: IOrdemDeServicoFiltros = {}) {
-        const skip = (pagina - 1) * tamanho;
-        const where: Prisma.OrdemDeServicoWhereInput = {
-            ativo: true,
-            ...(filtros.clienteId && { clienteId: filtros.clienteId }),
-            ...(filtros.situacaoId && { situacaoId: filtros.situacaoId }),
-        };
-
-        const [total, ordensDeServico] = await Promise.all([
-            this.prisma.ordemDeServico.count({ where }),
-            this.prisma.ordemDeServico.findMany({
-                where,
-                skip,
-                take: tamanho,
-                orderBy: { dataPrazo: 'asc' },
-                include: INCLUDE_OS,
-            }),
-        ]);
-
-        return {
-            total,
-            pagina,
-            tamanho,
-            ordensDeServico,
-        };
+    async ordemDeServicoBuscarTodos(pagina: number = 1, tamanho: number = 10, filtros: IOrdemDeServicoFiltro = {}) {
+        try {
+            const where = filtroDaOS(filtros);
+            const [total, ordensDeServico] = await Promise.all([
+                this.prisma.ordemDeServico.count({ where }),
+                this.prisma.ordemDeServico.findMany({
+                    where,
+                    skip: (pagina - 1) * tamanho,
+                    take: tamanho,
+                    orderBy: [{ dataPrazo: 'asc' }, { id: 'asc' }],
+                    include: INCLUDE_OS,
+                }),
+            ]);
+            return { total, pagina, tamanho, ordensDeServico };
+        } catch (erro) {
+            throw erro;
+        }
     }
 
-    async ordemDeServicoBuscarPorId(id: number, client: Prisma.TransactionClient = this.prisma) {
-        const os = await client.ordemDeServico.findUnique({
-            where: { id },
-            include: {
-                ...INCLUDE_OS,
-                documentos: { include: { documento: true } },
-            },
-        });
+    /**
+     * Painel de prazos das OS abertas (fora da categoria Concluída): atrasadas, vencendo hoje e nos próximos 7 dias,
+     * com as primeiras OS de cada grupo, e o total das OS por categoria. O período e `abertas` não se aplicam.
+     * O atraso é só calculado pela data: o sistema não muda a situação (regra 6).
+     */
+    async ordemDeServicoBuscarPrazos(filtros: IOrdemDeServicoFiltro = {}) {
+        try {
+            const hoje = hojeNoEscritorio();
+            const limiteProximos = new Date(hoje.getTime() + DIAS_PROXIMOS * DIA_EM_MS);
+            const base = filtroDaOS({ ...filtros, abertas: false, de: undefined, ate: undefined });
+            const abertas = filtroDaOS({ ...filtros, abertas: true, de: undefined, ate: undefined });
 
-        if (!os) {
-            throw new NotFoundException(`Ordem de Serviço com ID ${id} não encontrada.`);
+            const grupo = async (dataPrazo: Prisma.DateTimeFilter) => {
+                const where: Prisma.OrdemDeServicoWhereInput = { AND: [abertas, { dataPrazo }] };
+                const [total, ordens] = await Promise.all([
+                    this.prisma.ordemDeServico.count({ where }),
+                    this.prisma.ordemDeServico.findMany({
+                        where,
+                        take: LIMITE_PAINEL,
+                        orderBy: [{ dataPrazo: 'asc' }, { id: 'asc' }],
+                        include: INCLUDE_OS,
+                    }),
+                ]);
+                return { total, ordens };
+            };
+
+            const [atrasadas, venceHoje, proximosDias, porSituacao, categorias] = await Promise.all([
+                grupo({ lt: hoje }),
+                grupo({ equals: hoje }),
+                grupo({ gt: hoje, lte: limiteProximos }),
+                this.prisma.ordemDeServico.groupBy({ by: ['situacaoId'], where: base, _count: { _all: true } }),
+                this.prisma.categoriaSituacao.findMany({
+                    orderBy: { id: 'asc' },
+                    include: { situacoes: { select: { id: true } } },
+                }),
+            ]);
+
+            const totalDaSituacao = new Map(porSituacao.map(linha => [linha.situacaoId, linha._count._all] as const));
+            const porCategoria = categorias.map(categoria => ({
+                codigo: categoria.codigo,
+                nome: categoria.nome,
+                total: categoria.situacoes.reduce((soma, situacao) => soma + (totalDaSituacao.get(situacao.id) ?? 0), 0),
+            }));
+            const semSituacao = totalDaSituacao.get(null) ?? 0;
+
+            return {
+                hoje: hoje.toISOString().slice(0, 10),
+                diasProximos: DIAS_PROXIMOS,
+                atrasadas,
+                venceHoje,
+                proximosDias,
+                porCategoria,
+                semSituacao,
+            };
+        } catch (erro) {
+            throw erro;
         }
+    }
 
-        return os;
+    /** OS com documentos e histórico de situação */
+    async ordemDeServicoBuscarPorId(id: number, client: Prisma.TransactionClient = this.prisma) {
+        try {
+            const os = await client.ordemDeServico.findUnique({ where: { id }, include: INCLUDE_OS_COMPLETA });
+            if (!os) {
+                throw new NotFoundException(`Ordem de Serviço com ID ${id} não encontrada.`);
+            }
+            return os;
+        } catch (erro) {
+            throw erro;
+        }
     }
 
     async ordemDeServicoCadastrar(data: IOrdemDeServico) {
-        const ausentes = CAMPOS_OBRIGATORIOS.filter(campo => !data[campo]);
-        if (ausentes.length) {
-            throw new BadRequestException(`Campos obrigatórios não informados: ${ausentes.join(', ')}.`);
+        try {
+            const projeto = await this.buscarProjeto(this.prisma, data.projetoId);
+            return await this.prisma.$transaction(async (tx) => {
+                const id = await this.ordemDeServicoCriarNoProjeto(tx, projeto, data);
+                return this.ordemDeServicoBuscarPorId(id, tx);
+            });
+        } catch (erro) {
+            throw erro;
         }
+    }
 
-        return this.prisma.$transaction(async (tx) => {
-            await this.validarVinculos(tx, data, data.clienteId);
+    /**
+     * Cria a OS no projeto e o checklist dela. Usada também pela criação do projeto, na mesma transação.
+     * Cliente e imóvel vêm do contrato. A situação inicial não pode ser da categoria Concluída (regra 7).
+     */
+    async ordemDeServicoCriarNoProjeto(
+        tx: Prisma.TransactionClient,
+        projeto: ProjetoDaOS,
+        data: Omit<IOrdemDeServico, 'projetoId' | 'clienteId' | 'imovelId'>,
+    ): Promise<number> {
+        try {
+            await this.validarUsuarios(tx, data);
+            this.validarDatas(data.dataInicio, data.dataPrazo);
+            if (data.situacaoId) {
+                const situacao = await this.buscarSituacao(tx, data.situacaoId);
+                if (situacao.categoria.codigo === CATEGORIA_SITUACAO.CONCLUIDA) {
+                    throw new BadRequestException('A OS não nasce concluída: só o revisor conclui, a partir da revisão.');
+                }
+            }
             const servicos = data.servicos ?? [];
             this.validarServicosDuplicados(servicos);
             await this.validarTiposServico(tx, servicos);
 
             const os = await tx.ordemDeServico.create({
                 data: {
-                    clienteId: data.clienteId,
-                    imovelId: data.imovelId ?? null,
+                    projetoId: projeto.id,
+                    clienteId: projeto.contrato.clienteId,
+                    imovelId: projeto.contrato.imovelId,
                     responsavelId: data.responsavelId,
                     revisorId: data.revisorId,
-                    situacaoId: data.situacaoId,
+                    situacaoId: data.situacaoId ?? null,
                     titulo: data.titulo,
                     descricao: data.descricao,
                     ativo: data.ativo ?? true,
+                    dataInicio: paraData(data.dataInicio),
                     dataPrazo: new Date(data.dataPrazo),
-                    dataRecebido: data.dataRecebido ? new Date(data.dataRecebido) : null,
-                    dataFinalizacao: data.dataFinalizacao ? new Date(data.dataFinalizacao) : null,
+                    dataRecebido: paraData(data.dataRecebido),
+                    dataFinalizacao: paraData(data.dataFinalizacao),
                     servicos: {
-                        create: servicos.map(s => ({
-                            tipoServicoId: s.tipoServicoId,
-                            observacao: s.observacao,
-                        })),
+                        create: servicos.map(s => ({ tipoServicoId: s.tipoServicoId, observacao: s.observacao })),
                     },
                 },
+                select: { id: true },
             });
-
-            return this.ordemDeServicoBuscarPorId(os.id, tx);
-        });
+            await this.sincronizarChecklist(tx, os.id);
+            return os.id;
+        } catch (erro) {
+            throw erro;
+        }
     }
 
-    async ordemDeServicoAtualiza(id: number, data: IOrdemDeServicoParcial) {
-        return this.prisma.$transaction(async (tx) => {
-            const atual = await this.ordemDeServicoBuscarPorId(id, tx);
-            const clienteId = data.clienteId ?? atual.clienteId;
+    async ordemDeServicoAtualizar(id: number, data: IOrdemDeServicoParcial) {
+        try {
+            return await this.prisma.$transaction(async (tx) => {
+                const atual = await this.ordemDeServicoBuscarPorId(id, tx);
 
-            // Trocar o cliente sem informar o imóvel desvincula o imóvel do cliente anterior
-            const imovelId = data.imovelId !== undefined
-                ? data.imovelId
-                : clienteId !== atual.clienteId ? null : undefined;
+                if (data.situacaoId !== undefined && data.situacaoId !== atual.situacaoId) {
+                    throw new BadRequestException(SITUACAO_PELA_ROTA);
+                }
 
-            await this.validarVinculos(tx, { ...data, imovelId }, clienteId);
+                // OS antiga pode entrar num projeto; OS de projeto não muda de projeto
+                let vinculo: { projetoId?: number; clienteId?: number; imovelId?: number | null } = {};
+                if (atual.projetoId) {
+                    const mudaProjeto = data.projetoId !== undefined && data.projetoId !== atual.projetoId;
+                    const mudaCliente = data.clienteId !== undefined && data.clienteId !== atual.clienteId;
+                    const mudaImovel = data.imovelId !== undefined && data.imovelId !== atual.imovelId;
+                    if (mudaProjeto || mudaCliente || mudaImovel) {
+                        throw new BadRequestException('Na OS de projeto, projeto, cliente e imóvel vêm do contrato e não mudam.');
+                    }
+                } else if (data.projetoId !== undefined) {
+                    const projeto = await this.buscarProjeto(tx, data.projetoId);
+                    vinculo = { projetoId: projeto.id, clienteId: projeto.contrato.clienteId, imovelId: projeto.contrato.imovelId };
+                } else {
+                    const clienteId = data.clienteId ?? atual.clienteId;
+                    // Trocar o cliente sem informar o imóvel desvincula o imóvel do cliente anterior
+                    const imovelId = data.imovelId !== undefined ? data.imovelId : clienteId !== atual.clienteId ? null : undefined;
+                    await this.validarClienteImovel(tx, data.clienteId, imovelId, clienteId);
+                    vinculo = { ...(data.clienteId && { clienteId: data.clienteId }), ...(imovelId !== undefined && { imovelId }) };
+                }
 
-            if (data.servicos !== undefined) {
-                await this.sincronizarServicos(tx, id, data.servicos);
-            }
+                // Só confere quem muda: OS antiga com responsável já desativado continua editável
+                await this.validarUsuarios(tx, {
+                    responsavelId: data.responsavelId !== atual.responsavelId ? data.responsavelId : undefined,
+                    revisorId: data.revisorId !== atual.revisorId ? data.revisorId : undefined,
+                });
+                const dataInicio = data.dataInicio !== undefined ? data.dataInicio : atual.dataInicio?.toISOString();
+                this.validarDatas(dataInicio, data.dataPrazo ?? atual.dataPrazo.toISOString());
 
-            await tx.ordemDeServico.update({
-                where: { id },
-                data: {
-                    ...(data.clienteId && { clienteId: data.clienteId }),
-                    ...(imovelId !== undefined && { imovelId }),
-                    ...(data.responsavelId && { responsavelId: data.responsavelId }),
-                    ...(data.revisorId && { revisorId: data.revisorId }),
-                    ...(data.situacaoId !== undefined && { situacaoId: data.situacaoId }),
-                    ...(data.titulo && { titulo: data.titulo }),
-                    ...(data.descricao !== undefined && { descricao: data.descricao }),
-                    ...(data.ativo !== undefined && { ativo: data.ativo }),
-                    ...(data.dataPrazo && { dataPrazo: new Date(data.dataPrazo) }),
-                    ...(data.dataRecebido !== undefined && {
-                        dataRecebido: data.dataRecebido ? new Date(data.dataRecebido) : null,
-                    }),
-                    ...(data.dataFinalizacao !== undefined && {
-                        dataFinalizacao: data.dataFinalizacao ? new Date(data.dataFinalizacao) : null,
-                    }),
-                },
+                if (data.servicos !== undefined) {
+                    await this.sincronizarServicos(tx, id, data.servicos);
+                }
+
+                await tx.ordemDeServico.update({
+                    where: { id },
+                    data: {
+                        ...vinculo,
+                        ...(data.responsavelId && { responsavelId: data.responsavelId }),
+                        ...(data.revisorId && { revisorId: data.revisorId }),
+                        ...(data.titulo && { titulo: data.titulo }),
+                        ...(data.descricao !== undefined && { descricao: data.descricao }),
+                        ...(data.ativo !== undefined && { ativo: data.ativo }),
+                        ...(data.dataPrazo && { dataPrazo: new Date(data.dataPrazo) }),
+                        ...(data.dataInicio !== undefined && { dataInicio: paraData(data.dataInicio) }),
+                        ...(data.dataRecebido !== undefined && { dataRecebido: paraData(data.dataRecebido) }),
+                        ...(data.dataFinalizacao !== undefined && { dataFinalizacao: paraData(data.dataFinalizacao) }),
+                    },
+                });
+                await this.sincronizarChecklist(tx, id);
+
+                return this.ordemDeServicoBuscarPorId(id, tx);
             });
-
-            return this.ordemDeServicoBuscarPorId(id, tx);
-        });
+        } catch (erro) {
+            throw erro;
+        }
     }
 
     async ordemDeServicoDeletar(id: number) {
-        await this.ordemDeServicoBuscarPorId(id);
-
-        await this.prisma.ordemDeServico.update({
-            where: { id },
-            data: { ativo: false },
-        });
-
-        return { message: 'Ordem de Serviço desativada com sucesso.' };
+        try {
+            await this.ordemDeServicoBuscarPorId(id);
+            await this.prisma.ordemDeServico.update({ where: { id }, data: { ativo: false } });
+            return { id };
+        } catch (erro) {
+            throw erro;
+        }
     }
 
     /**
-     * Valida cliente, imóvel (deve pertencer ao cliente), responsável, revisor e situação.
-     * Só verifica os campos informados, permitindo uso em atualizações parciais.
+     * Muda a situação da OS (regras 6 e 7) e registra no histórico.
+     * - Responsável, revisor ou quem tem Editar em OS pode mudar.
+     * - Só o revisor conclui, e só a partir de uma situação Em revisão. Só ele reabre uma OS concluída.
+     * - Devolver de Em revisão para Em andamento exige ressalva.
+     * - Ao concluir, grava a data de finalização. Ao reabrir, limpa.
      */
-    private async validarVinculos(tx: Prisma.TransactionClient, data: Partial<IOrdemDeServico>, clienteId: number) {
-        if (data.clienteId) {
-            const cliente = await tx.cliente.findUnique({ where: { id: data.clienteId } });
+    async ordemDeServicoAlterarSituacao(id: number, data: ISituacaoOS, usuarioId: string) {
+        try {
+            const os = await this.ordemDeServicoBuscarPorId(id);
+            await this.exigirParticipacao(os, usuarioId);
+            if (data.situacaoId === os.situacaoId) {
+                throw new ConflictException('A OS já está nesta situação.');
+            }
+            const destino = await this.buscarSituacao(this.prisma, data.situacaoId);
+            const de = os.situacao?.categoria.codigo ?? null;
+            const para = destino.categoria.codigo;
+            const revisor = os.revisorId === usuarioId;
+            const ressalva = data.ressalva?.trim() || null;
+
+            if (para === CATEGORIA_SITUACAO.CONCLUIDA) {
+                if (!revisor) throw new ForbiddenException('Só o revisor da OS pode concluí-la.');
+                if (de !== CATEGORIA_SITUACAO.EM_REVISAO && de !== CATEGORIA_SITUACAO.CONCLUIDA) {
+                    throw new ConflictException('A OS precisa estar em revisão para ser concluída.');
+                }
+            }
+            if (de === CATEGORIA_SITUACAO.CONCLUIDA && para !== CATEGORIA_SITUACAO.CONCLUIDA && !revisor) {
+                throw new ForbiddenException('Só o revisor da OS pode reabri-la.');
+            }
+            if (de === CATEGORIA_SITUACAO.EM_REVISAO && para === CATEGORIA_SITUACAO.EM_ANDAMENTO && !ressalva) {
+                throw new BadRequestException('Escreva a ressalva ao devolver a OS para Em andamento.');
+            }
+
+            const concluindo = para === CATEGORIA_SITUACAO.CONCLUIDA && de !== CATEGORIA_SITUACAO.CONCLUIDA;
+            const reabrindo = de === CATEGORIA_SITUACAO.CONCLUIDA && para !== CATEGORIA_SITUACAO.CONCLUIDA;
+
+            return await this.prisma.$transaction(async (tx) => {
+                await tx.ordemDeServico.update({
+                    where: { id },
+                    data: {
+                        situacaoId: destino.id,
+                        ...(concluindo && !os.dataFinalizacao && { dataFinalizacao: hojeNoEscritorio() }),
+                        ...(reabrindo && { dataFinalizacao: null }),
+                    },
+                });
+                await tx.historicoSituacaoOS.create({
+                    data: {
+                        ordemDeServicoId: id,
+                        situacaoAnteriorId: os.situacaoId,
+                        situacaoNovaId: destino.id,
+                        usuarioId,
+                        ressalva,
+                    },
+                });
+                return this.ordemDeServicoBuscarPorId(id, tx);
+            });
+        } catch (erro) {
+            throw erro;
+        }
+    }
+
+    /** Marca ou desmarca um item do checklist (regra 4). Responsável, revisor ou quem tem Editar em OS. */
+    async ordemDeServicoMarcarEtapa(id: number, itemId: number, data: IEtapaChecklist, usuarioId: string) {
+        try {
+            const os = await this.ordemDeServicoBuscarPorId(id);
+            await this.exigirParticipacao(os, usuarioId);
+            if (!os.linhaDoTempo.some(item => item.id === itemId)) {
+                throw new NotFoundException(`Item ${itemId} não pertence ao checklist da OS ${id}.`);
+            }
+            return await this.prisma.linhaDoTempo.update({
+                where: { id: itemId },
+                data: { dataConclusao: data.concluida ? new Date() : null },
+                include: { etapa: true },
+            });
+        } catch (erro) {
+            throw erro;
+        }
+    }
+
+    /**
+     * Substitui as tags da OS pela lista enviada. Responsável, revisor ou quem tem Editar em OS.
+     * Os vínculos com tags desativadas não são tocados: voltam a aparecer se a tag for reativada.
+     */
+    async ordemDeServicoAlterarTags(id: number, data: ITagsOS, usuarioId: string) {
+        try {
+            const os = await this.ordemDeServicoBuscarPorId(id);
+            await this.exigirParticipacao(os, usuarioId);
+            const tagIds = [...new Set(data.tagIds)];
+            if (tagIds.length) {
+                const encontradas = await this.prisma.tag.findMany({ where: { id: { in: tagIds }, ativo: true }, select: { id: true } });
+                const encontradasIds = new Set(encontradas.map(tag => tag.id));
+                const ausentes = tagIds.filter(tagId => !encontradasIds.has(tagId));
+                if (ausentes.length) {
+                    throw new NotFoundException(`Tag(s) não encontrada(s) ou inativa(s): ${ausentes.join(', ')}.`);
+                }
+            }
+
+            return await this.prisma.$transaction(async (tx) => {
+                await tx.oSTag.deleteMany({ where: { osId: id, tagId: { notIn: tagIds }, tag: { ativo: true } } });
+                const atuais = await tx.oSTag.findMany({ where: { osId: id }, select: { tagId: true } });
+                const jaNaOs = new Set(atuais.map(vinculo => vinculo.tagId));
+                const novas = tagIds.filter(tagId => !jaNaOs.has(tagId));
+                if (novas.length) {
+                    await tx.oSTag.createMany({ data: novas.map(tagId => ({ osId: id, tagId })) });
+                }
+                return this.ordemDeServicoBuscarPorId(id, tx);
+            });
+        } catch (erro) {
+            throw erro;
+        }
+    }
+
+    /** Regra por registro: responsável ou revisor da OS, ou cargo com Editar em OS. */
+    private async exigirParticipacao(os: { responsavelId: string; revisorId: string }, usuarioId: string) {
+        if (os.responsavelId === usuarioId || os.revisorId === usuarioId) return;
+        if (await cargoPermite(this.prisma, usuarioId, ENTIDADE.OS, 'editar')) return;
+        throw new ForbiddenException('Só o responsável, o revisor ou quem pode editar OS altera esta OS.');
+    }
+
+    private async buscarProjeto(client: Prisma.TransactionClient, projetoId: number): Promise<ProjetoDaOS> {
+        const projeto = await client.projeto.findFirst({
+            where: { id: projetoId, ativo: true },
+            select: { id: true, contrato: { select: { clienteId: true, imovelId: true } } },
+        });
+        if (!projeto) {
+            throw new NotFoundException(`Projeto com ID ${projetoId} não encontrado.`);
+        }
+        return projeto;
+    }
+
+    private async buscarSituacao(client: Prisma.TransactionClient, situacaoId: number) {
+        const situacao = await client.situacao.findFirst({ where: { id: situacaoId, ativo: true }, include: { categoria: true } });
+        if (!situacao) {
+            throw new NotFoundException(`Situação com ID ${situacaoId} não encontrada ou inativa.`);
+        }
+        return situacao;
+    }
+
+    /**
+     * Cria no checklist um item para cada etapa ativa dos tipos de serviço da OS que ainda não está lá.
+     * Não apaga itens: os de um serviço removido ou de uma etapa desativada continuam no histórico.
+     */
+    private async sincronizarChecklist(tx: Prisma.TransactionClient, ordemDeServicoId: number) {
+        const servicos = await tx.servico.findMany({ where: { ordemDeServicoId, ativo: true }, select: { tipoServicoId: true } });
+        if (!servicos.length) return;
+        const etapas = await tx.etapa.findMany({
+            where: { ativo: true, tipoServicoId: { in: servicos.map(s => s.tipoServicoId) } },
+            orderBy: [{ tipoServicoId: 'asc' }, { ordem: 'asc' }, { id: 'asc' }],
+            select: { id: true, titulo: true, descricao: true },
+        });
+        const existentes = await tx.linhaDoTempo.findMany({ where: { ordemDeServicoId }, select: { etapaId: true } });
+        const jaNoChecklist = new Set(existentes.map(item => item.etapaId));
+        const novas = etapas.filter(etapa => !jaNoChecklist.has(etapa.id));
+        if (novas.length) {
+            await tx.linhaDoTempo.createMany({
+                data: novas.map(etapa => ({ ordemDeServicoId, etapaId: etapa.id, titulo: etapa.titulo, descricao: etapa.descricao })),
+            });
+        }
+    }
+
+    /** Só para OS antiga, sem projeto: cliente ativo e imóvel do próprio cliente. */
+    private async validarClienteImovel(
+        tx: Prisma.TransactionClient, clienteInformado: number | undefined, imovelId: number | null | undefined, clienteId: number,
+    ) {
+        if (clienteInformado) {
+            const cliente = await tx.cliente.findUnique({ where: { id: clienteInformado } });
             if (!cliente || !cliente.ativo) {
-                throw new NotFoundException(`Cliente com ID ${data.clienteId} não encontrado ou inativo.`);
+                throw new NotFoundException(`Cliente com ID ${clienteInformado} não encontrado ou inativo.`);
             }
         }
-
-        if (data.imovelId) {
-            const imovel = await tx.imovelCliente.findUnique({ where: { id: data.imovelId } });
+        if (imovelId) {
+            const imovel = await tx.imovelCliente.findUnique({ where: { id: imovelId } });
             if (!imovel || !imovel.ativo) {
-                throw new NotFoundException(`Imóvel com ID ${data.imovelId} não encontrado ou inativo.`);
+                throw new NotFoundException(`Imóvel com ID ${imovelId} não encontrado ou inativo.`);
             }
             if (imovel.clienteId !== clienteId) {
                 throw new ConflictException('O imóvel informado não pertence ao cliente da Ordem de Serviço.');
             }
         }
+    }
 
+    private async validarUsuarios(tx: Prisma.TransactionClient, data: { responsavelId?: string; revisorId?: string }) {
         for (const [campo, usuarioId] of [['responsável', data.responsavelId], ['revisor', data.revisorId]] as const) {
             if (!usuarioId) continue;
-            const usuario = await tx.usuario.findUnique({ where: { id: usuarioId }, select: { id: true } });
-            if (!usuario) {
-                throw new NotFoundException(`Usuário ${campo} com ID ${usuarioId} não encontrado.`);
+            const usuario = await tx.usuario.findUnique({ where: { id: usuarioId }, select: { ativo: true } });
+            if (!usuario?.ativo) {
+                throw new NotFoundException(`Usuário ${campo} com ID ${usuarioId} não encontrado ou desativado.`);
             }
         }
+    }
 
-        if (data.situacaoId) {
-            const situacao = await tx.situacao.findUnique({ where: { id: data.situacaoId } });
-            if (!situacao || !situacao.ativo) {
-                throw new NotFoundException(`Situação com ID ${data.situacaoId} não encontrada ou inativa.`);
-            }
+    /** Datas manuais (regra 5): só confere que o início não vem depois do prazo. */
+    private validarDatas(dataInicio: string | null | undefined, dataPrazo: string | undefined) {
+        if (dataInicio && dataPrazo && dataInicio.slice(0, 10) > dataPrazo.slice(0, 10)) {
+            throw new BadRequestException('A data de início não pode ser depois do prazo.');
         }
     }
 
@@ -302,10 +680,7 @@ export class OrdemDeServicoService {
         const ids = [...new Set(servicos.map(s => s.tipoServicoId))];
         if (!ids.length) return;
 
-        const encontrados = await tx.tipoServico.findMany({
-            where: { id: { in: ids }, ativo: true },
-            select: { id: true },
-        });
+        const encontrados = await tx.tipoServico.findMany({ where: { id: { in: ids }, ativo: true }, select: { id: true } });
         const encontradosIds = new Set(encontrados.map(t => t.id));
         const ausentes = ids.filter(tipoId => !encontradosIds.has(tipoId));
         if (ausentes.length) {
@@ -321,10 +696,7 @@ export class OrdemDeServicoService {
         this.validarServicosDuplicados(servicos);
         await this.validarTiposServico(tx, servicos);
 
-        const atuais = await tx.servico.findMany({
-            where: { ordemDeServicoId, ativo: true },
-            select: { id: true },
-        });
+        const atuais = await tx.servico.findMany({ where: { ordemDeServicoId, ativo: true }, select: { id: true } });
         const idsAtuais = new Set(atuais.map(s => s.id));
 
         const mantidos = servicos.filter((s): s is IServicoOS & { id: number } => Boolean(s.id));
@@ -348,12 +720,10 @@ export class OrdemDeServicoService {
         const novos = servicos.filter(s => !s.id);
         if (novos.length) {
             await tx.servico.createMany({
-                data: novos.map(s => ({
-                    ordemDeServicoId,
-                    tipoServicoId: s.tipoServicoId,
-                    observacao: s.observacao,
-                })),
+                data: novos.map(s => ({ ordemDeServicoId, tipoServicoId: s.tipoServicoId, observacao: s.observacao })),
             });
         }
     }
 }
+
+const paraData = (valor: string | null | undefined) => (valor ? new Date(valor) : null);

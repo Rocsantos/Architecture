@@ -18,6 +18,13 @@ import CadastrarContrato from '../pages/contrato/CadastrarContrato';
 import DetalheContrato from '../pages/contrato/DetalheContrato';
 import ListarModeloContrato from '../pages/modeloContrato/ListarModeloContrato';
 import CadastrarModeloContrato from '../pages/modeloContrato/CadastrarModeloContrato';
+import ListarProjeto from '../pages/projeto/ListarProjeto';
+import CadastrarProjeto from '../pages/projeto/CadastrarProjeto';
+import DetalheProjeto from '../pages/projeto/DetalheProjeto';
+import ListarEtapa from '../pages/etapa/ListarEtapa';
+import ListarTag from '../pages/tag/ListarTag';
+import LinhaDoTempoOs from '../pages/ordemServico/LinhaDoTempoOs';
+import KanbanOs from '../pages/ordemServico/KanbanOs';
 import { AppRouteKey, ROUTE_PATHS } from './paths';
 
 export { ROUTE_PATHS, isAppRouteKey, caminhoDaRota, montarCaminho } from './paths';
@@ -61,6 +68,14 @@ const ROUTE_CONFIG: Record<AppRouteKey, RouteConfig> = {
     'modelos-contrato': { title: 'Modelos de Contrato', component: ListarModeloContrato },
     'cadastrar-modelo-contrato': { title: 'Novo Modelo de Contrato', component: CadastrarModeloContrato },
     'editar-modelo-contrato': { title: 'Editar Modelo de Contrato', component: CadastrarModeloContrato },
+    projetos: { title: 'Projetos', component: ListarProjeto },
+    'cadastrar-projeto': { title: 'Criar Projeto', component: CadastrarProjeto },
+    'detalhe-projeto': { title: 'Projeto', component: DetalheProjeto },
+    'editar-projeto': { title: 'Editar Projeto', component: CadastrarProjeto },
+    etapas: { title: 'Etapas dos Serviços', component: ListarEtapa },
+    tags: { title: 'Tags das OS', component: ListarTag },
+    'linha-do-tempo': { title: 'Linha do Tempo', component: LinhaDoTempoOs },
+    'kanban-os': { title: 'Kanban das OS', component: KanbanOs },
 };
 
 export const APP_ROUTES = Object.fromEntries(

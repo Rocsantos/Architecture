@@ -8,5 +8,7 @@
   * [005 — Catálogo de Permissões e Equipe](architecture/005-catalogo-de-permissoes-e-equipe.md)
   * [006 — Migrações do Prisma](architecture/006-migracoes-do-prisma.md)
   * [007 — Contratos](architecture/007-contratos.md)
+  * [008 — Projeto e OS](architecture/008-projeto-e-os.md)
+  * [009 — Visões da Linha do Tempo e Tags](architecture/009-visoes-da-linha-do-tempo.md)
 * Inspiração
   * [Lume (Lumehaus3D)](inspiracao/lumehaus3d.md)

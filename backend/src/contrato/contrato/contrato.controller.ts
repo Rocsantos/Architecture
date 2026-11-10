@@ -4,7 +4,6 @@ import {
     DefaultValuePipe,
     Delete,
     Get,
-    HttpException,
     HttpStatus,
     Param,
     ParseIntPipe,
@@ -17,6 +16,7 @@ import {
 import { ApiBearerAuth, ApiBody, ApiOperation, ApiParam, ApiQuery, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../../auth/jwt-auth.guard.js';
 import { ENTIDADE, RequerPermissao } from '../../auth/permissao.guard.js';
+import { responder } from '../../utils/responder.js';
 import ResponseDTO from '../../utils/responseDTO.js';
 import {
     ContratoService,
@@ -55,7 +55,7 @@ export class ContratoController {
         @Query('tipoServicoId', new ParseIntPipe({ optional: true })) tipoServicoId?: number,
         @Query('titulo') titulo?: string,
     ) {
-        return this.responder(HttpStatus.OK, 'Contratos encontrados.', async () => {
+        return responder(HttpStatus.OK, 'Contratos encontrados.', async () => {
             const { contratos, total } = await this.contratoService.contratoBuscarTodos(pagina, tamanho, { clienteId, tipoServicoId, titulo });
             return new ResponseDTO(HttpStatus.OK, 'Contratos encontrados.', contratos, pagina, tamanho, total);
         });
@@ -68,7 +68,7 @@ export class ContratoController {
     @RequerPermissao(ENTIDADE.CONTRATO, 'ver')
     @Get(':id')
     async contratoBuscarPorId(@Param('id', ParseIntPipe) id: number) {
-        return this.responder(HttpStatus.OK, 'Contrato encontrado.', () => this.contratoService.contratoBuscarPorId(id));
+        return responder(HttpStatus.OK, 'Contrato encontrado.', () => this.contratoService.contratoBuscarPorId(id));
     }
 
     @ApiOperation({ summary: 'Mostra o texto do modelo mesclado com os dados do contrato, sem gravar' })
@@ -78,7 +78,7 @@ export class ContratoController {
     @RequerPermissao(ENTIDADE.CONTRATO, 'ver')
     @Get(':id/previa')
     async contratoBuscarPrevia(@Param('id', ParseIntPipe) id: number) {
-        return this.responder(HttpStatus.OK, 'Prévia do contrato.', () => this.contratoService.contratoBuscarPrevia(id));
+        return responder(HttpStatus.OK, 'Prévia do contrato.', () => this.contratoService.contratoBuscarPrevia(id));
     }
 
     @ApiOperation({ summary: 'Cadastra um contrato em rascunho' })
@@ -89,7 +89,7 @@ export class ContratoController {
     @RequerPermissao(ENTIDADE.CONTRATO, 'criar')
     @Post()
     async contratoCadastrar(@Body() data: IContrato) {
-        return this.responder(HttpStatus.CREATED, 'Contrato cadastrado.', () => this.contratoService.contratoCadastrar(data));
+        return responder(HttpStatus.CREATED, 'Contrato cadastrado.', () => this.contratoService.contratoCadastrar(data));
     }
 
     @ApiOperation({ summary: 'Atualiza um contrato. Depois da assinatura, só título e observação mudam' })
@@ -102,7 +102,7 @@ export class ContratoController {
     @RequerPermissao(ENTIDADE.CONTRATO, 'editar')
     @Put(':id')
     async contratoAtualizar(@Param('id', ParseIntPipe) id: number, @Body() data: IContratoParcial) {
-        return this.responder(HttpStatus.OK, 'Contrato atualizado.', () => this.contratoService.contratoAtualizar(id, data));
+        return responder(HttpStatus.OK, 'Contrato atualizado.', () => this.contratoService.contratoAtualizar(id, data));
     }
 
     @ApiOperation({ summary: 'Desativa um contrato. Versões, aditivos e PDFs ficam guardados' })
@@ -112,7 +112,7 @@ export class ContratoController {
     @RequerPermissao(ENTIDADE.CONTRATO, 'excluir')
     @Delete(':id')
     async contratoDeletar(@Param('id', ParseIntPipe) id: number) {
-        return this.responder(HttpStatus.OK, 'Contrato desativado.', () => this.contratoService.contratoDeletar(id));
+        return responder(HttpStatus.OK, 'Contrato desativado.', () => this.contratoService.contratoDeletar(id));
     }
 
     @ApiOperation({ summary: 'Sela uma versão nova do texto. Recusada depois da assinatura' })
@@ -125,7 +125,7 @@ export class ContratoController {
     @RequerPermissao(ENTIDADE.CONTRATO, 'editar')
     @Post(':id/versao')
     async contratoCadastrarVersao(@Param('id', ParseIntPipe) id: number, @Body() data: IVersaoContrato, @Req() req: RequisicaoAutenticada) {
-        return this.responder(HttpStatus.CREATED, 'Versão selada.', () => this.contratoService.contratoCadastrarVersao(id, data, req.user.id));
+        return responder(HttpStatus.CREATED, 'Versão selada.', () => this.contratoService.contratoCadastrarVersao(id, data, req.user.id));
     }
 
     @ApiOperation({ summary: 'Registra o caminho do PDF da versão, gerado no desktop' })
@@ -141,7 +141,7 @@ export class ContratoController {
         @Param('versaoId', ParseIntPipe) versaoId: number,
         @Body() data: IArquivoContrato,
     ) {
-        return this.responder(HttpStatus.OK, 'PDF registrado.', () => this.contratoService.contratoRegistrarPdfVersao(id, versaoId, data));
+        return responder(HttpStatus.OK, 'PDF registrado.', () => this.contratoService.contratoRegistrarPdfVersao(id, versaoId, data));
     }
 
     @ApiOperation({ summary: 'Registra o PDF assinado da última versão e marca o contrato como assinado' })
@@ -158,7 +158,7 @@ export class ContratoController {
         @Param('versaoId', ParseIntPipe) versaoId: number,
         @Body() data: IAssinaturaContrato,
     ) {
-        return this.responder(HttpStatus.OK, 'Contrato assinado.', () => this.contratoService.contratoAssinarVersao(id, versaoId, data));
+        return responder(HttpStatus.OK, 'Contrato assinado.', () => this.contratoService.contratoAssinarVersao(id, versaoId, data));
     }
 
     @ApiOperation({ summary: 'Sela um aditivo. Só para contrato assinado' })
@@ -171,7 +171,7 @@ export class ContratoController {
     @RequerPermissao(ENTIDADE.CONTRATO, 'editar')
     @Post(':id/aditivo')
     async contratoCadastrarAditivo(@Param('id', ParseIntPipe) id: number, @Body() data: IAditivoContrato, @Req() req: RequisicaoAutenticada) {
-        return this.responder(HttpStatus.CREATED, 'Aditivo selado.', () => this.contratoService.contratoCadastrarAditivo(id, data, req.user.id));
+        return responder(HttpStatus.CREATED, 'Aditivo selado.', () => this.contratoService.contratoCadastrarAditivo(id, data, req.user.id));
     }
 
     @ApiOperation({ summary: 'Registra o caminho do PDF do aditivo, gerado no desktop' })
@@ -187,7 +187,7 @@ export class ContratoController {
         @Param('aditivoId', ParseIntPipe) aditivoId: number,
         @Body() data: IArquivoContrato,
     ) {
-        return this.responder(HttpStatus.OK, 'PDF registrado.', () => this.contratoService.contratoRegistrarPdfAditivo(id, aditivoId, data));
+        return responder(HttpStatus.OK, 'PDF registrado.', () => this.contratoService.contratoRegistrarPdfAditivo(id, aditivoId, data));
     }
 
     @ApiOperation({ summary: 'Registra o PDF assinado do aditivo' })
@@ -204,18 +204,6 @@ export class ContratoController {
         @Param('aditivoId', ParseIntPipe) aditivoId: number,
         @Body() data: IAssinaturaContrato,
     ) {
-        return this.responder(HttpStatus.OK, 'Aditivo assinado.', () => this.contratoService.contratoAssinarAditivo(id, aditivoId, data));
-    }
-
-    /** Monta a resposta em ResponseDTO, mantendo o status HTTP correto nos erros. */
-    private async responder(status: number, mensagem: string, acao: () => Promise<unknown>) {
-        try {
-            const resultado = await acao();
-            return resultado instanceof ResponseDTO ? resultado : new ResponseDTO(status, mensagem, resultado);
-        } catch (erro) {
-            const statusErro = erro instanceof HttpException ? erro.getStatus() : HttpStatus.INTERNAL_SERVER_ERROR;
-            const mensagemErro = erro instanceof Error ? erro.message : 'Erro inesperado';
-            throw new HttpException(new ResponseDTO(statusErro, mensagemErro, null), statusErro);
-        }
+        return responder(HttpStatus.OK, 'Aditivo assinado.', () => this.contratoService.contratoAssinarAditivo(id, aditivoId, data));
     }
 }

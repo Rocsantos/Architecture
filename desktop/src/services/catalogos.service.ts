@@ -1,4 +1,4 @@
-import { request } from './api';
+import { request, RespostaDTO } from './api';
 
 // =========================================================================
 // Catálogos usados nos formulários (usuários, situações, tipos de serviço).
@@ -11,7 +11,27 @@ export interface IUsuarioResumo {
     email: string;
 }
 
+/** Categoria fixa da situação. A regra do revisor usa o código. */
+export type CodigoCategoria = 'A_FAZER' | 'EM_ANDAMENTO' | 'EM_REVISAO' | 'CONCLUIDA' | 'ATRASADA';
+
+export interface ICategoriaSituacao {
+    id: number;
+    codigo: CodigoCategoria;
+    nome: string;
+}
+
 export interface ISituacao {
+    id: number;
+    nome: string;
+    /** Cor hexadecimal (#RRGGBB) */
+    cor: string;
+    categoriaId: number;
+    categoria: ICategoriaSituacao;
+    ativo?: boolean;
+}
+
+/** Tag do catálogo (`backend/src/projeto/tag`). Marcada nas OS para filtrar as visões */
+export interface ITag {
     id: number;
     nome: string;
     /** Cor hexadecimal (#RRGGBB) */
@@ -44,6 +64,17 @@ async function buscarTodasPaginas<T>(endpoint: string, chaveLista: string): Prom
     }
 }
 
+/** Percorre todas as páginas de um endpoint que responde em ResponseDTO */
+async function buscarTodasPaginasDTO<T>(endpoint: string): Promise<T[]> {
+    const itens: T[] = [];
+    for (let pagina = 1; ; pagina++) {
+        const resposta = await request<RespostaDTO<T[]>>(`${endpoint}?pagina=${pagina}&tamanho=${TAMANHO_LOTE}`);
+        const lote = resposta.data ?? [];
+        itens.push(...lote);
+        if (lote.length === 0 || itens.length >= (resposta.total ?? 0)) return itens;
+    }
+}
+
 const cache = new Map<string, Promise<unknown[]>>();
 
 function emCache<T>(chave: string, carregar: () => Promise<T[]>): Promise<T[]> {
@@ -58,7 +89,7 @@ function emCache<T>(chave: string, carregar: () => Promise<T[]>): Promise<T[]> {
 }
 
 /** Invalida o cache de um catálogo (ou de todos), ex.: após cadastrar uma nova situação */
-export function limparCacheCatalogos(chave?: 'usuarios' | 'situacoes' | 'tiposServico') {
+export function limparCacheCatalogos(chave?: 'usuarios' | 'situacoes' | 'tiposServico' | 'tags') {
     if (chave) cache.delete(chave);
     else cache.clear();
 }
@@ -71,7 +102,12 @@ export function usuariosListar(): Promise<IUsuarioResumo[]> {
 }
 
 export function situacoesListar(): Promise<ISituacao[]> {
-    return emCache('situacoes', () => buscarTodasPaginas<ISituacao>('/situacao', 'situacoes'));
+    return emCache('situacoes', () => buscarTodasPaginasDTO<ISituacao>('/situacao'));
+}
+
+/** Tags ativas, pelo nome */
+export function tagsListar(): Promise<ITag[]> {
+    return emCache('tags', () => buscarTodasPaginasDTO<ITag>('/tag'));
 }
 
 export function tiposServicoListar(): Promise<ITipoServicoResumo[]> {

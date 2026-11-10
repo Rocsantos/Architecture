@@ -11,7 +11,8 @@ export const ROUTE_PATHS = {
     servicos: '/servicos',
     'cadastrar-tipo-servico': '/servicos/tipos/cadastrar',
     'listar-os': '/os',
-    'cadastrar-os': '/os/cadastrar',
+    // A OS nasce no projeto (ADR 008)
+    'cadastrar-os': '/projetos/:projetoId/os/cadastrar',
     'editar-os': '/os/:id/editar',
     sincronizacao: '/sincronizacao',
     equipe: '/equipe',
@@ -27,6 +28,15 @@ export const ROUTE_PATHS = {
     'modelos-contrato': '/contratos/modelos',
     'cadastrar-modelo-contrato': '/contratos/modelos/cadastrar',
     'editar-modelo-contrato': '/contratos/modelos/:id/editar',
+    projetos: '/projetos',
+    'cadastrar-projeto': '/contratos/:contratoId/projeto',
+    'detalhe-projeto': '/projetos/:id',
+    'editar-projeto': '/projetos/:id/editar',
+    etapas: '/servicos/etapas',
+    tags: '/servicos/tags',
+    // Visões da linha do tempo (ADR 009)
+    'linha-do-tempo': '/os/linha-do-tempo',
+    'kanban-os': '/os/kanban',
 } as const;
 
 export type AppRouteKey = keyof typeof ROUTE_PATHS;

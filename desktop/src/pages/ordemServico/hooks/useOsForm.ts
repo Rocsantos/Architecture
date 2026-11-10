@@ -11,11 +11,12 @@ import {
     usuariosListar,
 } from '../../../services/catalogos.service';
 import {
-    osAtualiza,
+    osAtualizar,
     osBuscarPorId,
     osCadastrar,
     OrdemServicoResponse,
 } from '../../../services/ordensServico.service';
+import { nomeClienteProjeto, projetoBuscarPorId } from '../../../services/projetos.service';
 import {
     novoServicoItem,
     osFormInicial,
@@ -25,7 +26,7 @@ import {
     ServicoFormItem,
     validarOsForm,
 } from '../os.form';
-import { ClienteSelecionado, clienteParaSelecao, resumoOsParaSelecao } from '../clienteSelecionado';
+import { ClienteSelecionado, clienteParaSelecao, descreverImovel, resumoOsParaSelecao } from '../clienteSelecionado';
 
 export interface StatusFormulario {
     type: 'success' | 'error' | 'warning';
@@ -38,6 +39,14 @@ export interface CatalogosOs {
     tiposServico: ITipoServicoResumo[];
 }
 
+/** Projeto da OS, mostrado no lugar da escolha de cliente: cliente e imóvel vêm do contrato */
+export interface ProjetoDaOs {
+    id: number;
+    titulo: string;
+    cliente: string;
+    imovel: string;
+}
+
 interface UseOsFormOpcoes {
     /** Chamado após o cadastro (não na edição), ex.: para navegar até a rota de edição */
     onCriado: (os: OrdemServicoResponse) => void;
@@ -48,13 +57,18 @@ interface UseOsFormOpcoes {
 const mensagemDe = (err: unknown) => (err instanceof Error ? err.message : String(err));
 
 /** Campos escalares editáveis por inputs/selects com `name` */
-type CampoSimples = Exclude<keyof OsFormState, 'servicos' | 'clienteId'>;
+type CampoSimples = Exclude<keyof OsFormState, 'servicos' | 'clienteId' | 'projetoId'>;
 const CAMPOS_NUMERICOS: CampoSimples[] = ['situacaoId', 'imovelId'];
 
-export function useOsForm(osId: number | null, { onCriado, mensagemInicial }: UseOsFormOpcoes) {
+/**
+ * Estado do formulário de OS.
+ * Cadastro: `osId` nulo e `projetoId` da rota. Edição: `osId` da rota.
+ */
+export function useOsForm(osId: number | null, projetoId: number | null, { onCriado, mensagemInicial }: UseOsFormOpcoes) {
     const { user } = useAuth();
-    const [form, setForm] = useState<OsFormState>(() => osFormInicial(user?.id));
+    const [form, setForm] = useState<OsFormState>(() => osFormInicial(user?.id, projetoId));
     const [osAtual, setOsAtual] = useState<OrdemServicoResponse | null>(null);
+    const [projeto, setProjeto] = useState<ProjetoDaOs | null>(null);
     const [cliente, setCliente] = useState<ClienteSelecionado | null>(null);
     const [catalogos, setCatalogos] = useState<CatalogosOs>({ usuarios: [], situacoes: [], tiposServico: [] });
     const [carregando, setCarregando] = useState(true);
@@ -65,7 +79,6 @@ export function useOsForm(osId: number | null, { onCriado, mensagemInicial }: Us
     );
     const [tentativa, setTentativa] = useState(0);
 
-    // Carrega catálogos e, na edição, a OS e o cliente (com seus imóveis)
     useEffect(() => {
         let ativo = true;
         setCarregando(true);
@@ -79,26 +92,47 @@ export function useOsForm(osId: number | null, { onCriado, mensagemInicial }: Us
                     tiposServicoListar(),
                 ]);
                 if (!ativo) return;
-                setCatalogos({ usuarios, situacoes, tiposServico });
 
                 if (osId === null) {
+                    if (projetoId === null) {
+                        setErroCarregamento('A Ordem de Serviço nasce num projeto. Abra o projeto e use "+ Nova OS".');
+                        return;
+                    }
+                    const p = await projetoBuscarPorId(projetoId);
+                    if (!ativo) return;
+                    // A OS não nasce concluída: só o revisor conclui, a partir da revisão
+                    setCatalogos({ usuarios, situacoes: situacoes.filter(s => s.categoria.codigo !== 'CONCLUIDA'), tiposServico });
+                    setProjeto({ id: p.id, titulo: p.titulo, cliente: nomeClienteProjeto(p), imovel: descreverImovel(p.contrato.imovel) });
                     setOsAtual(null);
                     setCliente(null);
-                    setForm(osFormInicial(user?.id));
+                    setForm(osFormInicial(user?.id, p.id));
                     return;
                 }
 
+                setCatalogos({ usuarios, situacoes, tiposServico });
                 const os = await osBuscarPorId(osId);
-                // O resumo do cliente na OS não traz os imóveis; busca o cadastro completo
-                const clienteCompleto = await clienteBuscarPorId(os.clienteId).catch(() => null);
                 if (!ativo) return;
                 setOsAtual(os);
                 setForm(osParaForm(os));
-                setCliente(clienteCompleto ? clienteParaSelecao(clienteCompleto) : resumoOsParaSelecao(os));
+                if (os.projeto) {
+                    setProjeto({
+                        id: os.projeto.id,
+                        titulo: os.projeto.titulo,
+                        cliente: os.cliente.pj?.razaoSocial || os.cliente.pf.nome,
+                        imovel: os.imovel ? descreverImovel(os.imovel) : 'Sem imóvel',
+                    });
+                    setCliente(null);
+                } else {
+                    // OS antiga, sem projeto: o resumo do cliente não traz os imóveis; busca o cadastro completo
+                    const clienteCompleto = await clienteBuscarPorId(os.clienteId).catch(() => null);
+                    if (!ativo) return;
+                    setProjeto(null);
+                    setCliente(clienteCompleto ? clienteParaSelecao(clienteCompleto) : resumoOsParaSelecao(os));
+                }
             } catch (err) {
                 if (!ativo) return;
-                setErroCarregamento(err instanceof ApiError && err.statusCode === 404 && osId !== null
-                    ? `Ordem de Serviço #${osId} não encontrada.`
+                setErroCarregamento(err instanceof ApiError && err.statusCode === 404
+                    ? (osId !== null ? `Ordem de Serviço #${osId} não encontrada.` : `Projeto nº ${projetoId} não encontrado.`)
                     : mensagemDe(err));
             } finally {
                 if (ativo) setCarregando(false);
@@ -106,7 +140,7 @@ export function useOsForm(osId: number | null, { onCriado, mensagemInicial }: Us
         })();
 
         return () => { ativo = false; };
-    }, [osId, tentativa]);
+    }, [osId, projetoId, tentativa]);
 
     const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
         const name = e.target.name as CampoSimples;
@@ -115,6 +149,7 @@ export function useOsForm(osId: number | null, { onCriado, mensagemInicial }: Us
         setForm(prev => ({ ...prev, [name]: valor }));
     };
 
+    /** Só na OS antiga, sem projeto */
     const selecionarCliente = (selecionado: ClienteSelecionado | null) => {
         setCliente(selecionado);
         setForm(prev => ({
@@ -141,15 +176,15 @@ export function useOsForm(osId: number | null, { onCriado, mensagemInicial }: Us
     };
 
     const limpar = () => {
-        setCliente(null);
-        setForm(osFormInicial(user?.id));
+        setForm(osFormInicial(user?.id, projeto?.id ?? projetoId));
         setStatus(null);
     };
 
     const submit = async (e: React.FormEvent) => {
         e.preventDefault();
 
-        const erroValidacao = validarOsForm(form, Boolean(osAtual));
+        const modoEdicao = Boolean(osAtual);
+        const erroValidacao = validarOsForm(form, modoEdicao);
         if (erroValidacao) {
             setStatus({ type: 'error', message: erroValidacao });
             return;
@@ -158,9 +193,9 @@ export function useOsForm(osId: number | null, { onCriado, mensagemInicial }: Us
         setSalvando(true);
         setStatus(null);
         try {
-            const payload = formParaPayload(form);
+            const payload = formParaPayload(form, modoEdicao);
             if (osAtual) {
-                const atualizada = await osAtualiza(osAtual.id, payload);
+                const atualizada = await osAtualizar(osAtual.id, payload);
                 setOsAtual(atualizada);
                 // Recarrega o form para obter os IDs dos serviços recém-criados
                 setForm(osParaForm(atualizada));
@@ -169,7 +204,6 @@ export function useOsForm(osId: number | null, { onCriado, mensagemInicial }: Us
                 onCriado(await osCadastrar(payload));
             }
         } catch (err) {
-            console.error('Erro ao salvar Ordem de Serviço:', err);
             setStatus({ type: 'error', message: mensagemDe(err) || 'Erro ao processar requisição com o backend.' });
         } finally {
             setSalvando(false);
@@ -181,6 +215,7 @@ export function useOsForm(osId: number | null, { onCriado, mensagemInicial }: Us
         handleChange,
         osAtual,
         modoEdicao: Boolean(osAtual),
+        projeto,
         cliente,
         selecionarCliente,
         catalogos,

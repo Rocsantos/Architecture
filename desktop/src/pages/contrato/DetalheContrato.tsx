@@ -295,6 +295,24 @@ export const DetalheContrato: React.FC<DetalheContratoProps> = ({ onNavigate }) 
                         <button type="button" className="vital-btn vital-btn-ghost" onClick={() => onNavigate?.('contratos')}>
                             ← Contratos
                         </button>
+                        {contrato?.projeto?.ativo && pode(user, 'PROJETO', 'ver') && (
+                            <button
+                                type="button"
+                                className="vital-btn vital-btn-primary"
+                                onClick={() => onNavigate?.(montarCaminho('detalhe-projeto', { id: contrato.projeto!.id }))}
+                            >
+                                🏗️ Abrir projeto nº {contrato.projeto.id}
+                            </button>
+                        )}
+                        {contrato?.situacao.codigo === 'ASSINADO' && !contrato.projeto && pode(user, 'PROJETO', 'criar') && (
+                            <button
+                                type="button"
+                                className="vital-btn vital-btn-primary"
+                                onClick={() => onNavigate?.(montarCaminho('cadastrar-projeto', { contratoId: contrato.id }))}
+                            >
+                                🏗️ Criar projeto
+                            </button>
+                        )}
                         {contrato && podeEditar && (
                             <button
                                 type="button"

@@ -16,6 +16,8 @@ export interface ServicoFormItem {
 }
 
 export interface OsFormState {
+    /** Projeto da OS. Nulo só em OS antiga, criada antes da Fase 4 */
+    projetoId: number | null;
     clienteId: number | null;
     imovelId: number | null;
     titulo: string;
@@ -23,6 +25,7 @@ export interface OsFormState {
     situacaoId: number | null;
     responsavelId: string;
     revisorId: string;
+    dataInicio: string;
     dataPrazo: string;
     dataRecebido: string;
     dataFinalizacao: string;
@@ -34,7 +37,8 @@ const novaChave = () => `servico-${++sequencialChave}`;
 
 export const novoServicoItem = (): ServicoFormItem => ({ chave: novaChave(), tipoServicoId: null, observacao: '' });
 
-export const osFormInicial = (responsavelId = ''): OsFormState => ({
+export const osFormInicial = (responsavelId = '', projetoId: number | null = null): OsFormState => ({
+    projetoId,
     clienteId: null,
     imovelId: null,
     titulo: '',
@@ -42,6 +46,7 @@ export const osFormInicial = (responsavelId = ''): OsFormState => ({
     situacaoId: null,
     responsavelId,
     revisorId: '',
+    dataInicio: '',
     dataPrazo: '',
     dataRecebido: '',
     dataFinalizacao: '',
@@ -50,6 +55,7 @@ export const osFormInicial = (responsavelId = ''): OsFormState => ({
 
 export function osParaForm(os: OrdemServicoResponse): OsFormState {
     return {
+        projetoId: os.projetoId,
         clienteId: os.clienteId,
         imovelId: os.imovelId,
         titulo: os.titulo,
@@ -57,6 +63,7 @@ export function osParaForm(os: OrdemServicoResponse): OsFormState {
         situacaoId: os.situacaoId,
         responsavelId: os.responsavelId,
         revisorId: os.revisorId,
+        dataInicio: paraInputDate(os.dataInicio),
         dataPrazo: paraInputDate(os.dataPrazo),
         dataRecebido: paraInputDate(os.dataRecebido),
         dataFinalizacao: paraInputDate(os.dataFinalizacao),
@@ -74,7 +81,9 @@ export function osParaForm(os: OrdemServicoResponse): OsFormState {
  * Retorna a primeira mensagem de erro, ou null se o formulário for válido.
  */
 export function validarOsForm(f: OsFormState, modoEdicao: boolean): string | null {
-    if (!f.clienteId) return 'Selecione o cliente da Ordem de Serviço.';
+    // OS nova nasce num projeto; só a OS antiga, sem projeto, tem o cliente escolhido à mão
+    if (!f.projetoId && !modoEdicao) return 'A Ordem de Serviço precisa de um projeto. Crie a OS pela tela do projeto.';
+    if (!f.projetoId && !f.clienteId) return 'Selecione o cliente da Ordem de Serviço.';
     if (!f.titulo.trim()) return 'Informe o título da Ordem de Serviço.';
     if (f.titulo.trim().length > LIMITE_TITULO) return `O título deve ter no máximo ${LIMITE_TITULO} caracteres.`;
     if (f.descricao.trim().length > LIMITE_DESCRICAO) return `A descrição deve ter no máximo ${LIMITE_DESCRICAO} caracteres.`;
@@ -84,6 +93,7 @@ export function validarOsForm(f: OsFormState, modoEdicao: boolean): string | nul
     if (!f.dataPrazo) return 'Informe o prazo de entrega.';
     // Na edição o prazo pode já ter passado (OS atrasada); só bloqueia no cadastro
     if (!modoEdicao && f.dataPrazo < hojeInputDate()) return 'O prazo de entrega não pode ser anterior a hoje.';
+    if (f.dataInicio && f.dataInicio > f.dataPrazo) return 'A data de início não pode ser depois do prazo.';
     if (f.dataFinalizacao && f.dataRecebido && f.dataFinalizacao < f.dataRecebido) {
         return 'A data de finalização não pode ser anterior à data de recebimento.';
     }
@@ -99,16 +109,20 @@ export function validarOsForm(f: OsFormState, modoEdicao: boolean): string | nul
     return null;
 }
 
-/** Monta o payload do backend. Deve ser chamado apenas com o formulário já validado. */
-export function formParaPayload(f: OsFormState): OrdemServicoPayload {
+/**
+ * Monta o payload do backend. Deve ser chamado apenas com o formulário já validado.
+ * Na OS de projeto, cliente e imóvel vêm do contrato. A situação só vai no cadastro:
+ * depois, ela muda pela ficha da OS, que aplica a regra do revisor.
+ */
+export function formParaPayload(f: OsFormState, modoEdicao: boolean): OrdemServicoPayload {
     return {
-        clienteId: f.clienteId as number,
-        imovelId: f.imovelId,
+        ...(f.projetoId ? { projetoId: f.projetoId } : { clienteId: f.clienteId as number, imovelId: f.imovelId }),
+        ...(!modoEdicao && { situacaoId: f.situacaoId }),
         responsavelId: f.responsavelId,
         revisorId: f.revisorId,
-        situacaoId: f.situacaoId,
         titulo: f.titulo.trim(),
         descricao: f.descricao.trim() || null,
+        dataInicio: inputDateParaIso(f.dataInicio),
         dataPrazo: inputDateParaIso(f.dataPrazo) as string,
         dataRecebido: inputDateParaIso(f.dataRecebido),
         dataFinalizacao: inputDateParaIso(f.dataFinalizacao),
