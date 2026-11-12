@@ -17,6 +17,7 @@ import {
     rotuloSelado,
 } from '../../services/contratos.service';
 import { CampoMesclagem, modeloContratoBuscarCampos } from '../../services/modelosContrato.service';
+import { nomeDoCliente } from '../../services/clientes.service';
 import { pode } from '../../services/permissoes.service';
 import { formatarCnpj, formatarCpf, formatarDataBR } from '../../utils/formatters';
 import { descreverImovel } from '../ordemServico/clienteSelecionado';
@@ -154,12 +155,20 @@ export const DetalheContrato: React.FC<DetalheContratoProps> = ({ onNavigate }) 
 
                 <div className="dashboard-panel-card secao-card">
                     <div className="ficha-grid contrato-dados">
-                        <div className="form-span-2"><strong>Cliente:</strong> {nomeClienteContrato(contrato)}</div>
-                        <div>
-                            <strong>{cliente.pj ? 'CNPJ' : 'CPF'}:</strong>{' '}
-                            {cliente.pj ? formatarCnpj(cliente.pj.cnpj) : formatarCpf(cliente.pf.cpf)}
-                        </div>
-                        <div><strong>E-mail:</strong> {cliente.email}</div>
+                        <div className="form-span-2"><strong>Contratante:</strong> {nomeClienteContrato(contrato)}</div>
+                        {contrato.pj ? (
+                            <>
+                                <div><strong>CNPJ:</strong> {formatarCnpj(contrato.pj.cnpj)}</div>
+                                <div>
+                                    <strong>Representante:</strong>{' '}
+                                    {contrato.pj.representante?.nome ?? 'não informado — cadastre na ficha do cliente para gerar a versão'}
+                                </div>
+                                <div className="form-span-2"><strong>Cliente:</strong> {nomeDoCliente(cliente)}</div>
+                            </>
+                        ) : (
+                            cliente.pf && <div><strong>CPF:</strong> {formatarCpf(cliente.pf.cpf)}</div>
+                        )}
+                        <div><strong>E-mail:</strong> {cliente.email || '—'}</div>
                         <div className="form-span-2"><strong>Imóvel:</strong> {descreverImovel(contrato.imovel)}</div>
                         <div className="form-span-2">
                             <strong>Serviços:</strong>{' '}

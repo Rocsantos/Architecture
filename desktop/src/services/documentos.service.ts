@@ -2,12 +2,19 @@ import { invoke } from '@tauri-apps/api/core';
 import { request } from './api';
 import { buscarCaminhoDocumentos } from './configuracao.service';
 
-export type TipoDocumento = 'CPF' | 'RG' | 'CNPJ' | 'INSCRICAO';
+export type TipoDocumento = 'CPF' | 'RG' | 'CNPJ' | 'CONTRATO_SOCIAL';
+
+/** Documentos de empresa: um de cada tipo por empresa do cliente */
+export const TIPOS_DOCUMENTO_PJ: TipoDocumento[] = ['CNPJ', 'CONTRATO_SOCIAL'];
 
 export interface DocumentoPendente {
     tipoDocumento: TipoDocumento;
     descricao: string;
     file: File;
+    /** Chave da empresa no formulário, nos documentos de PJ */
+    empresa?: string;
+    /** Empresa já salva, para ligar o documento a ela */
+    pjId?: number;
 }
 
 export interface DocumentoRegistrado {
@@ -37,45 +44,43 @@ async function fileToBytes(file: File): Promise<number[]> {
 }
 
 /**
- * Constrói o nome da subpasta do cliente:
- * "<id> - <nome da pessoa física>"
+ * Constrói o nome da subpasta do cliente: "<id> - <nome>".
+ * O nome é o da pessoa física ou, no cliente só PJ, a razão social (`nomeDoCliente`).
  * Ex: "42 - João Carlos de Souza"
  */
-export function nomePastaCliente(clienteId: number, nomePF: string): string {
-    const nomeLimpo = nomePF.trim().replace(/[/\\:*?"<>|]/g, '_');
+export function nomePastaCliente(clienteId: number, nomeCliente: string): string {
+    const nomeLimpo = nomeCliente.trim().replace(/[/\\:*?"<>|]/g, '_');
     return `${clienteId} - ${nomeLimpo}`;
 }
 
 /**
- * Salva TODOS os documentos pendentes na rede via Tauri (Rust), 
+ * Salva TODOS os documentos pendentes na rede via Tauri (Rust),
  * e em seguida registra cada um no backend com o caminho UNC retornado.
- * 
+ *
  * Esta função deve ser chamada APÓS o cliente ser criado/atualizado com sucesso.
- * 
- * @param documentosPendentes  Lista de arquivos aguardando envio
+ *
+ * @param documentosPendentes  Lista de arquivos aguardando envio. Documento de PJ traz o `pjId`
  * @param clienteId            ID do cliente recém-criado/salvo
- * @param nomePF               Nome da Pessoa Física (titular do cliente)
- * @param pfId                 ID da Pessoa Física (opcional, para vincular no doc)
- * @param pjId                 ID da Pessoa Jurídica (opcional)
+ * @param nomeCliente          Nome que dá nome à pasta (`nomeDoCliente`)
+ * @param pfId                 ID da Pessoa Física, ligado aos documentos de PF
  */
 export async function salvarDocumentosPendentes(
     documentosPendentes: DocumentoPendente[],
     clienteId: number,
-    nomePF: string,
-    pfId?: number,
-    pjId?: number,
+    nomeCliente: string,
+    pfId?: number | null,
 ): Promise<DocumentoRegistrado[]> {
     if (!documentosPendentes.length) return [];
 
     // Diretório definido pelo administrador em Configurações (consultado a cada envio)
     const baseDir = await buscarCaminhoDocumentos();
-    const subpasta = nomePastaCliente(clienteId, nomePF);
+    const subpasta = nomePastaCliente(clienteId, nomeCliente);
     const resultados: DocumentoRegistrado[] = [];
 
     for (const doc of documentosPendentes) {
         const timestamp = Date.now();
         const extensao = doc.file.name.split('.').pop() ?? 'bin';
-        const nomeArquivo = `${doc.tipoDocumento}_${timestamp}.${extensao}`;
+        const nomeArquivo = `${doc.tipoDocumento}${doc.pjId ? `_PJ${doc.pjId}` : ''}_${timestamp}.${extensao}`;
 
         // 1) Salva fisicamente na rede via comando Rust
         const caminhoUNC: string = await invoke('salvar_documento_rede_unc', {
@@ -85,15 +90,14 @@ export async function salvarDocumentosPendentes(
             bytes: await fileToBytes(doc.file),
         });
 
-        // 2) Registra o caminho no backend
+        // 2) Registra o caminho no backend, ligado à empresa ou à pessoa física
         const registrado = await request<DocumentoRegistrado>('/documento', {
             method: 'POST',
             body: JSON.stringify({
                 descricao: doc.descricao,
                 localizado: caminhoUNC,
                 clienteId,
-                pfId,
-                pjId,
+                ...(doc.pjId ? { pjId: doc.pjId } : pfId ? { pfId } : {}),
             }),
         });
 

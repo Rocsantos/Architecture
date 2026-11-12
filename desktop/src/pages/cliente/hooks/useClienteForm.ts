@@ -1,12 +1,14 @@
 import React, { useEffect, useState } from 'react';
 import {
-    clienteAtualiza,
+    clienteAtualizar,
     clienteBuscarPorId,
     clienteCadastrar,
     clienteMarcarCopias,
     ClienteResponse,
     getClienteEmEdicaoId,
     limparClienteEmEdicao,
+    nomeDoCliente,
+    pessoaJuridicaBuscarPorCNPJ,
     setClienteEmEdicaoId,
 } from '../../../services/clientes.service';
 import { ApiError } from '../../../services/api';
@@ -14,27 +16,56 @@ import {
     DocumentoPendente,
     salvarDocumentosPendentes,
     TipoDocumento,
+    TIPOS_DOCUMENTO_PJ,
 } from '../../../services/documentos.service';
+import { somenteDigitos } from '../../../utils/formatters';
 import {
+    CampoEmpresa,
     ClienteFormState,
     clienteParaForm,
     copiasDoCliente,
+    documentosValidos,
+    empresaInicial,
+    empresaParaForm,
     formInicial,
     formParaPayload,
-    TIPOS_DOCUMENTO_PJ,
+    PessoaForm,
+    TipoCliente,
     validarClienteForm,
 } from '../cliente.form';
 import { useBuscaCep } from './useBuscaCep';
 
 export interface StatusFormulario {
-    type: 'success' | 'error' | 'warning';
+    type: 'success' | 'error' | 'warning' | 'info';
     message: string;
+}
+
+export interface OpcoesClienteForm {
+    /** Dados iniciais de um cadastro novo, como os do lead convertido */
+    inicial?: Partial<ClienteFormState>;
+    /** Lead que vira o cliente cadastrado */
+    leadId?: number;
+    /** Sem ele, o formulário usa a sessão de edição da tela de clientes. Com ele, avisa o cliente salvo e não entra em edição. */
+    onSalvo?: (cliente: ClienteResponse, avisos: string[]) => void;
 }
 
 const mensagemDe = (err: unknown) => (err instanceof Error ? err.message : String(err));
 
-export function useClienteForm() {
-    const [form, setForm] = useState<ClienteFormState>(formInicial);
+/** Tipos de documento pendentes de cada empresa salva, pelo CNPJ */
+function documentosComEmpresa(docs: DocumentoPendente[], form: ClienteFormState, salvo: ClienteResponse) {
+    const pjIdPorChave = new Map(form.empresas.map(e => {
+        const cnpj = somenteDigitos(e.cnpj);
+        return [e.chave, salvo.pessoasJuridicas.find(v => v.pj.cnpj === cnpj)?.pjId];
+    }));
+    return docs.map(d => (d.empresa ? { ...d, pjId: pjIdPorChave.get(d.empresa) } : d));
+}
+
+export function useClienteForm(opcoes: OpcoesClienteForm = {}) {
+    const { inicial, leadId, onSalvo } = opcoes;
+    const usaSessao = !onSalvo;
+    const formNovo = { ...formInicial, ...inicial };
+
+    const [form, setForm] = useState<ClienteFormState>(formNovo);
     const [clienteAtual, setClienteAtual] = useState<ClienteResponse | null>(null);
     const [carregando, setCarregando] = useState(false);
     const [etapaSalvamento, setEtapaSalvamento] = useState<string | null>(null);
@@ -54,7 +85,7 @@ export function useClienteForm() {
 
     // Carrega do backend o cliente marcado para edição (sempre dados atualizados)
     useEffect(() => {
-        const id = getClienteEmEdicaoId();
+        const id = usaSessao ? getClienteEmEdicaoId() : null;
         if (!id) return;
 
         let ativo = true;
@@ -74,32 +105,81 @@ export function useClienteForm() {
             .finally(() => ativo && setCarregando(false));
 
         return () => { ativo = false; };
-    }, []);
+    }, [usaSessao]);
 
     const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
-        const { name, value, type } = e.target;
-        const valor = type === 'checkbox'
-            ? (e.target as HTMLInputElement).checked
-            : name === 'estadoCivilId' ? Number(value) : value;
+        const { name, value } = e.target;
+        const valor = name === 'estadoCivilId' ? Number(value) : value;
         setForm(prev => ({ ...prev, [name]: valor }));
     };
 
-    const anexarDocumento = (tipoDocumento: TipoDocumento, descricao: string, file: File) => {
-        // Substitui qualquer doc pendente do mesmo tipo
+    /** Campos da pessoa física do cliente */
+    const alterarPessoa = (campo: keyof PessoaForm, valor: string) =>
+        setForm(prev => ({ ...prev, [campo]: campo === 'estadoCivilId' ? Number(valor) : valor }));
+
+    /** Troca entre cliente PF e só PJ. Só no cadastro: depois, o tipo fica fixo. */
+    const alterarTipo = (tipo: TipoCliente) =>
+        setForm(prev => ({
+            ...prev,
+            tipo,
+            // Cliente só PJ começa com uma empresa e não pode ser o representante
+            empresas: tipo === 'PJ'
+                ? (prev.empresas.length ? prev.empresas : [empresaInicial('PJ')])
+                    .map(e => (e.representante === 'CLIENTE' ? { ...e, representante: 'NENHUM' as const } : e))
+                : prev.empresas,
+        }));
+
+    const atualizarEmpresa = (chave: string, mudar: (e: ClienteFormState['empresas'][number]) => Partial<ClienteFormState['empresas'][number]>) =>
+        setForm(prev => ({ ...prev, empresas: prev.empresas.map(e => (e.chave === chave ? { ...e, ...mudar(e) } : e)) }));
+
+    const alterarEmpresa = (chave: string, campo: CampoEmpresa, valor: string) =>
+        atualizarEmpresa(chave, () => ({ [campo]: valor }));
+
+    const alterarRepresentante = (chave: string, campo: keyof PessoaForm, valor: string) =>
+        atualizarEmpresa(chave, e => ({ outro: { ...e.outro, [campo]: campo === 'estadoCivilId' ? Number(valor) : valor } }));
+
+    const adicionarEmpresa = () => setForm(prev => ({ ...prev, empresas: [...prev.empresas, empresaInicial(prev.tipo)] }));
+
+    const removerEmpresa = (chave: string) => {
+        setForm(prev => ({ ...prev, empresas: prev.empresas.filter(e => e.chave !== chave) }));
+        setDocumentosPendentes(prev => prev.filter(d => d.empresa !== chave));
+    };
+
+    /** CNPJ já cadastrado: traz os dados da empresa para vinculá-la, em vez de criar outra */
+    const buscarEmpresa = async (chave: string) => {
+        const empresa = form.empresas.find(e => e.chave === chave);
+        const cnpj = somenteDigitos(empresa?.cnpj ?? '');
+        if (!empresa || cnpj.length !== 14) return;
+        try {
+            const existente = await pessoaJuridicaBuscarPorCNPJ(cnpj);
+            if (!existente || existente.id === empresa.id) return;
+            const dados = empresaParaForm(existente, clienteAtual?.pfId ?? null);
+            atualizarEmpresa(chave, () => ({ ...dados, chave }));
+            setStatus({
+                type: 'info',
+                message: `A empresa ${existente.razaoSocial} já está cadastrada. Os dados dela foram carregados e ela será vinculada a este cliente ao salvar.`,
+            });
+        } catch (err) {
+            setStatus({ type: 'error', message: `Não foi possível consultar o CNPJ: ${mensagemDe(err)}` });
+        }
+    };
+
+    const anexarDocumento = (tipoDocumento: TipoDocumento, descricao: string, file: File, empresa?: string) => {
+        // Substitui o pendente do mesmo tipo (e da mesma empresa)
         setDocumentosPendentes(prev => [
-            ...prev.filter(d => d.tipoDocumento !== tipoDocumento),
-            { tipoDocumento, descricao, file },
+            ...prev.filter(d => !(d.tipoDocumento === tipoDocumento && d.empresa === empresa)),
+            { tipoDocumento, descricao, file, empresa },
         ]);
     };
 
-    const removerDocumento = (tipoDocumento: TipoDocumento) => {
-        setDocumentosPendentes(prev => prev.filter(d => d.tipoDocumento !== tipoDocumento));
+    const removerDocumento = (tipoDocumento: TipoDocumento, empresa?: string) => {
+        setDocumentosPendentes(prev => prev.filter(d => !(d.tipoDocumento === tipoDocumento && d.empresa === empresa)));
     };
 
     const limpar = () => {
-        limparClienteEmEdicao();
+        if (usaSessao) limparClienteEmEdicao();
         setClienteAtual(null);
-        setForm(formInicial);
+        setForm(formNovo);
         setDocumentosPendentes([]);
         setStatus(null);
     };
@@ -107,19 +187,15 @@ export function useClienteForm() {
     const submit = async (e: React.FormEvent) => {
         e.preventDefault();
 
-        // Documentos de PJ são descartados se o vínculo com empresa foi desmarcado
-        const docs = form.ehEmpresa
-            ? documentosPendentes
-            : documentosPendentes.filter(d => !TIPOS_DOCUMENTO_PJ.includes(d.tipoDocumento));
-        const tipos = docs.map(d => d.tipoDocumento);
+        const docs = documentosValidos(form, documentosPendentes);
+        const tiposPF = docs.filter(d => !d.empresa).map(d => d.tipoDocumento);
 
-        const erroValidacao = validarClienteForm(form, tipos);
+        const erroValidacao = validarClienteForm(form, tiposPF);
         if (erroValidacao) {
             setStatus({ type: 'error', message: erroValidacao });
             return;
         }
 
-        const nome = form.nome.trim();
         const acao = clienteAtual ? 'atualizado' : 'cadastrado';
         const avisos: string[] = [];
         let salvo: ClienteResponse;
@@ -127,9 +203,9 @@ export function useClienteForm() {
         setStatus(null);
         setEtapaSalvamento('Salvando cliente...');
         try {
-            const payload = formParaPayload(form, copiasDoCliente(clienteAtual), Boolean(clienteAtual));
+            const payload = formParaPayload(form, copiasDoCliente(clienteAtual), clienteAtual ? undefined : leadId);
             if (clienteAtual) {
-                salvo = await clienteAtualiza(clienteAtual, payload);
+                salvo = await clienteAtualizar(clienteAtual, payload);
             } else {
                 const resultado = await clienteCadastrar(payload);
                 salvo = resultado.cliente;
@@ -141,13 +217,15 @@ export function useClienteForm() {
             setEtapaSalvamento(null);
             return;
         }
+        const nome = nomeDoCliente(salvo);
 
         // Após cliente salvo, grava documentos pendentes na rede via Tauri
         let documentosSalvos = false;
         if (docs.length > 0) {
             setEtapaSalvamento(`Salvando ${docs.length} documento(s) na rede...`);
+            const comEmpresa = documentosComEmpresa(docs, form, salvo);
             try {
-                await salvarDocumentosPendentes(docs, salvo.id, nome, salvo.pfId, salvo.pjId ?? undefined);
+                await salvarDocumentosPendentes(comEmpresa, salvo.id, nome, salvo.pfId);
                 setDocumentosPendentes([]);
                 documentosSalvos = true;
             } catch (err) {
@@ -155,12 +233,24 @@ export function useClienteForm() {
             }
 
             if (documentosSalvos) {
+                const tiposPorEmpresa = new Map<number, TipoDocumento[]>();
+                for (const d of comEmpresa) {
+                    if (d.pjId && TIPOS_DOCUMENTO_PJ.includes(d.tipoDocumento)) {
+                        tiposPorEmpresa.set(d.pjId, [...(tiposPorEmpresa.get(d.pjId) ?? []), d.tipoDocumento]);
+                    }
+                }
                 try {
-                    await clienteMarcarCopias(salvo, tipos);
+                    await clienteMarcarCopias(salvo, tiposPF, tiposPorEmpresa);
                 } catch (err) {
                     avisos.push(`documentos arquivados, mas falha ao marcar as cópias: ${mensagemDe(err)}`);
                 }
             }
+        }
+        setEtapaSalvamento(null);
+
+        if (onSalvo) {
+            onSalvo(salvo, avisos);
+            return;
         }
 
         const falhouDocumentos = docs.length > 0 && !documentosSalvos;
@@ -174,19 +264,25 @@ export function useClienteForm() {
                 aplicarCliente(salvo);
             }
         } else {
-            setForm(formInicial);
+            setForm(formNovo);
         }
 
         const sufixoDocs = documentosSalvos ? ` e ${docs.length} documento(s) arquivado(s) na rede` : '';
         setStatus(avisos.length
             ? { type: 'warning', message: `Cliente "${nome}" ${acao}${sufixoDocs}, mas: ${avisos.join('; ')}` }
             : { type: 'success', message: `Cliente "${nome}" ${acao}${sufixoDocs} com sucesso!` });
-        setEtapaSalvamento(null);
     };
 
     return {
         form,
         handleChange,
+        alterarPessoa,
+        alterarTipo,
+        alterarEmpresa,
+        alterarRepresentante,
+        adicionarEmpresa,
+        removerEmpresa,
+        buscarEmpresa,
         clienteAtual,
         modoEdicao: Boolean(clienteAtual),
         carregando,
@@ -204,3 +300,5 @@ export function useClienteForm() {
         limpar,
     };
 }
+
+export type ClienteFormControle = ReturnType<typeof useClienteForm>;

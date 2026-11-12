@@ -5,6 +5,7 @@ import type { IUser } from './auth.service';
 
 export type Entidade =
     | 'CLIENTE'
+    | 'LEAD'
     | 'OS'
     | 'DOCUMENTO'
     | 'TIPO_SERVICO'

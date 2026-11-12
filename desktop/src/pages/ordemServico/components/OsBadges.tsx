@@ -1,3 +1,4 @@
+import { nomeDoCliente } from '../../../services/clientes.service';
 import React from 'react';
 import type { ISituacao, ITag } from '../../../services/catalogos.service';
 import type { IOSTag, OrdemServicoResponse } from '../../../services/ordensServico.service';
@@ -19,7 +20,7 @@ export function statusPrazo(os: Pick<OrdemServicoResponse, 'dataPrazo' | 'dataFi
     return { tipo: 'no-prazo', rotulo: `Faltam ${dias} dias` };
 }
 
-export const nomeClienteOs = (os: OrdemServicoResponse) => os.cliente.pj?.razaoSocial || os.cliente.pf.nome;
+export const nomeClienteOs = (os: OrdemServicoResponse) => nomeDoCliente(os.cliente);
 
 export const SituacaoBadge: React.FC<{ situacao: ISituacao | null }> = ({ situacao }) => {
     if (!situacao) return <span className="badge-situacao is-vazia">Sem situação</span>;

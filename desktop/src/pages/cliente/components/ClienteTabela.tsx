@@ -1,11 +1,11 @@
 import React from 'react';
-import type { ClienteResponse } from '../../../services/clientes.service';
+import { ehClienteSoPJ, empresasDoCliente, nomeDoCliente, type ClienteResponse } from '../../../services/clientes.service';
 import { formatarCnpj, formatarCpf, formatarDataBR, formatarTelefone } from '../../../utils/formatters';
 
-export const ehClientePJ = (c: ClienteResponse) => Boolean(c.pjId && c.pj);
+/** Cliente só pessoa jurídica (sem PF), para o filtro e o selo de tipo */
+export const ehClientePJ = ehClienteSoPJ;
 
-export const nomeExibicaoCliente = (c: ClienteResponse) =>
-    (ehClientePJ(c) ? c.pj?.razaoSocial : c.pf?.nome) || c.pf?.nome || c.email;
+export const nomeExibicaoCliente = nomeDoCliente;
 
 interface ClienteTabelaProps {
     clientes: ClienteResponse[];
@@ -42,7 +42,9 @@ type ClienteLinhaProps = Omit<ClienteTabelaProps, 'clientes'> & { cliente: Clien
 
 const ClienteLinha: React.FC<ClienteLinhaProps> = ({ cliente, onDetalhes, onEditar, onDesativar }) => {
     const ehPJ = ehClientePJ(cliente);
-    const { pf, pj } = cliente;
+    const { pf } = cliente;
+    const empresas = empresasDoCliente(cliente);
+    const pj = empresas[0];
     const end = cliente.imoveis?.[0]?.endereco;
 
     return (
@@ -53,13 +55,21 @@ const ClienteLinha: React.FC<ClienteLinhaProps> = ({ cliente, onDetalhes, onEdit
                     <>
                         <div className="cel-principal">{pj?.razaoSocial}</div>
                         {pj?.nomeFantasia && <div className="cel-sub">Fantasia: {pj.nomeFantasia}</div>}
-                        <div className="cel-sub">Rep: {pf?.nome} ({pj?.representanteCargo || 'Responsável'})</div>
+                        <div className="cel-sub">
+                            Rep: {pj?.representante?.nome ?? 'não informado'}
+                            {pj?.representante && ` (${pj.representanteCargo || 'Responsável'})`}
+                        </div>
                     </>
                 ) : (
                     <>
                         <div className="cel-principal">{pf?.nome}</div>
                         <div className="cel-sub">{pf?.estadocivil?.desc || 'Pessoa Física'}</div>
                     </>
+                )}
+                {empresas.length > (ehPJ ? 1 : 0) && (
+                    <div className="cel-sub">
+                        🏢 {empresas.slice(ehPJ ? 1 : 0).map(e => e.nomeFantasia || e.razaoSocial).join(', ')}
+                    </div>
                 )}
             </td>
 
@@ -72,7 +82,7 @@ const ClienteLinha: React.FC<ClienteLinhaProps> = ({ cliente, onDetalhes, onEdit
                 {ehPJ ? (
                     <>
                         <div className="cel-texto cel-mono">CNPJ: {formatarCnpj(pj?.cnpj)}</div>
-                        <div className="cel-sub cel-mono">CPF Rep: {formatarCpf(pf?.cpf)}</div>
+                        {pj?.representante && <div className="cel-sub cel-mono">CPF Rep: {formatarCpf(pj.representante.cpf)}</div>}
                     </>
                 ) : (
                     <>
@@ -85,13 +95,13 @@ const ClienteLinha: React.FC<ClienteLinhaProps> = ({ cliente, onDetalhes, onEdit
                 <div className="cel-badges">
                     {pf?.copiaCpf && <span className="badge-copia">✓ Cópia CPF</span>}
                     {pf?.rg?.copiaRg && <span className="badge-copia">✓ Cópia RG</span>}
-                    {pj?.copiaCnpj && <span className="badge-copia">✓ Cópia CNPJ</span>}
-                    {pj?.copiaInscricao && <span className="badge-copia">✓ Cópia Inscrição</span>}
+                    {empresas.some(e => e.copiaCnpj) && <span className="badge-copia">✓ Cópia CNPJ</span>}
+                    {empresas.some(e => e.copiaContratoSocial) && <span className="badge-copia">✓ Contrato Social</span>}
                 </div>
             </td>
 
             <td>
-                <div className="cel-texto">{cliente.email}</div>
+                <div className="cel-texto">{cliente.email || '—'}</div>
                 <div className="cel-sub">📱 {formatarTelefone(cliente.celular || cliente.telefone)}</div>
             </td>
 

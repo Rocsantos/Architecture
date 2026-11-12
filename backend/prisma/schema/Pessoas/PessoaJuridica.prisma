@@ -1,21 +1,31 @@
+/// Empresa. Liga-se a um ou mais clientes por `ClientePessoaJuridica`.
+/// Representante e contato são opcionais no cadastro, mas o representante é exigido
+/// para emitir contrato em nome da empresa (ADR 010).
 model PessoaJuridica {
-  id                 Int       @id @default(autoincrement()) @db.Int
-  representanteId    Int       @unique @db.Int
-  cnpj               String    @unique @db.Char(14)
-  copiaCnpj          Boolean   @default(false) @db.TinyInt
-  inscricaoMunicipal String?   @db.VarChar(15)
-  copiaInscricao     Boolean   @default(false) @db.TinyInt
-  razaoSocial        String    @db.VarChar(255)
-  nomeFantasia       String?   @db.VarChar(255)
-  ramoAtividade      String?   @db.VarChar(100)
-  representanteCargo String?   @db.VarChar(100)
-  criadoEm           DateTime  @default(now())
-  atualizadoEm       DateTime? @updatedAt
+  id                  Int       @id @default(autoincrement()) @db.Int
+  /// Pessoa física que assina pela empresa: o próprio cliente ou um terceiro
+  representanteId     Int?      @db.Int
+  cnpj                String    @unique @db.Char(14)
+  copiaCnpj           Boolean   @default(false) @db.TinyInt
+  /// Número de registro do contrato social na Junta Comercial (NIRE)
+  contratoSocial      String?   @db.VarChar(31)
+  copiaContratoSocial Boolean   @default(false) @db.TinyInt
+  razaoSocial         String    @db.VarChar(255)
+  nomeFantasia        String?   @db.VarChar(255)
+  ramoAtividade       String?   @db.VarChar(100)
+  representanteCargo  String?   @db.VarChar(100)
+  /// Pessoa de contato na empresa
+  contatoNome         String?   @db.VarChar(255)
+  /// E-mail ou telefone da pessoa de contato
+  contato             String?   @db.VarChar(255)
+  criadoEm            DateTime  @default(now())
+  atualizadoEm        DateTime? @updatedAt
 
-  representante PessoaFisica @relation("PJ_PF_FK", fields: [representanteId], references: [id])
+  representante PessoaFisica? @relation("PJ_PF_FK", fields: [representanteId], references: [id])
 
-  cliente    Cliente?      @relation("CLIENTE_PJ_FK")
-  documentos DocumentoPJ[] @relation("PJ_DOC_FK")
+  clientes   ClientePessoaJuridica[] @relation("CLIENTEPJ_PJ_FK")
+  documentos DocumentoPJ[]           @relation("PJ_DOC_FK")
+  contratos  Contrato[]              @relation("CONTRATO_PJ_FK")
 
   @@map("PessoaJuridica")
 }

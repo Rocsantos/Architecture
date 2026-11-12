@@ -8,8 +8,7 @@ import {
     ContratoResponse,
 } from '../../../services/contratos.service';
 import { modeloContratoBuscarTodos, ModeloContratoResumo } from '../../../services/modelosContrato.service';
-import { formatarCnpj, formatarCpf } from '../../../utils/formatters';
-import { ClienteSelecionado, clienteParaSelecao } from '../../ordemServico/clienteSelecionado';
+import { ClienteSelecionado, clienteParaSelecao, resumoParaSelecao } from '../../ordemServico/clienteSelecionado';
 import { ContratoForm, formDoContrato, formInicial, paraPayload, sugerirModelo, validarContrato } from '../contrato.form';
 
 /** Modelos são poucos: o formulário carrega até este limite */
@@ -18,14 +17,7 @@ const LIMITE_MODELOS = 100;
 const mensagemDe = (err: unknown) => (err instanceof Error ? err.message : String(err));
 
 /** Resumo do cliente embutido no contrato, se a ficha completa não puder ser carregada */
-const clienteDoContrato = ({ cliente, imovel }: ContratoResponse): ClienteSelecionado => ({
-    id: cliente.id,
-    nome: cliente.pj?.razaoSocial || cliente.pf.nome,
-    documento: cliente.pj ? `CNPJ ${formatarCnpj(cliente.pj.cnpj)}` : `CPF ${formatarCpf(cliente.pf.cpf)}`,
-    email: cliente.email,
-    representante: cliente.pj ? cliente.pf.nome : undefined,
-    imoveis: [imovel],
-});
+const clienteDoContrato = ({ cliente, imovel }: ContratoResponse): ClienteSelecionado => resumoParaSelecao(cliente, [imovel]);
 
 /** Estado do formulário de contrato. `id` nulo cadastra; com id, carrega e edita. */
 export function useContratoForm(id: number | null, onSalvo: (contratoId: number) => void) {
@@ -75,10 +67,12 @@ export function useContratoForm(id: number | null, onSalvo: (contratoId: number)
         setCliente(novo);
         // Imóvel é do cliente (regra 1). Com um imóvel só, já vem marcado.
         const unico = novo?.imoveis.length === 1 ? String(novo.imoveis[0].id) : '';
-        setForm(atual => ({ ...atual, imovelId: unico }));
+        // Cliente só PJ com uma empresa: ela é a contratante (ADR 010)
+        const empresa = novo && !novo.pessoaFisica && novo.empresas.length === 1 ? String(novo.empresas[0].id) : '';
+        setForm(atual => ({ ...atual, imovelId: unico, pjId: empresa }));
     };
 
-    const alterar = (campo: 'titulo' | 'imovelId' | 'observacao', valor: string) =>
+    const alterar = (campo: 'titulo' | 'imovelId' | 'pjId' | 'observacao', valor: string) =>
         setForm(atual => ({ ...atual, [campo]: valor }));
 
     const escolherModelo = (valor: string) => {

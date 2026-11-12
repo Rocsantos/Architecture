@@ -8,14 +8,15 @@ export interface CampoMesclagem {
 }
 
 export const CAMPOS_MESCLAGEM: CampoMesclagem[] = [
-    { chave: 'cliente.nome', descricao: 'Razão social, se o cliente tem PJ, ou nome da pessoa física', exemplo: 'Maria da Silva' },
-    { chave: 'cliente.documento', descricao: 'CNPJ, se o cliente tem PJ, ou CPF', exemplo: '123.456.789-00' },
-    { chave: 'cliente.cpf', descricao: 'CPF da pessoa física (titular ou representante)', exemplo: '123.456.789-00' },
-    { chave: 'cliente.rg', descricao: 'RG com órgão emissor e UF', exemplo: '12.345.678-9 SSP/SP' },
-    { chave: 'cliente.estadoCivil', descricao: 'Estado civil da pessoa física', exemplo: 'Casada' },
-    { chave: 'cliente.cnpj', descricao: 'CNPJ, vazio se o cliente não tem PJ', exemplo: '12.345.678/0001-90' },
-    { chave: 'cliente.razaoSocial', descricao: 'Razão social, vazia se o cliente não tem PJ', exemplo: 'Silva Arquitetura Ltda' },
-    { chave: 'cliente.representante', descricao: 'Nome do representante legal, vazio se o cliente não tem PJ', exemplo: 'Maria da Silva' },
+    { chave: 'cliente.nome', descricao: 'Razão social, se o contrato é em nome de empresa, ou nome da pessoa física', exemplo: 'Maria da Silva' },
+    { chave: 'cliente.documento', descricao: 'CNPJ, se o contrato é em nome de empresa, ou CPF', exemplo: '123.456.789-00' },
+    { chave: 'cliente.cpf', descricao: 'CPF de quem assina: o titular ou o representante da empresa', exemplo: '123.456.789-00' },
+    { chave: 'cliente.rg', descricao: 'RG de quem assina, com órgão emissor e UF', exemplo: '12.345.678-9 SSP/SP' },
+    { chave: 'cliente.estadoCivil', descricao: 'Estado civil de quem assina', exemplo: 'Casada' },
+    { chave: 'cliente.cnpj', descricao: 'CNPJ, vazio se o contrato não é em nome de empresa', exemplo: '12.345.678/0001-90' },
+    { chave: 'cliente.razaoSocial', descricao: 'Razão social, vazia se o contrato não é em nome de empresa', exemplo: 'Silva Arquitetura Ltda' },
+    { chave: 'cliente.representante', descricao: 'Nome do representante legal da empresa, vazio se o contrato não é em nome de empresa', exemplo: 'Maria da Silva' },
+    { chave: 'cliente.representanteCargo', descricao: 'Cargo do representante na empresa, vazio se o contrato não é em nome de empresa', exemplo: 'Sócia-Administradora' },
     { chave: 'cliente.email', descricao: 'E-mail do cliente', exemplo: 'maria@email.com' },
     { chave: 'cliente.telefone', descricao: 'Celular ou, na falta dele, telefone', exemplo: '(11) 98765-4321' },
     { chave: 'imovel.endereco', descricao: 'Endereço completo do imóvel', exemplo: 'Rua das Flores, 123 (apto 4) - Centro, São Paulo/SP, CEP 01001-000' },
@@ -31,22 +32,31 @@ export const CAMPOS_MESCLAGEM: CampoMesclagem[] = [
 const CHAVES = new Set(CAMPOS_MESCLAGEM.map(c => c.chave));
 const PADRAO_CAMPO = /\{\{\s*([\w.]+)\s*\}\}/g;
 
+/** Pessoa física que assina: o titular ou o representante da empresa */
+interface PessoaParaMesclagem {
+    nome: string;
+    cpf: string;
+    rg: { rg: string; orgao: string; uf: string } | null;
+    estadocivil: { desc: string } | null;
+}
+
 /** Dados do contrato lidos do banco para preencher os campos */
 export interface ContratoParaMesclagem {
     id: number;
     titulo: string;
     cliente: {
-        email: string;
+        email: string | null;
         celular: string | null;
         telefone: string | null;
-        pf: {
-            nome: string;
-            cpf: string;
-            rg: { rg: string; orgao: string; uf: string } | null;
-            estadocivil: { desc: string } | null;
-        };
-        pj: { razaoSocial: string; cnpj: string } | null;
+        pf: PessoaParaMesclagem | null;
     };
+    /** Empresa contratante. Vazia: contrato em nome da pessoa física do cliente (ADR 010) */
+    pj: {
+        razaoSocial: string;
+        cnpj: string;
+        representanteCargo: string | null;
+        representante: PessoaParaMesclagem | null;
+    } | null;
     imovel: {
         endereco: {
             logradouro: string;
@@ -92,18 +102,21 @@ export const dataPorExtenso = (data: Date) =>
 
 /** Valor de cada campo de `CAMPOS_MESCLAGEM` para um contrato */
 export function valoresMesclagem(contrato: ContratoParaMesclagem, hoje: Date = new Date()): Record<string, string> {
-    const { cliente, imovel: { endereco: e } } = contrato;
-    const { pf, pj } = cliente;
+    const { cliente, pj, imovel: { endereco: e } } = contrato;
+    const pf = cliente.pf;
+    // Quem assina: o representante, se o contrato é em nome de empresa, ou o titular
+    const pessoa = pj ? pj.representante : pf;
     return {
-        'cliente.nome': pj?.razaoSocial ?? pf.nome,
-        'cliente.documento': pj ? formatarCnpj(pj.cnpj) : formatarCpf(pf.cpf),
-        'cliente.cpf': formatarCpf(pf.cpf),
-        'cliente.rg': pf.rg ? `${pf.rg.rg.trim()} ${pf.rg.orgao.trim()}/${pf.rg.uf}` : '',
-        'cliente.estadoCivil': pf.estadocivil?.desc ?? '',
+        'cliente.nome': pj?.razaoSocial ?? pf?.nome ?? '',
+        'cliente.documento': pj ? formatarCnpj(pj.cnpj) : pf ? formatarCpf(pf.cpf) : '',
+        'cliente.cpf': pessoa ? formatarCpf(pessoa.cpf) : '',
+        'cliente.rg': pessoa?.rg ? `${pessoa.rg.rg.trim()} ${pessoa.rg.orgao.trim()}/${pessoa.rg.uf}` : '',
+        'cliente.estadoCivil': pessoa?.estadocivil?.desc ?? '',
         'cliente.cnpj': pj ? formatarCnpj(pj.cnpj) : '',
         'cliente.razaoSocial': pj?.razaoSocial ?? '',
-        'cliente.representante': pj ? pf.nome : '',
-        'cliente.email': cliente.email,
+        'cliente.representante': pj?.representante?.nome ?? '',
+        'cliente.representanteCargo': pj?.representanteCargo ?? '',
+        'cliente.email': cliente.email ?? '',
         'cliente.telefone': formatarTelefone(cliente.celular || cliente.telefone || ''),
         'imovel.endereco':
             `${e.logradouro}, ${e.numero}${e.complemento ? ` (${e.complemento})` : ''} - ${e.bairro}, ` +

@@ -5,6 +5,7 @@ import { Alert } from '../../components/ui/Alert';
 import { CampoSelect, CampoTextarea, CampoTexto } from '../../components/ui/form/Campos';
 import { SecaoCard } from '../../components/ui/form/SecaoCard';
 import { montarCaminho } from '../../routes/paths';
+import { formatarCnpj } from '../../utils/formatters';
 import { descreverImovel } from '../ordemServico/clienteSelecionado';
 import { SeletorCliente } from '../ordemServico/components/SeletorCliente';
 import { LIMITE_OBSERVACAO, LIMITE_TITULO, sugerirModelo } from './contrato.form';
@@ -29,6 +30,8 @@ export const CadastrarContrato: React.FC<CadastrarContratoProps> = ({ onNavigate
     const sugerido = sugerirModelo(form.tiposServicoIds, modelos);
     // Um imóvel ou modelo desativado depois de usado continua aparecendo no contrato
     const imovelFora = form.imovelId !== '' && !cliente?.imoveis.some(i => String(i.id) === form.imovelId);
+    // Empresa contratante que deixou de ser do cliente continua aparecendo no contrato
+    const empresaFora = form.pjId !== '' && !cliente?.empresas.some(e => String(e.id) === form.pjId);
     const modeloFora = form.modeloContratoId !== '' && !modelos.some(m => String(m.id) === form.modeloContratoId);
 
     const renderConteudo = () => {
@@ -60,7 +63,10 @@ export const CadastrarContrato: React.FC<CadastrarContratoProps> = ({ onNavigate
                     </Alert>
                 )}
 
-                <SecaoCard titulo="👤 Cliente e Imóvel" descricao="O imóvel precisa ser do próprio cliente do contrato.">
+                <SecaoCard
+                    titulo="👤 Cliente, Contratante e Imóvel"
+                    descricao="O imóvel precisa ser do próprio cliente. Em nome de empresa, ela precisa ser do cliente e ter representante legal."
+                >
                     <SeletorCliente selecionado={cliente} onSelecionar={selecionarCliente} desabilitado={assinado} />
                     {cliente && (
                         <div className="form-grid" style={{ marginTop: '1.25rem' }}>
@@ -74,6 +80,23 @@ export const CadastrarContrato: React.FC<CadastrarContratoProps> = ({ onNavigate
                                     { value: '', label: cliente.imoveis.length ? 'Selecione...' : 'Cliente sem imóveis cadastrados' },
                                     ...cliente.imoveis.map(i => ({ value: i.id, label: descreverImovel(i) })),
                                     ...(imovelFora ? [{ value: form.imovelId, label: 'Imóvel atual (desativado no cliente)' }] : []),
+                                ]}
+                            />
+                            <CampoSelect
+                                label={cliente.pessoaFisica ? 'Contratante' : 'Empresa contratante *'}
+                                largo
+                                value={form.pjId}
+                                onChange={e => alterar('pjId', e.target.value)}
+                                disabled={assinado}
+                                opcoes={[
+                                    cliente.pessoaFisica
+                                        ? { value: '', label: `${cliente.pessoaFisica.nome} (pessoa física)` }
+                                        : { value: '', label: cliente.empresas.length ? 'Selecione a empresa...' : 'Cliente sem empresas cadastradas' },
+                                    ...cliente.empresas.map(e => ({
+                                        value: e.id,
+                                        label: `${e.razaoSocial} — CNPJ ${formatarCnpj(e.cnpj)}${e.representante === null ? ' (sem representante legal)' : ''}`,
+                                    })),
+                                    ...(empresaFora ? [{ value: form.pjId, label: 'Empresa atual (desvinculada do cliente)' }] : []),
                                 ]}
                             />
                         </div>

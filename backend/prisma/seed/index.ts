@@ -6,6 +6,7 @@ const prisma = new PrismaClient()
 // Catálogo fixo do checklist. A ordem define a ordem na tela.
 const PERMISSOES = [
     { entidade: 'CLIENTE', nome: 'Clientes', descricao: 'Pessoa física, jurídica e endereços' },
+    { entidade: 'LEAD', nome: 'Leads', descricao: 'Interessados que ainda não são clientes. Para converter em cliente, marque também Criar em Clientes' },
     { entidade: 'OS', nome: 'Ordens de Serviço', descricao: 'Serviços, checklist e situação. A OS nasce num projeto: para criar, marque também Ver em Projetos. Responsável e revisor mudam a situação e o checklist da própria OS mesmo sem Editar' },
     { entidade: 'DOCUMENTO', nome: 'Documentos', descricao: 'Documentos de clientes e de OS' },
     { entidade: 'TIPO_SERVICO', nome: 'Tipos de Serviço', descricao: 'Associações e etapas. Consulta aberta a quem está logado' },
@@ -27,24 +28,24 @@ const CARGOS: { nome: string; descricao: string; permissoes: Record<string, stri
         nome: 'SOCIO',
         descricao: 'Gerencia clientes, OS e catálogos e pode desativar registros',
         permissoes: {
-            CLIENTE: 'VCEX', OS: 'VCEX', DOCUMENTO: 'VCEX', TIPO_SERVICO: 'CEX', SITUACAO: 'CEX',
+            CLIENTE: 'VCEX', LEAD: 'VCEX', OS: 'VCEX', DOCUMENTO: 'VCEX', TIPO_SERVICO: 'CEX', SITUACAO: 'CEX',
             CONTRATO: 'VCEX', MODELO_CONTRATO: 'CEX', PROJETO: 'VCEX', TAG: 'CEX',
         },
     },
     {
         nome: 'ARQUITETO',
         descricao: 'Altera clientes e consulta OS e catálogos',
-        permissoes: { CLIENTE: 'VCE', OS: 'V', DOCUMENTO: 'VCE', CONTRATO: 'V', PROJETO: 'V' },
+        permissoes: { CLIENTE: 'VCE', LEAD: 'VCE', OS: 'V', DOCUMENTO: 'VCE', CONTRATO: 'V', PROJETO: 'V' },
     },
     {
         nome: 'ADMINISTRATIVO',
         descricao: 'Cadastra clientes e contratos e consulta OS',
-        permissoes: { CLIENTE: 'VCE', OS: 'V', DOCUMENTO: 'VCE', CONTRATO: 'VCE', PROJETO: 'VCE' },
+        permissoes: { CLIENTE: 'VCE', LEAD: 'VCE', OS: 'V', DOCUMENTO: 'VCE', CONTRATO: 'VCE', PROJETO: 'VCE' },
     },
     {
         nome: 'ESTAGIARIO',
         descricao: 'Altera clientes e OS, sem desativar registros',
-        permissoes: { CLIENTE: 'VCE', OS: 'VCE', DOCUMENTO: 'VCE', CONTRATO: 'V', PROJETO: 'V' },
+        permissoes: { CLIENTE: 'VCE', LEAD: 'VCE', OS: 'VCE', DOCUMENTO: 'VCE', CONTRATO: 'V', PROJETO: 'V' },
     },
 ]
 
@@ -73,6 +74,9 @@ const SITUACOES_CONTRATO = [
     { codigo: 'AGUARDANDO_ASSINATURA', nome: 'Aguardando assinatura' },
     { codigo: 'ASSINADO', nome: 'Assinado' },
 ]
+
+// Canais por onde um lead chega (Lead.meioContatoId)
+const MEIOS_CONTATO = ['WhatsApp', 'Instagram', 'E-mail', 'Telefone', 'Indicação', 'Site']
 
 const TAGS = [
     { nome: 'A SER REVISADO', cor: '#2EA835' },
@@ -135,6 +139,9 @@ async function main() {
             update: { nome: situacao.nome },
             create: situacao,
         })
+    }
+    for (const nome of MEIOS_CONTATO) {
+        await prisma.meioContato.upsert({ where: { nome }, update: {}, create: { nome } })
     }
     for (const tag of TAGS) {
         // Tag.nome não é único no schema, então o upsert não se aplica

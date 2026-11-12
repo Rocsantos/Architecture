@@ -1,0 +1,32 @@
+/// Interessado que ainda não é cliente. Precisa de e-mail ou celular.
+/// Vira cliente quando o cadastro completo é preenchido: `clienteId` guarda o cliente criado (ADR 010).
+model Lead {
+  id              Int       @id @default(autoincrement()) @db.Int
+  /// Primeiro nome
+  nome            String    @db.VarChar(63)
+  email           String?   @db.VarChar(255)
+  celular         String?   @db.Char(16)
+  /// Canal por onde o lead chegou
+  meioContatoId   Int       @db.Int
+  /// Data de negócio: último dia em que o escritório falou com o lead
+  ultimoContatoEm DateTime  @db.Date
+  clienteId       Int?      @unique @db.Int
+  ativo           Boolean   @default(true) @db.TinyInt
+  criadoEm        DateTime  @default(now())
+  atualizadoEm    DateTime? @updatedAt
+
+  meioContato MeioContato @relation("LEAD_MEIOCONTATO_FK", fields: [meioContatoId], references: [id])
+  cliente     Cliente?    @relation("LEAD_CLIENTE_FK", fields: [clienteId], references: [id])
+
+  @@map("Lead")
+}
+
+/// Tabela de apoio populada no seed: WhatsApp, Instagram, E-mail, Telefone, Indicação e Site.
+model MeioContato {
+  id   Int    @id @default(autoincrement()) @db.Int
+  nome String @unique @db.VarChar(31)
+
+  leads Lead[] @relation("LEAD_MEIOCONTATO_FK")
+
+  @@map("MeioContato")
+}

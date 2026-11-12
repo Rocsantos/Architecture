@@ -6,6 +6,7 @@ import { IsArray, IsInt, IsNotEmpty, IsOptional, IsString, MaxLength, ValidateNe
 import { SITUACAO_CONTRATO } from '../../contrato/contrato/contrato.service.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { INCLUDE_OS, IOrdemDeServico, OrdemDeServicoService } from '../ordemDeServico/ordemDeServico.service.js';
+import { CLIENTE_RESUMO } from '../../pessoas/cliente/cliente.service.js';
 
 /** OS confirmada na criação do projeto. Projeto, cliente e imóvel vêm do contrato. */
 export class IOrdemDoProjeto extends OmitType(IOrdemDeServico, [
@@ -62,14 +63,8 @@ const INCLUDE_PROJETO_LISTA = {
         select: {
             id: true,
             titulo: true,
-            cliente: {
-                select: {
-                    id: true,
-                    email: true,
-                    pf: { select: { id: true, nome: true, cpf: true } },
-                    pj: { select: { id: true, razaoSocial: true, cnpj: true } },
-                },
-            },
+            cliente: CLIENTE_RESUMO,
+            pj: { select: { id: true, razaoSocial: true, cnpj: true } },
             imovel: { include: { endereco: true } },
             tiposServico: { include: { tipoServico: { select: { id: true, titulo: true } } } },
         },

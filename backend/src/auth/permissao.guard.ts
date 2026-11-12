@@ -15,6 +15,8 @@ import { PrismaService } from '../prisma/prisma.service.js';
 export const ENTIDADE = {
     /** Inclui PF, PJ e endereço */
     CLIENTE: 'CLIENTE',
+    /** Interessados que ainda não são clientes. Converter em cliente exige criar em CLIENTE */
+    LEAD: 'LEAD',
     /** Inclui serviço da OS e linha do tempo */
     OS: 'OS',
     DOCUMENTO: 'DOCUMENTO',

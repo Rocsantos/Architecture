@@ -22,8 +22,8 @@ const contratoPF: ContratoParaMesclagem = {
             rg: { rg: '123456789', orgao: 'SSP', uf: 'SP' },
             estadocivil: { desc: 'Casada' },
         },
-        pj: null,
     },
+    pj: null,
     imovel: {
         endereco: {
             logradouro: 'Rua das Flores',
@@ -40,7 +40,19 @@ const contratoPF: ContratoParaMesclagem = {
 
 const contratoPJ: ContratoParaMesclagem = {
     ...contratoPF,
-    cliente: { ...contratoPF.cliente, pj: { razaoSocial: 'Silva Arquitetura Ltda', cnpj: '12345678000190' } },
+    pj: {
+        razaoSocial: 'Silva Arquitetura Ltda',
+        cnpj: '12345678000190',
+        representanteCargo: 'Sócio-Administrador',
+        // Representante que não é o cliente
+        representante: { nome: 'João Souza', cpf: '98765432100', rg: { rg: '987654321', orgao: 'SSP', uf: 'RJ' }, estadocivil: null },
+    },
+};
+
+/** Cliente só pessoa jurídica: sem PF */
+const contratoSoPJ: ContratoParaMesclagem = {
+    ...contratoPJ,
+    cliente: { email: null, celular: '11987654321', telefone: null, pf: null },
 };
 
 // 12h em Brasília (15h UTC)
@@ -64,12 +76,29 @@ describe('mesclagem', () => {
         expect(v['cliente.telefone']).toBe('(11) 98765-4321');
     });
 
-    it('cliente PJ: nome e documento vêm da empresa, a pessoa física é o representante', () => {
+    it('contrato em nome da empresa: nome e documento vêm da empresa, CPF e RG vêm do representante', () => {
         const v = valoresMesclagem(contratoPJ, HOJE);
         expect(v['cliente.nome']).toBe('Silva Arquitetura Ltda');
         expect(v['cliente.documento']).toBe('12.345.678/0001-90');
-        expect(v['cliente.representante']).toBe('Maria da Silva');
-        expect(v['cliente.cpf']).toBe('123.456.789-00');
+        expect(v['cliente.representante']).toBe('João Souza');
+        expect(v['cliente.representanteCargo']).toBe('Sócio-Administrador');
+        expect(v['cliente.cpf']).toBe('987.654.321-00');
+        expect(v['cliente.rg']).toBe('987654321 SSP/RJ');
+        expect(v['cliente.estadoCivil']).toBe('');
+    });
+
+    it('cliente só PJ e sem e-mail: usa a empresa e deixa o e-mail vazio', () => {
+        const v = valoresMesclagem(contratoSoPJ, HOJE);
+        expect(v['cliente.nome']).toBe('Silva Arquitetura Ltda');
+        expect(v['cliente.cpf']).toBe('987.654.321-00');
+        expect(v['cliente.email']).toBe('');
+    });
+
+    it('empresa sem representante: campos de quem assina ficam vazios na prévia', () => {
+        const v = valoresMesclagem({ ...contratoSoPJ, pj: { ...contratoPJ.pj!, representante: null } }, HOJE);
+        expect(v['cliente.representante']).toBe('');
+        expect(v['cliente.cpf']).toBe('');
+        expect(v['cliente.rg']).toBe('');
     });
 
     it('imóvel, contrato e data por extenso', () => {

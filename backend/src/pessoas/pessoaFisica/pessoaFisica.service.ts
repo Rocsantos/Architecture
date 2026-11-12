@@ -1,5 +1,6 @@
 import { Injectable, ConflictException, NotFoundException } from '@nestjs/common';
 import { ApiProperty, ApiPropertyOptional, PartialType } from '@nestjs/swagger';
+import { Prisma } from '@prisma/client';
 import { Type } from 'class-transformer';
 import { IsBoolean, IsDateString, IsInt, IsNotEmpty, IsOptional, IsString, Length, MaxLength, ValidateNested } from 'class-validator';
 import { PrismaService } from '../../prisma/prisma.service.js';
@@ -239,4 +240,52 @@ export class PessoaFisicaService {
 
         return { message: 'Pessoa Física deletada com sucesso.' };
     }
+}
+
+/** Campos da PF e do RG no formato do Prisma. Só entra o que veio no DTO. */
+function camposPessoaFisica(data: IPessoaFisicaParcial) {
+    const rg = data.rg && {
+        rg: data.rg.rg,
+        copiaRg: data.rg.copiaRg ?? false,
+        uf: data.rg.uf,
+        orgao: data.rg.orgao,
+        dataEmissao: new Date(data.rg.dataEmissao),
+    };
+    return {
+        rg,
+        campos: {
+            ...(data.cpf !== undefined && { cpf: data.cpf }),
+            ...(data.nome !== undefined && { nome: data.nome }),
+            ...(data.copiaCpf !== undefined && { copiaCpf: data.copiaCpf }),
+            ...(data.dataNascimento !== undefined && { dataNascimento: data.dataNascimento ? new Date(data.dataNascimento) : null }),
+            ...(data.estadoCivilId !== undefined && { estadoCivilId: data.estadoCivilId }),
+        },
+    };
+}
+
+/**
+ * Grava a PF dentro da transação de quem chama e devolve o id.
+ * Com `id`, atualiza essa PF. Sem `id`, procura pelo CPF: atualiza a que existe ou cria uma nova.
+ * Usado no cadastro do cliente e do representante da empresa (ADR 010).
+ */
+export async function salvarPessoaFisica(tx: Prisma.TransactionClient, data: IPessoaFisica, id?: number | null): Promise<number> {
+    const existente = await tx.pessoaFisica.findUnique({ where: { cpf: data.cpf }, select: { id: true } });
+    if (id && existente && existente.id !== id) {
+        throw new ConflictException(`CPF ${data.cpf} já está em uso por outra pessoa física.`);
+    }
+    const alvo = id ?? existente?.id;
+    const { rg, campos } = camposPessoaFisica(data);
+
+    if (alvo) {
+        await tx.pessoaFisica.update({
+            where: { id: alvo },
+            data: { ...campos, ...(rg && { rg: { upsert: { create: rg, update: rg } } }) },
+        });
+        return alvo;
+    }
+    const criada = await tx.pessoaFisica.create({
+        data: { cpf: data.cpf, nome: data.nome, ...campos, ...(rg && { rg: { create: rg } }) },
+        select: { id: true },
+    });
+    return criada.id;
 }

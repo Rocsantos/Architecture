@@ -52,15 +52,28 @@ export default function SideBarCliente({ onNavigate, autoCollapse, onToggleAutoC
                         </button>
                     </li>
                 )}
-                <li className="sub-sidebar-menu-item">
-                    <button
-                        className="sidebar-nav-link"
-                        onClick={() => onNavigate?.('listar-cliente')}
-                        style={{ width: '100%', padding: '12px 20px', textAlign: 'left', background: 'transparent', border: 'none', cursor: 'pointer' }}
-                    >
-                        Listar Cliente
-                    </button>
-                </li>
+                {pode(user, 'CLIENTE', 'ver') && (
+                    <li className="sub-sidebar-menu-item">
+                        <button
+                            className="sidebar-nav-link"
+                            onClick={() => onNavigate?.('listar-cliente')}
+                            style={{ width: '100%', padding: '12px 20px', textAlign: 'left', background: 'transparent', border: 'none', cursor: 'pointer' }}
+                        >
+                            Listar Cliente
+                        </button>
+                    </li>
+                )}
+                {pode(user, 'LEAD', 'ver') && (
+                    <li className="sub-sidebar-menu-item">
+                        <button
+                            className="sidebar-nav-link"
+                            onClick={() => onNavigate?.('leads')}
+                            style={{ width: '100%', padding: '12px 20px', textAlign: 'left', background: 'transparent', border: 'none', cursor: 'pointer' }}
+                        >
+                            Leads
+                        </button>
+                    </li>
+                )}
             </ul>
         </aside>
     )

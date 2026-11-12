@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Modal } from '../../../components/ui/Modal';
-import { clienteBuscarPorId, ClienteResponse } from '../../../services/clientes.service';
+import { clienteBuscarPorId, ClienteResponse, empresasDoCliente } from '../../../services/clientes.service';
 import { formatarCep, formatarCnpj, formatarCpf, formatarDataCalendario, formatarTelefone } from '../../../utils/formatters';
 
 interface ClienteDetalhesModalProps {
@@ -26,7 +26,8 @@ export const ClienteDetalhesModal: React.FC<ClienteDetalhesModalProps> = ({ clie
         return () => { ativo = false; };
     }, [cliente.id]);
 
-    const { pf, pj, imoveis, documentos } = detalhes;
+    const { pf, imoveis, documentos } = detalhes;
+    const empresas = empresasDoCliente(detalhes);
 
     return (
         <Modal
@@ -46,8 +47,8 @@ export const ClienteDetalhesModal: React.FC<ClienteDetalhesModalProps> = ({ clie
             }
         >
             <div className="ficha-blocos">
-                <div className="ficha-bloco">
-                    <h4 style={{ color: 'var(--primary)' }}>👤 Pessoa Física (Titular / Representante)</h4>
+                {pf && <div className="ficha-bloco">
+                    <h4 style={{ color: 'var(--primary)' }}>👤 Pessoa Física (Titular)</h4>
                     <div className="ficha-grid">
                         <div><strong>Nome:</strong> {pf?.nome}</div>
                         <div><strong>CPF:</strong> {formatarCpf(pf?.cpf)}</div>
@@ -59,26 +60,36 @@ export const ClienteDetalhesModal: React.FC<ClienteDetalhesModalProps> = ({ clie
                             <strong>RG:</strong> {pf.rg.rg} ({pf.rg.orgao}/{pf.rg.uf}) - Emissão: {formatarDataCalendario(pf.rg.dataEmissao)}
                         </div>
                     )}
-                </div>
+                </div>}
 
-                {pj && (
-                    <div className="ficha-bloco">
+                {empresas.map(pj => (
+                    <div key={pj.id} className="ficha-bloco">
                         <h4 style={{ color: 'var(--accent-purple)' }}>🏢 Pessoa Jurídica (Empresa)</h4>
                         <div className="ficha-grid">
                             <div className="form-span-2"><strong>Razão Social:</strong> {pj.razaoSocial}</div>
                             {pj.nomeFantasia && <div className="form-span-2"><strong>Nome Fantasia:</strong> {pj.nomeFantasia}</div>}
                             <div><strong>CNPJ:</strong> {formatarCnpj(pj.cnpj)}</div>
-                            <div><strong>Cargo Rep.:</strong> {pj.representanteCargo || '—'}</div>
-                            {pj.inscricaoMunicipal && <div><strong>Inscr. Municipal:</strong> {pj.inscricaoMunicipal}</div>}
+                            {pj.contratoSocial && <div><strong>Contrato Social (NIRE):</strong> {pj.contratoSocial}</div>}
                             {pj.ramoAtividade && <div><strong>Ramo:</strong> {pj.ramoAtividade}</div>}
+                            <div className="form-span-2">
+                                <strong>Representante:</strong>{' '}
+                                {pj.representante
+                                    ? `${pj.representante.nome} (CPF ${formatarCpf(pj.representante.cpf)})${pj.representanteCargo ? ` · ${pj.representanteCargo}` : ''}`
+                                    : 'não informado — necessário para emitir contrato em nome da empresa'}
+                            </div>
+                            {(pj.contatoNome || pj.contato) && (
+                                <div className="form-span-2">
+                                    <strong>Contato:</strong> {[pj.contatoNome, pj.contato].filter(Boolean).join(' · ')}
+                                </div>
+                            )}
                         </div>
                     </div>
-                )}
+                ))}
 
                 <div className="ficha-bloco">
                     <h4>📱 Contatos</h4>
                     <div className="ficha-grid">
-                        <div><strong>E-mail:</strong> {detalhes.email}</div>
+                        <div><strong>E-mail:</strong> {detalhes.email || '—'}</div>
                         <div><strong>Celular:</strong> {formatarTelefone(detalhes.celular)}</div>
                         {detalhes.telefone && <div><strong>Telefone:</strong> {formatarTelefone(detalhes.telefone)}</div>}
                     </div>

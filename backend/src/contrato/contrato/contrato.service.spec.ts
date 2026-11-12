@@ -13,6 +13,7 @@ const contratoCom = (codigo: Codigo = 'RASCUNHO', extra: object = {}) => ({
     id: 7,
     titulo: 'Reforma',
     clienteId: 1,
+    pjId: null,
     imovelId: 10,
     modeloContratoId: 3,
     ativo: true,
@@ -22,8 +23,8 @@ const contratoCom = (codigo: Codigo = 'RASCUNHO', extra: object = {}) => ({
         celular: null,
         telefone: null,
         pf: { nome: 'Maria da Silva', cpf: '12345678900', rg: null, estadocivil: null },
-        pj: null,
     },
+    pj: null,
     imovel: {
         endereco: { logradouro: 'Rua A', numero: '1', complemento: null, bairro: 'Centro', cidade: 'Santos', estado: 'SP', cep: '11000000' },
     },
@@ -42,7 +43,11 @@ const criarPrisma = (contrato: unknown = contratoCom()) => {
             create: vi.fn().mockResolvedValue({ id: 7 }),
             update: vi.fn().mockResolvedValue({ id: 7 }),
         },
-        cliente: { findFirst: vi.fn().mockResolvedValue({ id: 1 }) },
+        cliente: {
+            findFirst: vi.fn().mockResolvedValue({ id: 1 }),
+            findUnique: vi.fn().mockResolvedValue({ pfId: 5 }),
+        },
+        clientePessoaJuridica: { findUnique: vi.fn().mockResolvedValue({ pj: { representanteId: 8 } }) },
         imovelCliente: { findFirst: vi.fn().mockResolvedValue({ clienteId: 1 }) },
         modeloContrato: { findFirst: vi.fn().mockResolvedValue({ id: 3 }) },
         tipoServico: { count: vi.fn().mockImplementation(({ where }) => Promise.resolve(where.id.in.length)) },
@@ -75,6 +80,13 @@ const criarPrisma = (contrato: unknown = contratoCom()) => {
 const servico = (prisma: ReturnType<typeof criarPrisma>) => new ContratoService(prisma as never);
 
 const novo = { titulo: 'Reforma', clienteId: 1, imovelId: 10, modeloContratoId: 3, tiposServicoIds: [2, 1, 2] };
+
+/** Empresa contratante já carregada para a mesclagem */
+const empresa = (representante: object | null) => ({
+    pjId: 4,
+    pj: { razaoSocial: 'Silva Ltda', cnpj: '12345678000190', representanteCargo: 'Sócio', representante },
+});
+const JOAO = { nome: 'João Souza', cpf: '98765432100', rg: null, estadocivil: null };
 const USUARIO = '0b6f2c1e-0000-4000-8000-000000000001';
 const ASSINATURA = { localizado: String.raw`\\srv\Clientes\1 - Maria\assinado.pdf`, dataAssinatura: '2026-11-09' };
 
@@ -154,6 +166,40 @@ describe('ContratoService', () => {
             expect(prisma.contratoTipoServico.createMany).toHaveBeenCalledWith({ data: [{ contratoId: 7, tipoServicoId: 4 }] });
         });
 
+        it('ADR 010: grava a empresa contratante do cliente', async () => {
+            const prisma = criarPrisma();
+            await servico(prisma).contratoCadastrar({ ...novo, pjId: 4 });
+
+            expect(prisma.clientePessoaJuridica.findUnique).toHaveBeenCalledWith(expect.objectContaining({
+                where: { clienteId_pjId: { clienteId: 1, pjId: 4 } },
+            }));
+            expect(prisma.contrato.create.mock.calls[0][0].data.pjId).toBe(4);
+        });
+
+        it('ADR 010: recusa empresa que não é do cliente', async () => {
+            const prisma = criarPrisma();
+            prisma.clientePessoaJuridica.findUnique.mockResolvedValue(null);
+            await expect(servico(prisma).contratoCadastrar({ ...novo, pjId: 4 })).rejects.toThrow('A empresa não pertence ao cliente do contrato.');
+            expect(prisma.contrato.create).not.toHaveBeenCalled();
+        });
+
+        it('ADR 010: recusa empresa sem representante legal', async () => {
+            const prisma = criarPrisma();
+            prisma.clientePessoaJuridica.findUnique.mockResolvedValue({ pj: { representanteId: null } });
+            await expect(servico(prisma).contratoCadastrar({ ...novo, pjId: 4 })).rejects.toBeInstanceOf(BadRequestException);
+        });
+
+        it('ADR 010: cliente sem pessoa física precisa da empresa contratante', async () => {
+            const prisma = criarPrisma();
+            prisma.cliente.findUnique.mockResolvedValue({ pfId: null });
+            await expect(servico(prisma).contratoCadastrar(novo)).rejects.toThrow('escolha a empresa contratante');
+        });
+
+        it('contrato assinado: recusa trocar a empresa contratante', async () => {
+            const prisma = criarPrisma(contratoCom('ASSINADO'));
+            await expect(servico(prisma).contratoAtualizar(7, { pjId: 4 })).rejects.toBeInstanceOf(ConflictException);
+        });
+
         it('trocar o cliente confere o imóvel contra o cliente novo', async () => {
             const prisma = criarPrisma();
             await expect(servico(prisma).contratoAtualizar(7, { clienteId: 2 })).rejects.toBeInstanceOf(BadRequestException);
@@ -184,6 +230,18 @@ describe('ContratoService', () => {
             const prisma = criarPrisma();
             await servico(prisma).contratoCadastrarVersao(7, { texto: 'Contrato nº {{contrato.numero}}' }, USUARIO);
             expect(prisma.versaoContrato.create.mock.calls[0][0].data.texto).toBe('Contrato nº 7');
+        });
+
+        it('ADR 010: em nome da empresa, mescla a razão social', async () => {
+            const prisma = criarPrisma(contratoCom('RASCUNHO', empresa(JOAO)));
+            await servico(prisma).contratoCadastrarVersao(7, { texto: '{{cliente.nome}} por {{cliente.representante}}' }, USUARIO);
+            expect(prisma.versaoContrato.create.mock.calls[0][0].data.texto).toBe('Silva Ltda por João Souza');
+        });
+
+        it('ADR 010: empresa que perdeu o representante não sela versão', async () => {
+            const prisma = criarPrisma(contratoCom('RASCUNHO', empresa(null)));
+            await expect(servico(prisma).contratoCadastrarVersao(7, {}, USUARIO)).rejects.toBeInstanceOf(BadRequestException);
+            expect(prisma.versaoContrato.create).not.toHaveBeenCalled();
         });
 
         it('recusa campo desconhecido', async () => {

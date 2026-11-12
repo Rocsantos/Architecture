@@ -92,12 +92,17 @@ export const OsDetalhesModal: React.FC<OsDetalhesModalProps> = ({ os, onFechar, 
                     <h4>👤 Cliente</h4>
                     <div className="ficha-grid">
                         <div className="form-span-2"><strong>Nome:</strong> {nomeClienteOs(detalhes)}</div>
-                        <div>
-                            <strong>{cliente.pj ? 'CNPJ' : 'CPF'}:</strong>{' '}
-                            {cliente.pj ? formatarCnpj(cliente.pj.cnpj) : formatarCpf(cliente.pf.cpf)}
-                        </div>
-                        <div><strong>E-mail:</strong> {cliente.email}</div>
-                        {cliente.pj && <div><strong>Representante:</strong> {cliente.pf.nome}</div>}
+                        {cliente.pf
+                            ? <div><strong>CPF:</strong> {formatarCpf(cliente.pf.cpf)}</div>
+                            : cliente.pessoasJuridicas[0] && (
+                                <div><strong>CNPJ:</strong> {formatarCnpj(cliente.pessoasJuridicas[0].pj.cnpj)}</div>
+                            )}
+                        <div><strong>E-mail:</strong> {cliente.email || '—'}</div>
+                        {cliente.pessoasJuridicas.length > 0 && (
+                            <div className="form-span-2">
+                                <strong>Empresas:</strong> {cliente.pessoasJuridicas.map(v => v.pj.razaoSocial).join(', ')}
+                            </div>
+                        )}
                     </div>
                     <div className="ficha-divisor">
                         <strong>Imóvel:</strong> {imovel ? descreverImovel(imovel) : 'Sem imóvel vinculado'}

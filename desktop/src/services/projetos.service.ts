@@ -1,5 +1,5 @@
 import { request, RespostaDTO } from './api';
-import type { IImovelCliente } from './clientes.service';
+import { nomeDoCliente, type IImovelCliente } from './clientes.service';
 import type { IClienteResumoOS, OrdemServicoResponse, ServicoOSPayload } from './ordensServico.service';
 
 // Projeto: nasce do contrato assinado (regra 2), com as OS confirmadas pelo usuário (regra 3).
@@ -16,6 +16,8 @@ export interface ProjetoResumo {
         id: number;
         titulo: string;
         cliente: IClienteResumoOS;
+        /** Empresa contratante do contrato, se houver (ADR 010) */
+        pj: { id: number; razaoSocial: string; cnpj: string } | null;
         imovel: IImovelCliente;
         tiposServico: { tipoServicoId: number; tipoServico: { id: number; titulo: string } }[];
     };
@@ -72,8 +74,9 @@ export interface ProjetosLista {
     total: number;
 }
 
+/** A empresa contratante ou, sem ela, o nome do cliente */
 export const nomeClienteProjeto = (projeto: Pick<ProjetoResumo, 'contrato'>) =>
-    projeto.contrato.cliente.pj?.razaoSocial || projeto.contrato.cliente.pf.nome;
+    projeto.contrato.pj?.razaoSocial || nomeDoCliente(projeto.contrato.cliente);
 
 export async function projetoBuscarTodos(pagina: number = 1, tamanho: number = 15, filtros: ProjetoFiltro = {}): Promise<ProjetosLista> {
     const params = new URLSearchParams({ pagina: String(pagina), tamanho: String(tamanho) });

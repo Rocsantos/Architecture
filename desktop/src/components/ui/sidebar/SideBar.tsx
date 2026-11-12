@@ -13,7 +13,7 @@ const SUBPANEL_AUTO_COLLAPSE_KEY = 'vital_subpanel_auto_collapse';
 
 /** Rotas que pertencem a cada grupo com segundo painel */
 const SUBPANEL_GROUPS = {
-    clientes: ['clientes', 'cadastrar-cliente', 'listar-cliente', 'editar-cliente'],
+    clientes: ['clientes', 'cadastrar-cliente', 'listar-cliente', 'editar-cliente', 'leads'],
     servicos: [
         'servicos', 'cadastrar-tipo-servico', 'listar-os', 'cadastrar-os', 'editar-os', 'etapas',
         'projetos', 'detalhe-projeto', 'editar-projeto', 'cadastrar-projeto',
@@ -161,7 +161,7 @@ export const SideBar: React.FC<SideBarProps> = ({
             ),
         },
     ].filter(item => {
-        if (item.id === 'clientes') return pode(user, 'CLIENTE', 'ver') || pode(user, 'CLIENTE', 'criar');
+        if (item.id === 'clientes') return pode(user, 'CLIENTE', 'ver') || pode(user, 'CLIENTE', 'criar') || pode(user, 'LEAD', 'ver');
         if (item.id === 'equipe') return pode(user, 'USUARIO', 'ver');
         if (item.id === 'contratos') return pode(user, 'CONTRATO', 'ver') || pode(user, 'MODELO_CONTRATO', 'criar');
         return true;

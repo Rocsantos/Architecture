@@ -27,6 +27,7 @@ import {
     validarOsForm,
 } from '../os.form';
 import { ClienteSelecionado, clienteParaSelecao, descreverImovel, resumoOsParaSelecao } from '../clienteSelecionado';
+import { nomeClienteOs } from '../components/OsBadges';
 
 export interface StatusFormulario {
     type: 'success' | 'error' | 'warning';
@@ -118,7 +119,7 @@ export function useOsForm(osId: number | null, projetoId: number | null, { onCri
                     setProjeto({
                         id: os.projeto.id,
                         titulo: os.projeto.titulo,
-                        cliente: os.cliente.pj?.razaoSocial || os.cliente.pf.nome,
+                        cliente: nomeClienteOs(os),
                         imovel: os.imovel ? descreverImovel(os.imovel) : 'Sem imóvel',
                     });
                     setCliente(null);

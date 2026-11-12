@@ -1,16 +1,16 @@
 import React from 'react';
 import { CampoTexto } from '../../../components/ui/form/Campos';
 import { SecaoCard } from '../../../components/ui/form/SecaoCard';
-import { SecaoFormProps } from './SecaoCard';
+import { SecaoFormProps } from './secao.tipos';
 
 export const SecaoContatos: React.FC<SecaoFormProps> = ({ form, onChange }) => (
     <SecaoCard
         titulo="📱 Contatos e Comunicação do Cliente"
-        descricao="O e-mail é o identificador exclusivo do cliente no sistema para notificações e ordens de serviço."
+        descricao="Informe o e-mail ou o celular. Um dos dois basta."
     >
         <div className="form-grid">
             <CampoTexto
-                label="E-mail Principal *" name="email" type="email" required
+                label="E-mail" name="email" type="email"
                 placeholder="cliente@email.com"
                 value={form.email} onChange={onChange}
             />

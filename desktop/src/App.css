@@ -46,6 +46,7 @@
     --accent-gold: #d97706;
     --accent-emerald: #059669;
     --accent-purple: #7c3aed;
+    --accent-rose: #dc2626;
 
     --status-online: #10b981;
     --status-offline: #ef4444;
@@ -103,6 +104,7 @@ html.dark,
     --accent-gold: #fbbf24;
     --accent-emerald: #34d399;
     --accent-purple: #a78bfa;
+    --accent-rose: #f87171;
     --accent-ruby: #f44636A0;
 
     --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.3);
@@ -153,6 +155,7 @@ html.dark,
         --accent-gold: #fbbf24;
         --accent-emerald: #34d399;
         --accent-purple: #a78bfa;
+        --accent-rose: #f87171;
     }
 }
 
@@ -3412,4 +3415,144 @@ select {
     flex-direction: column;
     gap: 0.15rem;
     min-width: 0;
+}
+
+/* ==========================================================================
+   Cliente: tipo, empresas e representante (ADR 010)
+   ========================================================================== */
+.form-grid-estreito {
+    --form-col-min: 200px;
+}
+
+.opcoes-escolha {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+}
+
+.opcao-escolha {
+    display: inline-flex;
+    align-items: flex-start;
+    gap: 0.6rem;
+    padding: 0.65rem 1rem;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    background: var(--bg-input);
+    color: var(--text-secondary);
+    cursor: pointer;
+}
+
+.opcao-escolha.is-ativa {
+    border-color: var(--primary);
+    color: var(--text-primary);
+}
+
+.opcao-escolha input[type='radio'] {
+    margin-top: 0.2rem;
+    accent-color: var(--primary);
+    cursor: pointer;
+}
+
+.opcao-escolha input[type='radio']:disabled,
+.opcao-escolha:has(input:disabled) {
+    cursor: not-allowed;
+}
+
+.opcao-escolha span {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+}
+
+.opcao-escolha small {
+    font-size: 0.78rem;
+    color: var(--text-muted);
+}
+
+.empresas-lista {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+}
+
+.empresa-cartao {
+    padding: 1.25rem;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    background: var(--bg-surface-elevated);
+}
+
+.empresa-cartao-cabecalho {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1rem;
+}
+
+.empresa-cartao-cabecalho h4 {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+.empresa-aviso {
+    margin: 0.75rem 0 0;
+}
+
+.empresa-cargo {
+    margin-top: 1rem;
+}
+
+.empresa-representante {
+    margin-top: 1rem;
+    padding-top: 1rem;
+    border-top: 1px dashed var(--border-color);
+}
+
+/* ==========================================================================
+   Leads (ADR 010)
+   ========================================================================== */
+.filtro-periodo {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.85rem;
+    color: var(--text-secondary);
+}
+
+.filtro-periodo .vital-input {
+    width: auto;
+    padding-top: 0.5rem;
+    padding-bottom: 0.5rem;
+}
+
+.selo-sem-contato {
+    display: inline-block;
+    margin-top: 0.25rem;
+    padding: 0.1rem 0.5rem;
+    border-radius: 9999px;
+    border: 1px solid var(--border-color);
+    font-size: 0.74rem;
+    font-weight: 600;
+}
+
+.selo-sem-contato.is-recente {
+    color: var(--accent-emerald);
+    border-color: var(--accent-emerald);
+}
+
+.selo-sem-contato.is-atencao {
+    color: var(--accent-gold);
+    border-color: var(--accent-gold);
+}
+
+.selo-sem-contato.is-parado {
+    color: var(--accent-rose);
+    border-color: var(--accent-rose);
+}
+
+.converter-lead-dica {
+    margin: 0 0 1rem;
 }

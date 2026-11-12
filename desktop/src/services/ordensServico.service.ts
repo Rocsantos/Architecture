@@ -7,11 +7,12 @@ import type { CodigoCategoria, ISituacao, ITag, ITipoServicoResumo, IUsuarioResu
 // Tipos fiéis ao INCLUDE_OS e aos DTOs de backend/src/projeto/ordemDeServico
 // =========================================================================
 
+/** CLIENTE_RESUMO do backend: PF opcional e as empresas do cliente (ADR 010) */
 export interface IClienteResumoOS {
     id: number;
-    email: string;
-    pf: { id: number; nome: string; cpf: string };
-    pj: { id: number; razaoSocial: string; cnpj: string } | null;
+    email: string | null;
+    pf: { id: number; nome: string; cpf: string } | null;
+    pessoasJuridicas: { pj: { id: number; razaoSocial: string; cnpj: string } }[];
 }
 
 export interface IServicoOS {

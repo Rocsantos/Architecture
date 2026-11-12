@@ -8,6 +8,8 @@ export const ROUTE_PATHS = {
     'listar-cliente': '/clientes/lista',
     'cadastrar-cliente': '/clientes/cadastrar',
     'editar-cliente': '/clientes/editar',
+    // Interessados que ainda não são clientes (ADR 010)
+    leads: '/clientes/leads',
     servicos: '/servicos',
     'cadastrar-tipo-servico': '/servicos/tipos/cadastrar',
     'listar-os': '/os',

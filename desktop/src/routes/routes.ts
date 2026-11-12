@@ -4,6 +4,7 @@ import Dashboard from '../pages/dashboard/Dashboard';
 import AbaCliente from '../pages/cliente/AbaCliente';
 import ListarCliente from '../pages/cliente/ListarCliente';
 import CadastrarCliente from '../pages/cliente/CadastrarCliente';
+import ListarLead from '../pages/lead/ListarLead';
 import AbaServico from '../pages/servico/AbaServico';
 import CadastrarTipoServico from '../pages/servico/CadastrarTiposServico';
 import SincronizacaoPage from '../pages/sincronizacao/SincronizacaoPage';
@@ -49,6 +50,7 @@ const ROUTE_CONFIG: Record<AppRouteKey, RouteConfig> = {
     'listar-cliente': { title: 'Listar Clientes', component: ListarCliente },
     'cadastrar-cliente': { title: 'Cadastrar Cliente', component: CadastrarCliente },
     'editar-cliente': { title: 'Editar Cliente', component: CadastrarCliente },
+    leads: { title: 'Leads', component: ListarLead },
     servicos: { title: 'Serviços', component: AbaServico },
     'cadastrar-tipo-servico': { title: 'Cadastrar Tipo de Serviço', component: CadastrarTipoServico },
     'listar-os': { title: 'Ordens de Serviço', component: ListarOrdemServico },

@@ -3,23 +3,15 @@ import MainLayout from '../../components/layouts/MainLayout';
 import { Alert } from '../../components/ui/Alert';
 import { limparClienteEmEdicao } from '../../services/clientes.service';
 import { useClienteForm } from './hooks/useClienteForm';
-import { AnexoDocumentoButton } from './components/AnexoDocumentoButton';
-import { RenderAnexo } from './components/SecaoCard';
-import { SecaoPessoaFisica } from './components/SecaoPessoaFisica';
-import { SecaoPessoaJuridica } from './components/SecaoPessoaJuridica';
-import { SecaoContatos } from './components/SecaoContatos';
-import { SecaoEndereco } from './components/SecaoEndereco';
+import { FormularioCliente } from './components/FormularioCliente';
 
 interface CadastrarClienteProps {
     onNavigate?: (view: string) => void;
 }
 
 export const CadastrarCliente: React.FC<CadastrarClienteProps> = ({ onNavigate }) => {
-    const {
-        form, handleChange, clienteAtual, modoEdicao, carregando, salvando, etapaSalvamento,
-        status, fecharStatus, documentosPendentes, copias, anexarDocumento, removerDocumento,
-        buscandoCep, buscarCep, submit, limpar,
-    } = useClienteForm();
+    const controle = useClienteForm();
+    const { clienteAtual, modoEdicao, carregando, status, fecharStatus, limpar } = controle;
 
     const irParaLista = () => {
         limparClienteEmEdicao();
@@ -30,18 +22,6 @@ export const CadastrarCliente: React.FC<CadastrarClienteProps> = ({ onNavigate }
         limpar();
         onNavigate?.('listar-cliente');
     };
-
-    const renderAnexo: RenderAnexo = (tipo, descricao, rotulo) => (
-        <AnexoDocumentoButton
-            tipo={tipo}
-            descricao={descricao}
-            rotulo={rotulo}
-            pendente={documentosPendentes.find(d => d.tipoDocumento === tipo)}
-            jaArquivado={copias[tipo]}
-            onAnexar={anexarDocumento}
-            onRemover={removerDocumento}
-        />
-    );
 
     return (
         <MainLayout currentView="clientes" onNavigate={onNavigate}>
@@ -55,8 +35,8 @@ export const CadastrarCliente: React.FC<CadastrarClienteProps> = ({ onNavigate }
                         </h1>
                         <p className="welcome-subtitle">
                             {modoEdicao
-                                ? 'Atualização cadastral com sincronização entre Cliente, Pessoa Física, Pessoa Jurídica e Imóveis'
-                                : 'Cadastro unificado de cliente com vínculo direto à Pessoa Física (titular/representante) e Empresa'}
+                                ? 'Atualização cadastral com sincronização entre Cliente, Pessoa Física, Empresas e Imóveis'
+                                : 'Cliente pessoa física ou somente pessoa jurídica, com uma ou mais empresas vinculadas'}
                         </p>
                     </div>
 
@@ -75,7 +55,7 @@ export const CadastrarCliente: React.FC<CadastrarClienteProps> = ({ onNavigate }
                 {status && (
                     <Alert type={status.type} onClose={fecharStatus}>
                         {status.message}
-                        {status.type !== 'error' && (
+                        {(status.type === 'success' || status.type === 'warning') && (
                             <>
                                 {' '}
                                 <button type="button" className="vital-btn vital-btn-sm vital-btn-ghost" onClick={irParaLista}>
@@ -92,27 +72,11 @@ export const CadastrarCliente: React.FC<CadastrarClienteProps> = ({ onNavigate }
                         <p>Carregando dados do cliente...</p>
                     </div>
                 ) : (
-                    <form onSubmit={submit} className="cliente-form">
-                        <SecaoPessoaFisica form={form} onChange={handleChange} renderAnexo={renderAnexo} />
-                        <SecaoPessoaJuridica
-                            form={form}
-                            onChange={handleChange}
-                            renderAnexo={renderAnexo}
-                            possuiPjVinculada={Boolean(clienteAtual?.pjId)}
-                        />
-                        <SecaoContatos form={form} onChange={handleChange} />
-                        <SecaoEndereco form={form} onChange={handleChange} buscandoCep={buscandoCep} onCepBlur={buscarCep} />
-
-                        <div className="cliente-acoes-form">
-                            <button type="button" className="vital-btn vital-btn-ghost" onClick={limpar} disabled={salvando}>
-                                Limpar Campos
-                            </button>
-                            <button type="submit" disabled={salvando} className="vital-btn vital-btn-primary">
-                                {etapaSalvamento
-                                    ?? (modoEdicao ? '💾 Salvar Alterações do Cliente' : '✓ Concluir Cadastro de Cliente')}
-                            </button>
-                        </div>
-                    </form>
+                    <FormularioCliente
+                        controle={controle}
+                        rotuloSalvar={modoEdicao ? '💾 Salvar Alterações do Cliente' : '✓ Concluir Cadastro de Cliente'}
+                        acaoSecundaria={{ rotulo: 'Limpar Campos', onClick: limpar }}
+                    />
                 )}
             </div>
         </MainLayout>

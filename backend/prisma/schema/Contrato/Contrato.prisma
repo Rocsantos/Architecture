@@ -1,7 +1,10 @@
 /// Cliente + imóvel do cliente + tipos de serviço + modelo. O texto fica nas versões e nos aditivos.
+/// Com `pjId`, o contrato sai em nome de uma empresa do cliente (ADR 010).
 model Contrato {
   id                 Int       @id @default(autoincrement()) @db.Int
   clienteId          Int       @db.Int
+  /// Empresa contratante. Vazio: contrato em nome da pessoa física do cliente
+  pjId               Int?      @db.Int
   imovelId           Int       @db.Int
   modeloContratoId   Int       @db.Int
   situacaoContratoId Int       @db.Int
@@ -12,6 +15,7 @@ model Contrato {
   atualizadoEm       DateTime? @updatedAt
 
   cliente  Cliente          @relation("CONTRATO_CLIENTE_FK", fields: [clienteId], references: [id])
+  pj       PessoaJuridica?  @relation("CONTRATO_PJ_FK", fields: [pjId], references: [id])
   imovel   ImovelCliente    @relation("CONTRATO_IMOVEL_FK", fields: [imovelId], references: [id])
   modelo   ModeloContrato   @relation("CONTRATO_MODELOCONTRATO_FK", fields: [modeloContratoId], references: [id])
   situacao SituacaoContrato @relation("CONTRATO_SITUACAOCONTRATO_FK", fields: [situacaoContratoId], references: [id])

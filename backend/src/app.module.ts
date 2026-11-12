@@ -11,6 +11,7 @@ import { PessoaFisicaModule } from './pessoas/pessoaFisica/pessoaFisica.module.j
 import { PessoaJuridicaModule } from './pessoas/pessoaJuridica/pessoaJuridica.module.js';
 import { UsuarioModule } from './pessoas/usuario/usuario.module.js';
 import { CargoModule } from './pessoas/cargo/cargo.module.js';
+import { LeadModule } from './pessoas/lead/lead.module.js';
 
 import { OrdemDeServicoModule } from './projeto/ordemDeServico/ordemDeServico.module.js';
 import { SituacaoModule } from './projeto/situacao/situacao.module.js';
@@ -45,6 +46,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
         ClienteModule,
         PessoaFisicaModule,
         PessoaJuridicaModule,
+        LeadModule,
         OrdemDeServicoModule,
         SituacaoModule,
         ServicoModule,

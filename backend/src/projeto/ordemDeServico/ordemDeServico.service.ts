@@ -7,6 +7,7 @@ import { cargoPermite, ENTIDADE } from '../../auth/permissao.guard.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { hojeNoEscritorio } from '../../utils/datas.js';
 import { CATEGORIA_SITUACAO } from '../situacao/situacao.service.js';
+import { CLIENTE_RESUMO } from '../../pessoas/cliente/cliente.service.js';
 
 export class IServicoOS {
     @ApiPropertyOptional({ description: 'ID do serviço já vinculado (informar na edição para manter o item)', example: 1 })
@@ -199,14 +200,7 @@ const USUARIO_RESUMO = { select: { id: true, username: true, email: true } } as 
 const SITUACAO_COM_CATEGORIA = { include: { categoria: true } } as const;
 
 export const INCLUDE_OS = {
-    cliente: {
-        select: {
-            id: true,
-            email: true,
-            pf: { select: { id: true, nome: true, cpf: true } },
-            pj: { select: { id: true, razaoSocial: true, cnpj: true } },
-        },
-    },
+    cliente: CLIENTE_RESUMO,
     imovel: { include: { endereco: true } },
     projeto: { select: { id: true, titulo: true, contratoId: true } },
     responsavel: USUARIO_RESUMO,

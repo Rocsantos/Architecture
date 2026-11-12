@@ -5,6 +5,7 @@ import { ArrayNotEmpty, IsArray, IsDateString, IsInt, IsNotEmpty, IsOptional, Is
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { hashDoTexto, mesclar, valoresMesclagem } from '../mesclagem.js';
 import { TAMANHO_MAXIMO_TEXTO, validarCampos } from '../modeloContrato/modeloContrato.service.js';
+import { CLIENTE_RESUMO } from '../../pessoas/cliente/cliente.service.js';
 
 /** Códigos de `SituacaoContrato`, populada no seed. Só esta service muda a situação. */
 export const SITUACAO_CONTRATO = {
@@ -25,6 +26,16 @@ export class IContrato {
     @ApiProperty({ description: 'ID do cliente', example: 1 })
     @IsInt()
     clienteId!: number;
+
+    @ApiPropertyOptional({
+        description: 'Empresa contratante, do próprio cliente e com representante legal. Vazio: contrato em nome da pessoa física. ' +
+            'Obrigatório se o cliente não tem pessoa física',
+        example: 2,
+        nullable: true,
+    })
+    @IsOptional()
+    @IsInt()
+    pjId?: number | null;
 
     @ApiProperty({ description: 'ID do imóvel. Precisa ser do próprio cliente', example: 1 })
     @IsInt()
@@ -102,14 +113,8 @@ const DOCUMENTO_RESUMO = { select: { id: true, descricao: true, localizado: true
 const AUTOR = { select: { id: true, username: true } } as const;
 
 const INCLUDE_LISTA = {
-    cliente: {
-        select: {
-            id: true,
-            email: true,
-            pf: { select: { id: true, nome: true, cpf: true } },
-            pj: { select: { id: true, razaoSocial: true, cnpj: true } },
-        },
-    },
+    cliente: CLIENTE_RESUMO,
+    pj: { select: { id: true, razaoSocial: true, cnpj: true, representante: { select: { id: true, nome: true } } } },
     imovel: { include: { endereco: true } },
     modelo: { select: { id: true, titulo: true, tipoServicoId: true } },
     situacao: true,
@@ -129,7 +134,8 @@ const INCLUDE_CONTRATO = {
 
 /** Tudo o que os campos de mesclagem leem */
 const INCLUDE_MESCLAGEM = {
-    cliente: { include: { pf: { include: { rg: true, estadocivil: true } }, pj: true } },
+    cliente: { include: { pf: { include: { rg: true, estadocivil: true } } } },
+    pj: { include: { representante: { include: { rg: true, estadocivil: true } } } },
     imovel: { include: { endereco: true } },
     tiposServico: { include: { tipoServico: true } },
     modelo: true,
@@ -137,6 +143,7 @@ const INCLUDE_MESCLAGEM = {
 } satisfies Prisma.ContratoInclude;
 
 const ASSINADO_CONFLITO = 'Contrato assinado: registre a mudança num aditivo.';
+const SEM_REPRESENTANTE = 'Cadastre o representante legal da empresa antes de emitir o contrato em nome dela.';
 
 const unicos = (ids: number[]) => [...new Set(ids)];
 
@@ -194,6 +201,7 @@ export class ContratoService {
     async contratoCadastrar(data: IContrato) {
         try {
             await this.validarClienteImovel(data.clienteId, data.imovelId);
+            await this.validarContratante(data.clienteId, data.pjId);
             await this.validarModelo(data.modeloContratoId);
             await this.validarTipos(data.tiposServicoIds);
 
@@ -203,6 +211,7 @@ export class ContratoService {
                     titulo: data.titulo,
                     observacao: data.observacao,
                     clienteId: data.clienteId,
+                    pjId: data.pjId ?? null,
                     imovelId: data.imovelId,
                     modeloContratoId: data.modeloContratoId,
                     situacaoContratoId,
@@ -215,7 +224,7 @@ export class ContratoService {
         }
     }
 
-    /** Depois da assinatura, só título e observação mudam. Cliente, imóvel, modelo e tipos ficam presos à versão assinada. */
+    /** Depois da assinatura, só título e observação mudam. Cliente, empresa, imóvel, modelo e tipos ficam presos à versão assinada. */
     async contratoAtualizar(id: number, data: IContratoParcial) {
         try {
             const atual = await this.contratoBuscarPorId(id);
@@ -223,15 +232,19 @@ export class ContratoService {
             const tiposNovos = data.tiposServicoIds && unicos(data.tiposServicoIds).sort((a, b) => a - b);
 
             const mudaCliente = data.clienteId !== undefined && data.clienteId !== atual.clienteId;
+            const mudaPj = data.pjId !== undefined && data.pjId !== atual.pjId;
             const mudaImovel = data.imovelId !== undefined && data.imovelId !== atual.imovelId;
             const mudaModelo = data.modeloContratoId !== undefined && data.modeloContratoId !== atual.modeloContratoId;
             const mudaTipos = tiposNovos !== undefined && tiposNovos.join() !== tiposAtuais.join();
 
-            if ((mudaCliente || mudaImovel || mudaModelo || mudaTipos) && atual.situacao.codigo === SITUACAO_CONTRATO.ASSINADO) {
+            if ((mudaCliente || mudaPj || mudaImovel || mudaModelo || mudaTipos) && atual.situacao.codigo === SITUACAO_CONTRATO.ASSINADO) {
                 throw new ConflictException(ASSINADO_CONFLITO);
             }
             if (mudaCliente || mudaImovel) {
                 await this.validarClienteImovel(data.clienteId ?? atual.clienteId, data.imovelId ?? atual.imovelId);
+            }
+            if (mudaCliente || mudaPj) {
+                await this.validarContratante(data.clienteId ?? atual.clienteId, data.pjId !== undefined ? data.pjId : atual.pjId);
             }
             if (mudaModelo) await this.validarModelo(data.modeloContratoId!);
             if (mudaTipos) await this.validarTipos(tiposNovos);
@@ -247,6 +260,7 @@ export class ContratoService {
                         ...(data.titulo !== undefined && { titulo: data.titulo }),
                         ...(data.observacao !== undefined && { observacao: data.observacao }),
                         ...(mudaCliente && { clienteId: data.clienteId }),
+                        ...(mudaPj && { pjId: data.pjId ?? null }),
                         ...(mudaImovel && { imovelId: data.imovelId }),
                         ...(mudaModelo && { modeloContratoId: data.modeloContratoId }),
                     },
@@ -276,6 +290,7 @@ export class ContratoService {
             if (contrato.situacao.codigo === SITUACAO_CONTRATO.ASSINADO) {
                 throw new ConflictException(ASSINADO_CONFLITO);
             }
+            exigirQuemAssina(contrato);
             const base = data.texto ?? contrato.modelo.texto;
             validarCampos(base);
             const texto = mesclar(base, valoresMesclagem(contrato));
@@ -364,6 +379,7 @@ export class ContratoService {
             if (contrato.situacao.codigo !== SITUACAO_CONTRATO.ASSINADO) {
                 throw new ConflictException('Aditivo só depois da assinatura. Antes dela, gere uma nova versão.');
             }
+            exigirQuemAssina(contrato);
             validarCampos(data.texto);
             const texto = mesclar(data.texto, valoresMesclagem(contrato));
 
@@ -455,6 +471,30 @@ export class ContratoService {
         }
     }
 
+    /**
+     * Valida em nome de quem o contrato sai (ADR 010): a empresa precisa ser do cliente e ter representante legal.
+     * Sem empresa, o cliente precisa ter pessoa física.
+     */
+    private async validarContratante(clienteId: number, pjId?: number | null) {
+        if (pjId) {
+            const vinculo = await this.prisma.clientePessoaJuridica.findUnique({
+                where: { clienteId_pjId: { clienteId, pjId } },
+                select: { pj: { select: { representanteId: true } } },
+            });
+            if (!vinculo) {
+                throw new BadRequestException('A empresa não pertence ao cliente do contrato.');
+            }
+            if (!vinculo.pj.representanteId) {
+                throw new BadRequestException(SEM_REPRESENTANTE);
+            }
+            return;
+        }
+        const cliente = await this.prisma.cliente.findUnique({ where: { id: clienteId }, select: { pfId: true } });
+        if (!cliente?.pfId) {
+            throw new BadRequestException('O cliente não tem pessoa física: escolha a empresa contratante.');
+        }
+    }
+
     private async validarModelo(modeloContratoId: number) {
         const modelo = await this.prisma.modeloContrato.findFirst({ where: { id: modeloContratoId, ativo: true }, select: { id: true } });
         if (!modelo) {
@@ -494,6 +534,13 @@ export class ContratoService {
             select: { id: true },
         });
         return documento.id;
+    }
+}
+
+/** O representante pode ter sido removido da empresa depois de criado o contrato: confere de novo ao selar o texto. */
+function exigirQuemAssina(contrato: { pjId: number | null; pj: { representante: unknown } | null; cliente: { pf: unknown } }) {
+    if (contrato.pjId ? !contrato.pj?.representante : !contrato.cliente.pf) {
+        throw new BadRequestException(contrato.pjId ? SEM_REPRESENTANTE : 'O cliente não tem pessoa física: escolha a empresa contratante.');
     }
 }
 

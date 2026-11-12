@@ -1,6 +1,6 @@
 import { request, RespostaDTO } from './api';
 import { lerArquivo, salvarNaPastaDoCliente } from './arquivos.service';
-import type { IImovelCliente } from './clientes.service';
+import { nomeDoCliente, type IImovelCliente } from './clientes.service';
 import type { IClienteResumoOS } from './ordensServico.service';
 import { gerarPdfDeTexto } from './pdf.service';
 
@@ -52,12 +52,15 @@ export interface ContratoResumo {
     titulo: string;
     observacao: string | null;
     clienteId: number;
+    /** Empresa contratante. Nula: contrato em nome da pessoa física (ADR 010) */
+    pjId: number | null;
     imovelId: number;
     modeloContratoId: number;
     ativo: boolean;
     criadoEm: string;
     atualizadoEm: string | null;
     cliente: IClienteResumoOS;
+    pj: { id: number; razaoSocial: string; cnpj: string; representante: { id: number; nome: string } | null } | null;
     imovel: IImovelCliente;
     modelo: { id: number; titulo: string; tipoServicoId: number };
     situacao: ISituacaoContrato;
@@ -76,6 +79,8 @@ export interface ContratoResponse extends ContratoResumo {
 export interface ContratoPayload {
     titulo: string;
     clienteId: number;
+    /** Empresa do cliente, com representante legal. `null`: em nome da pessoa física */
+    pjId: number | null;
     imovelId: number;
     modeloContratoId: number;
     tiposServicoIds: number[];
@@ -98,8 +103,9 @@ export type DocumentoSelado =
     | { tipo: 'versao'; item: IVersaoContrato }
     | { tipo: 'aditivo'; item: IAditivoContrato };
 
-export const nomeClienteContrato = (contrato: Pick<ContratoResumo, 'cliente'>) =>
-    contrato.cliente.pj?.razaoSocial || contrato.cliente.pf.nome;
+/** A empresa contratante ou, sem ela, o nome do cliente */
+export const nomeClienteContrato = (contrato: Pick<ContratoResumo, 'cliente' | 'pj'>) =>
+    contrato.pj?.razaoSocial || nomeDoCliente(contrato.cliente);
 
 export const rotuloSelado = ({ tipo, item }: DocumentoSelado) =>
     tipo === 'versao' ? `Versão ${item.numero}` : `Aditivo ${item.numero}`;
@@ -182,7 +188,7 @@ export async function contratoGerarPdf(contrato: ContratoResumo, selado: Documen
         hash: selado.item.hash,
     });
     const caminho = await salvarNaPastaDoCliente(
-        contrato.cliente.id, contrato.cliente.pf.nome, nomeArquivo(contrato.id, selado, false), conteudo,
+        contrato.cliente.id, nomeDoCliente(contrato.cliente), nomeArquivo(contrato.id, selado, false), conteudo,
     );
     await request(`/contrato/${contrato.id}/${segmento(selado)}/pdf`, {
         method: 'PUT',
@@ -202,7 +208,7 @@ export async function contratoEnviarAssinado(
     dataAssinatura: string,
 ): Promise<void> {
     const caminho = await salvarNaPastaDoCliente(
-        contrato.cliente.id, contrato.cliente.pf.nome, nomeArquivo(contrato.id, selado, true), await lerArquivo(arquivo),
+        contrato.cliente.id, nomeDoCliente(contrato.cliente), nomeArquivo(contrato.id, selado, true), await lerArquivo(arquivo),
     );
     await request(`/contrato/${contrato.id}/${segmento(selado)}/assinatura`, {
         method: 'PUT',

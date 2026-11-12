@@ -1,7 +1,7 @@
 import React from 'react';
 import { CampoSelect, CampoTexto } from '../../../components/ui/form/Campos';
 import { SecaoCard } from '../../../components/ui/form/SecaoCard';
-import { SecaoFormProps } from './SecaoCard';
+import { SecaoFormProps } from './secao.tipos';
 import { ESTADOS_BRASILEIROS } from '../cliente.form';
 
 const opcoesUf = ESTADOS_BRASILEIROS.map(uf => ({ value: uf, label: uf }));

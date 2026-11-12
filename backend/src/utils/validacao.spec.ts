@@ -27,20 +27,38 @@ describe('ValidationPipe global com os DTOs', () => {
                 estadoCivilId: 1,
                 rg: { rg: '123456789', copiaRg: false, uf: 'SP', orgao: 'SSP', dataEmissao: '2015-03-20T00:00:00.000Z' },
             },
-            pj: { cnpj: '12345678000199', razaoSocial: 'Silva Ltda', nomeFantasia: null, representanteCargo: 'Sócio' },
+            pessoasJuridicas: [{
+                cnpj: '12345678000199', razaoSocial: 'Silva Ltda', nomeFantasia: null, representanteCargo: 'Sócio',
+                contratoSocial: '35212345678', contatoNome: 'Joana', contato: 'joana@silva.com.br', representanteEhCliente: true,
+            }],
         };
 
         const dto = await validar(ICliente, body) as ICliente & { campoInventado?: string };
 
         expect(dto.campoInventado).toBeUndefined();
         expect(dto.pf?.rg?.orgao).toBe('SSP');
-        expect(dto.pj?.razaoSocial).toBe('Silva Ltda');
+        expect(dto.pessoasJuridicas?.[0].razaoSocial).toBe('Silva Ltda');
+        expect(dto.pessoasJuridicas?.[0].representanteEhCliente).toBe(true);
         expect(dto.telefone).toBeNull();
     });
 
-    it('aceita atualização parcial de cliente com pjId null (desvincular PJ)', async () => {
-        const dto = await validar(IClienteParcial, { pjId: null }) as IClienteParcial;
-        expect(dto.pjId).toBeNull();
+    it('aceita atualização parcial de cliente sem e-mail e com a lista de empresas vazia (desvincular)', async () => {
+        const dto = await validar(IClienteParcial, { email: null, pessoasJuridicas: [] }) as IClienteParcial;
+        expect(dto.email).toBeNull();
+        expect(dto.pessoasJuridicas).toEqual([]);
+    });
+
+    it('aceita o representante de terceiro dentro da empresa do cliente', async () => {
+        const body = {
+            celular: '11987654321',
+            pessoasJuridicas: [{
+                cnpj: '12345678000199', razaoSocial: 'Silva Ltda',
+                representante: { cpf: '98765432100', nome: 'João Souza', rg: { rg: '987654321', uf: 'RJ', orgao: 'SSP', dataEmissao: '2010-01-01' } },
+            }],
+        };
+        const dto = await validar(ICliente, body) as ICliente;
+        expect(dto.pf).toBeUndefined();
+        expect(dto.pessoasJuridicas?.[0].representante?.rg?.uf).toBe('RJ');
     });
 
     it('aceita atualização parcial da PF só com a flag de cópia', async () => {

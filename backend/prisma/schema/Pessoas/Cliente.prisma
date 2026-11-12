@@ -1,22 +1,37 @@
+/// Cliente pessoa física (com `pfId`) ou só pessoa jurídica (sem `pfId` e com ao menos uma empresa).
+/// Precisa de e-mail ou celular (ADR 010).
 model Cliente {
   id   Int  @id @default(autoincrement()) @db.Int
-  pfId Int  @unique @db.Int
-  pjId Int? @unique @db.Int
+  pfId Int? @unique @db.Int
 
-  email        String    @unique
+  email        String?   @unique
   celular      String?   @db.Char(16)
   telefone     String?   @db.Char(16)
   criadoEm     DateTime  @default(now())
   atualizadoEm DateTime? @updatedAt
   ativo        Boolean   @default(true) @db.TinyInt
 
-  pf PessoaFisica    @relation("CLIENTE_PF_FK", fields: [pfId], references: [id])
-  pj PessoaJuridica? @relation("CLIENTE_PJ_FK", fields: [pjId], references: [id])
+  pf PessoaFisica? @relation("CLIENTE_PF_FK", fields: [pfId], references: [id])
 
-  imoveis         ImovelCliente[]    @relation("IMOVELCLIENTE_CLIENTE_FK")
-  documentos      DocumentoCliente[] @relation("CLIENTE_DOC_FK")
-  ordensDeServico OrdemDeServico[]   @relation("OS_CLIENTE_FK")
-  contratos       Contrato[]         @relation("CONTRATO_CLIENTE_FK")
+  pessoasJuridicas ClientePessoaJuridica[] @relation("CLIENTEPJ_CLIENTE_FK")
+  imoveis          ImovelCliente[]         @relation("IMOVELCLIENTE_CLIENTE_FK")
+  documentos       DocumentoCliente[]      @relation("CLIENTE_DOC_FK")
+  ordensDeServico  OrdemDeServico[]        @relation("OS_CLIENTE_FK")
+  contratos        Contrato[]              @relation("CONTRATO_CLIENTE_FK")
+  lead             Lead?                   @relation("LEAD_CLIENTE_FK")
 
   @@map("Cliente")
+}
+
+/// Empresas do cliente. Uma empresa pode ser de mais de um cliente.
+model ClientePessoaJuridica {
+  clienteId Int      @db.Int
+  pjId      Int      @db.Int
+  criadoEm  DateTime @default(now())
+
+  cliente Cliente        @relation("CLIENTEPJ_CLIENTE_FK", fields: [clienteId], references: [id])
+  pj      PessoaJuridica @relation("CLIENTEPJ_PJ_FK", fields: [pjId], references: [id])
+
+  @@id([clienteId, pjId])
+  @@map("ClientePessoaJuridica")
 }

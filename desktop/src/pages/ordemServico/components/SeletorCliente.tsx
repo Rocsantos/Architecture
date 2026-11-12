@@ -75,7 +75,7 @@ export const SeletorCliente: React.FC<SeletorClienteProps> = ({ selecionado, onS
                 <div>
                     <div className="cel-principal">{selecionado.nome}</div>
                     <div className="cel-sub">
-                        {selecionado.documento} • {selecionado.email}
+                        {selecionado.documento} • {selecionado.contato}
                         {selecionado.representante && ` • Rep: ${selecionado.representante}`}
                     </div>
                 </div>
@@ -125,7 +125,7 @@ export const SeletorCliente: React.FC<SeletorClienteProps> = ({ selecionado, onS
                             <button type="button" onClick={() => onSelecionar(opcao)} disabled={desabilitado}>
                                 <span className="cel-principal">{opcao.nome}</span>
                                 <span className="cel-sub">
-                                    {opcao.documento} • {opcao.email}
+                                    {opcao.documento} • {opcao.contato}
                                     {opcao.imoveis.length > 0 && ` • ${opcao.imoveis.length} imóvel(is)`}
                                 </span>
                             </button>
