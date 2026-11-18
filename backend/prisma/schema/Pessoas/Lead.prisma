@@ -22,11 +22,15 @@ model Lead {
 }
 
 /// Tabela de apoio populada no seed: WhatsApp, Instagram, E-mail, Telefone, Indicação e Site.
+/// Canal de origem do lead e canal do contato de PF, PJ e proprietário do imóvel (ADR 011).
 model MeioContato {
   id   Int    @id @default(autoincrement()) @db.Int
   nome String @unique @db.VarChar(31)
 
-  leads Lead[] @relation("LEAD_MEIOCONTATO_FK")
+  leads   Lead[]           @relation("LEAD_MEIOCONTATO_FK")
+  pfs     PessoaFisica[]   @relation("PF_MEIOCONTATO_FK")
+  pjs     PessoaJuridica[] @relation("PJ_MEIOCONTATO_FK")
+  imoveis Imovel[]         @relation("IMOVEL_MEIOCONTATO_FK")
 
   @@map("MeioContato")
 }

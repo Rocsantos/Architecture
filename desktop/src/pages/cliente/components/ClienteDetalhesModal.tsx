@@ -1,7 +1,17 @@
 import React, { useEffect, useState } from 'react';
 import { Modal } from '../../../components/ui/Modal';
-import { clienteBuscarPorId, ClienteResponse, empresasDoCliente } from '../../../services/clientes.service';
+import { clienteBuscarPorId, ClienteResponse, empresasDoCliente, type IPessoaJuridica } from '../../../services/clientes.service';
+import { formatarArea, type IImovel } from '../../../services/imoveis.service';
 import { formatarCep, formatarCnpj, formatarCpf, formatarDataCalendario, formatarTelefone } from '../../../utils/formatters';
+
+/** Quem é o dono do imóvel, sem nova consulta: o cliente, uma empresa dele ou um terceiro (ADR 011) */
+function descreverProprietario(imovel: IImovel, pfIdCliente: number | undefined, empresas: IPessoaJuridica[]) {
+    if (imovel.proprietarioPfId) return imovel.proprietarioPfId === pfIdCliente ? 'o próprio cliente' : 'outra pessoa física';
+    if (imovel.proprietarioPjId) {
+        return empresas.find(e => e.id === imovel.proprietarioPjId)?.razaoSocial ?? 'outra empresa';
+    }
+    return 'não informado';
+}
 
 interface ClienteDetalhesModalProps {
     /** Cliente vindo da listagem, exibido enquanto a ficha completa é carregada */
@@ -79,7 +89,7 @@ export const ClienteDetalhesModal: React.FC<ClienteDetalhesModalProps> = ({ clie
                             </div>
                             {(pj.contatoNome || pj.contato) && (
                                 <div className="form-span-2">
-                                    <strong>Contato:</strong> {[pj.contatoNome, pj.contato].filter(Boolean).join(' · ')}
+                                    <strong>Contato:</strong> {[pj.contatoNome, pj.meioContato?.nome, pj.contato].filter(Boolean).join(' · ')}
                                 </div>
                             )}
                         </div>
@@ -97,16 +107,26 @@ export const ClienteDetalhesModal: React.FC<ClienteDetalhesModalProps> = ({ clie
 
                 {imoveis && imoveis.length > 0 && (
                     <div className="ficha-bloco">
-                        <h4 style={{ color: 'var(--accent-gold)' }}>📍 Imóvel / Endereço</h4>
-                        {imoveis.map(({ id, endereco }) => (
-                            <div key={id} className="ficha-grid">
+                        <h4 style={{ color: 'var(--accent-gold)' }}>📍 Imóveis</h4>
+                        {imoveis.map(({ imovel }) => (
+                            <div key={imovel.id} className="ficha-grid ficha-imovel">
                                 <div className="form-span-2">
-                                    <strong>Logradouro:</strong> {endereco.logradouro}, nº {endereco.numero}
-                                    {endereco.complemento ? ` (${endereco.complemento})` : ''}
+                                    <strong>Logradouro:</strong> {imovel.logradouro}, nº {imovel.numero}
+                                    {imovel.complemento ? ` (${imovel.complemento})` : ''}
                                 </div>
-                                <div><strong>Bairro:</strong> {endereco.bairro}</div>
-                                <div><strong>Cidade / UF:</strong> {endereco.cidade} - {endereco.estado}</div>
-                                <div><strong>CEP:</strong> {formatarCep(endereco.cep)}</div>
+                                <div><strong>Bairro:</strong> {imovel.bairro}</div>
+                                <div><strong>Cidade / UF:</strong> {imovel.cidade} - {imovel.estado}</div>
+                                <div><strong>CEP:</strong> {formatarCep(imovel.cep)}</div>
+                                <div><strong>Tipo:</strong> {imovel.tipo?.nome ?? 'Não informado'}</div>
+                                {(imovel.areaTotal || imovel.areaUtil) && (
+                                    <div>
+                                        <strong>Área:</strong> {[
+                                            imovel.areaTotal && `${formatarArea(imovel.areaTotal)} total`,
+                                            imovel.areaUtil && `${formatarArea(imovel.areaUtil)} útil`,
+                                        ].filter(Boolean).join(' · ')}
+                                    </div>
+                                )}
+                                <div><strong>Proprietário:</strong> {descreverProprietario(imovel, pf?.id, empresas)}</div>
                             </div>
                         ))}
                     </div>

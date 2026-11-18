@@ -1,6 +1,7 @@
 import { request, RespostaDTO } from './api';
 import { lerArquivo, salvarNaPastaDoCliente } from './arquivos.service';
-import { nomeDoCliente, type IImovelCliente } from './clientes.service';
+import { nomeDoCliente } from './clientes.service';
+import type { IImovel } from './imoveis.service';
 import type { IClienteResumoOS } from './ordensServico.service';
 import { gerarPdfDeTexto } from './pdf.service';
 
@@ -61,7 +62,7 @@ export interface ContratoResumo {
     atualizadoEm: string | null;
     cliente: IClienteResumoOS;
     pj: { id: number; razaoSocial: string; cnpj: string; representante: { id: number; nome: string } | null } | null;
-    imovel: IImovelCliente;
+    imovel: IImovel;
     modelo: { id: number; titulo: string; tipoServicoId: number };
     situacao: ISituacaoContrato;
     tiposServico: { tipoServicoId: number; tipoServico: { id: number; titulo: string } }[];

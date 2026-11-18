@@ -18,12 +18,12 @@ model OrdemDeServico {
   dataFinalizacao DateTime?
   dataPrazo       DateTime  @db.Date
 
-  cliente     Cliente        @relation("OS_CLIENTE_FK", fields: [clienteId], references: [id])
-  imovel      ImovelCliente? @relation("OS_IMOVEL_FK", fields: [imovelId], references: [id])
-  responsavel Usuario        @relation("OS_RESPONSAVEL_FK", fields: [responsavelId], references: [id])
-  revisor     Usuario        @relation("OS_REVISOR_FK", fields: [revisorId], references: [id])
-  situacao    Situacao?      @relation("OS_SITUACAO_FK", fields: [situacaoId], references: [id])
-  projeto     Projeto?       @relation("OS_PROJETO_FK", fields: [projetoId], references: [id])
+  cliente     Cliente   @relation("OS_CLIENTE_FK", fields: [clienteId], references: [id])
+  imovel      Imovel?   @relation("OS_IMOVEL_FK", fields: [imovelId], references: [id])
+  responsavel Usuario   @relation("OS_RESPONSAVEL_FK", fields: [responsavelId], references: [id])
+  revisor     Usuario   @relation("OS_REVISOR_FK", fields: [revisorId], references: [id])
+  situacao    Situacao? @relation("OS_SITUACAO_FK", fields: [situacaoId], references: [id])
+  projeto     Projeto?  @relation("OS_PROJETO_FK", fields: [projetoId], references: [id])
 
   tags              OSTag[]               @relation("OS_TAG_FK")
   documentos        DocumentoOS[]         @relation("OS_DOC_FK")

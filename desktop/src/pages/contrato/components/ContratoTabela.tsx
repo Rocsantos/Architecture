@@ -33,7 +33,7 @@ export const ContratoTabela: React.FC<ContratoTabelaProps> = ({ contratos, onAbr
                         <td>
                             <div className="cel-texto">{nomeClienteContrato(contrato)}</div>
                             <div className="cel-sub texto-truncado">
-                                {contrato.imovel.endereco.logradouro}, {contrato.imovel.endereco.numero} — {contrato.imovel.endereco.cidade}/{contrato.imovel.endereco.estado}
+                                {contrato.imovel.logradouro}, {contrato.imovel.numero} — {contrato.imovel.cidade}/{contrato.imovel.estado}
                             </div>
                         </td>
                         <td>

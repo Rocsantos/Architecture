@@ -147,7 +147,7 @@ export const ListarProjeto: React.FC<ListarProjetoProps> = ({ onNavigate }) => {
                                 <td>
                                     <div className="cel-texto">{nomeClienteProjeto(projeto)}</div>
                                     <div className="cel-sub texto-truncado">
-                                        {projeto.contrato.imovel.endereco.logradouro}, {projeto.contrato.imovel.endereco.numero} — {projeto.contrato.imovel.endereco.cidade}/{projeto.contrato.imovel.endereco.estado}
+                                        {projeto.contrato.imovel.logradouro}, {projeto.contrato.imovel.numero} — {projeto.contrato.imovel.cidade}/{projeto.contrato.imovel.estado}
                                     </div>
                                 </td>
                                 <td>

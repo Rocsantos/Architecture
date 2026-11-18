@@ -8,6 +8,7 @@ import { PrismaService } from '../../prisma/prisma.service.js';
 import { hojeNoEscritorio } from '../../utils/datas.js';
 import { CATEGORIA_SITUACAO } from '../situacao/situacao.service.js';
 import { CLIENTE_RESUMO } from '../../pessoas/cliente/cliente.service.js';
+import { IMOVEL_RESUMO, validarImovelDoCliente } from '../imovel/imovel.service.js';
 
 export class IServicoOS {
     @ApiPropertyOptional({ description: 'ID do serviço já vinculado (informar na edição para manter o item)', example: 1 })
@@ -201,7 +202,7 @@ const SITUACAO_COM_CATEGORIA = { include: { categoria: true } } as const;
 
 export const INCLUDE_OS = {
     cliente: CLIENTE_RESUMO,
-    imovel: { include: { endereco: true } },
+    imovel: IMOVEL_RESUMO,
     projeto: { select: { id: true, titulo: true, contratoId: true } },
     responsavel: USUARIO_RESUMO,
     revisor: USUARIO_RESUMO,
@@ -624,7 +625,7 @@ export class OrdemDeServicoService {
         }
     }
 
-    /** Só para OS antiga, sem projeto: cliente ativo e imóvel do próprio cliente. */
+    /** Só para OS antiga, sem projeto: cliente ativo e imóvel vinculado ao próprio cliente (ADR 011). */
     private async validarClienteImovel(
         tx: Prisma.TransactionClient, clienteInformado: number | undefined, imovelId: number | null | undefined, clienteId: number,
     ) {
@@ -635,13 +636,7 @@ export class OrdemDeServicoService {
             }
         }
         if (imovelId) {
-            const imovel = await tx.imovelCliente.findUnique({ where: { id: imovelId } });
-            if (!imovel || !imovel.ativo) {
-                throw new NotFoundException(`Imóvel com ID ${imovelId} não encontrado ou inativo.`);
-            }
-            if (imovel.clienteId !== clienteId) {
-                throw new ConflictException('O imóvel informado não pertence ao cliente da Ordem de Serviço.');
-            }
+            await validarImovelDoCliente(tx, imovelId, clienteId);
         }
     }
 

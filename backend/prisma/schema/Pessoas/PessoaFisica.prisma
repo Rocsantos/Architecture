@@ -5,14 +5,20 @@ model PessoaFisica {
   estadoCivilId  Int?      @db.Int
   nome           String    @db.VarChar(255)
   dataNascimento DateTime? @db.Date
+  /// Canal do `contato` (ADR 011)
+  meioContatoId  Int?      @db.Int
+  /// Número, e-mail ou perfil da pessoa no canal
+  contato        String?   @db.VarChar(255)
   criadoEm       DateTime  @default(now())
   atualizadoEm   DateTime? @updatedAt
 
   estadocivil   EstadoCivil?     @relation("PF_ESTADOCIVIL_FK", fields: [estadoCivilId], references: [id])
+  meioContato   MeioContato?     @relation("PF_MEIOCONTATO_FK", fields: [meioContatoId], references: [id])
   cliente       Cliente?         @relation("CLIENTE_PF_FK")
   representadas PessoaJuridica[] @relation("PJ_PF_FK")
   rg            Rg?              @relation("RG_PF_FK")
   documentos    DocumentoPF[]    @relation("PF_DOC_FK")
+  imoveis       Imovel[]         @relation("IMOVEL_PF_FK")
 
   @@map("PessoaFisica")
 }

@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 
 interface ModalProps {
     titulo: string;
@@ -11,16 +11,21 @@ interface ModalProps {
 }
 
 export const Modal: React.FC<ModalProps> = ({ titulo, larguraMaxima = '640px', onFechar, bloqueado, acoes, children }) => {
+    const overlay = useRef<HTMLDivElement>(null);
+
     useEffect(() => {
         const onKey = (e: KeyboardEvent) => {
-            if (e.key === 'Escape' && !bloqueado) onFechar();
+            if (e.key !== 'Escape' || bloqueado) return;
+            // Com uma modal aberta sobre outra, o Esc fecha só a de cima (a última no documento)
+            const abertas = document.querySelectorAll('.modal-overlay');
+            if (abertas[abertas.length - 1] === overlay.current) onFechar();
         };
         window.addEventListener('keydown', onKey);
         return () => window.removeEventListener('keydown', onKey);
     }, [onFechar, bloqueado]);
 
     return (
-        <div className="modal-overlay" role="dialog" aria-modal="true" aria-label={titulo}>
+        <div ref={overlay} className="modal-overlay" role="dialog" aria-modal="true" aria-label={titulo}>
             <div className="dashboard-panel-card modal-card" style={{ maxWidth: larguraMaxima }}>
                 <div className="modal-header">
                     <h3>{titulo}</h3>

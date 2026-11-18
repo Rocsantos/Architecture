@@ -4,6 +4,7 @@ import { Prisma } from '@prisma/client';
 import { Type } from 'class-transformer';
 import { IsBoolean, IsDateString, IsInt, IsNotEmpty, IsOptional, IsString, Length, MaxLength, ValidateNested } from 'class-validator';
 import { PrismaService } from '../../prisma/prisma.service.js';
+import { validarMeioContato } from '../meioContato.js';
 
 export class IRg {
     @ApiProperty({ description: 'Número do RG', example: '123456789' })
@@ -66,6 +67,17 @@ export class IPessoaFisica {
     @ValidateNested()
     @Type(() => IRg)
     rg?: IRg;
+
+    @ApiPropertyOptional({ description: 'Canal do contato da pessoa. Lista em GET /lead/meios-contato', example: 1, nullable: true })
+    @IsOptional()
+    @IsInt()
+    meioContatoId?: number | null;
+
+    @ApiPropertyOptional({ description: 'Número, e-mail ou perfil da pessoa no canal', example: '11987654321', nullable: true })
+    @IsOptional()
+    @IsString()
+    @MaxLength(255)
+    contato?: string | null;
 }
 
 export class IPessoaFisicaParcial extends PartialType(IPessoaFisica) { }
@@ -147,6 +159,7 @@ export class PessoaFisicaService {
         }
 
         const dataNascimento = data.dataNascimento ? new Date(data.dataNascimento) : null;
+        await validarMeioContato(this.prisma, data.meioContatoId);
 
         const pf = await this.prisma.pessoaFisica.create({
             data: {
@@ -155,6 +168,8 @@ export class PessoaFisicaService {
                 copiaCpf: data.copiaCpf ?? false,
                 dataNascimento,
                 estadoCivilId: data.estadoCivilId,
+                meioContatoId: data.meioContatoId ?? null,
+                contato: data.contato?.trim() || null,
                 ...(data.rg && {
                     rg: {
                         create: {
@@ -178,6 +193,7 @@ export class PessoaFisicaService {
 
     async pessoaFisicaAtualiza(id: number, data: IPessoaFisicaParcial) {
         await this.pessoaFisicaBuscarPorId(id);
+        await validarMeioContato(this.prisma, data.meioContatoId);
 
         if (data.cpf) {
             const existing = await this.prisma.pessoaFisica.findUnique({
@@ -198,6 +214,8 @@ export class PessoaFisicaService {
                 ...(data.copiaCpf !== undefined && { copiaCpf: data.copiaCpf }),
                 ...(dataNascimento !== undefined && { dataNascimento }),
                 ...(data.estadoCivilId !== undefined && { estadoCivilId: data.estadoCivilId }),
+                ...(data.meioContatoId !== undefined && { meioContatoId: data.meioContatoId }),
+                ...(data.contato !== undefined && { contato: data.contato?.trim() || null }),
                 ...(data.rg && {
                     rg: {
                         upsert: {
@@ -259,6 +277,8 @@ function camposPessoaFisica(data: IPessoaFisicaParcial) {
             ...(data.copiaCpf !== undefined && { copiaCpf: data.copiaCpf }),
             ...(data.dataNascimento !== undefined && { dataNascimento: data.dataNascimento ? new Date(data.dataNascimento) : null }),
             ...(data.estadoCivilId !== undefined && { estadoCivilId: data.estadoCivilId }),
+            ...(data.meioContatoId !== undefined && { meioContatoId: data.meioContatoId }),
+            ...(data.contato !== undefined && { contato: data.contato?.trim() || null }),
         },
     };
 }
@@ -274,6 +294,7 @@ export async function salvarPessoaFisica(tx: Prisma.TransactionClient, data: IPe
         throw new ConflictException(`CPF ${data.cpf} já está em uso por outra pessoa física.`);
     }
     const alvo = id ?? existente?.id;
+    await validarMeioContato(tx, data.meioContatoId);
     const { rg, campos } = camposPessoaFisica(data);
 
     if (alvo) {

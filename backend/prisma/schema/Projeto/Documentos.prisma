@@ -35,8 +35,8 @@ model DocumentoImovel {
   imovelId    Int @db.Int
   documentoId Int @db.Int
 
-  imovel    ImovelCliente @relation("IMOVEL_DOC_FK", fields: [imovelId], references: [id])
-  documento Documento     @relation("DOC_IMOVEL_FK", fields: [documentoId], references: [id])
+  imovel    Imovel    @relation("IMOVEL_DOC_FK", fields: [imovelId], references: [id])
+  documento Documento @relation("DOC_IMOVEL_FK", fields: [documentoId], references: [id])
 
   @@id([imovelId, documentoId])
   @@map("DocumentoImovel")

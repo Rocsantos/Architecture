@@ -16,7 +16,7 @@ model Contrato {
 
   cliente  Cliente          @relation("CONTRATO_CLIENTE_FK", fields: [clienteId], references: [id])
   pj       PessoaJuridica?  @relation("CONTRATO_PJ_FK", fields: [pjId], references: [id])
-  imovel   ImovelCliente    @relation("CONTRATO_IMOVEL_FK", fields: [imovelId], references: [id])
+  imovel   Imovel           @relation("CONTRATO_IMOVEL_FK", fields: [imovelId], references: [id])
   modelo   ModeloContrato   @relation("CONTRATO_MODELOCONTRATO_FK", fields: [modeloContratoId], references: [id])
   situacao SituacaoContrato @relation("CONTRATO_SITUACAOCONTRATO_FK", fields: [situacaoContratoId], references: [id])
 

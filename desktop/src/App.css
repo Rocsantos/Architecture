@@ -3556,3 +3556,93 @@ select {
 .converter-lead-dica {
     margin: 0 0 1rem;
 }
+
+/* ==========================================================================
+   Imóveis: cartões no cliente, modal e sugestão de vínculo (ADR 011)
+   ========================================================================== */
+.imovel-secao-primeira {
+    margin-top: 0;
+    padding-top: 0;
+    border-top: none;
+}
+
+.imoveis-lista {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.imovel-cartao {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.9rem 1.1rem;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    background: var(--bg-surface-elevated);
+}
+
+.imovel-cartao-acoes {
+    display: flex;
+    flex-shrink: 0;
+    gap: 0.5rem;
+}
+
+.imovel-selo {
+    display: inline-block;
+    margin-left: 0.5rem;
+    padding: 0.05rem 0.5rem;
+    border: 1px solid var(--primary);
+    border-radius: 9999px;
+    color: var(--primary);
+    font-size: 0.72rem;
+    font-weight: 600;
+    vertical-align: middle;
+}
+
+.imovel-sugestoes {
+    margin-top: 1rem;
+    padding: 1rem;
+    border: 1px dashed var(--accent-gold);
+    border-radius: var(--radius-md);
+    background: var(--bg-surface-elevated);
+    color: var(--text-primary);
+}
+
+.imovel-sugestoes p {
+    margin: 0.25rem 0 0.5rem;
+}
+
+.imovel-sugestao {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.6rem 0;
+    border-top: 1px solid var(--border-color);
+}
+
+.imovel-anexos {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+}
+
+.imovel-arquivados {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    margin-top: 1rem;
+}
+
+.campo-acao {
+    align-self: flex-start;
+    margin-top: 0.5rem;
+}
+
+.ficha-imovel + .ficha-imovel {
+    margin-top: 0.75rem;
+    padding-top: 0.75rem;
+    border-top: 1px dashed var(--border-color);
+}

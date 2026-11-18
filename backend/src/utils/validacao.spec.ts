@@ -2,7 +2,7 @@ import { BadRequestException, type Type } from '@nestjs/common';
 import { ICliente, IClienteParcial } from '../pessoas/cliente/cliente.service.js';
 import { IPessoaFisicaParcial } from '../pessoas/pessoaFisica/pessoaFisica.service.js';
 import { IOrdemDeServico, IOrdemDeServicoParcial } from '../projeto/ordemDeServico/ordemDeServico.service.js';
-import { IEndereco } from '../projeto/endereco/endereco.service.js';
+import { IImovel } from '../projeto/imovel/imovel.service.js';
 import { IAuthLogin } from '../auth/auth.service.js';
 import { criarValidationPipe } from './validacao.js';
 
@@ -88,9 +88,16 @@ describe('ValidationPipe global com os DTOs', () => {
         await expect(validar(IOrdemDeServico, body)).rejects.toBeInstanceOf(BadRequestException);
     });
 
-    it('recusa endereço com CEP fora do padrão', async () => {
-        const body = { cep: '01310-100', estado: 'SP', cidade: 'SP', bairro: 'Centro', logradouro: 'Rua A', numero: '1' };
-        await expect(validar(IEndereco, body)).rejects.toBeInstanceOf(BadRequestException);
+    it('recusa imóvel com CEP fora do padrão', async () => {
+        const body = { tipoImovelId: 1, clienteIds: [1], cep: '01310-100', estado: 'SP', cidade: 'SP', bairro: 'Centro', logradouro: 'Rua A', numero: '1' };
+        await expect(validar(IImovel, body)).rejects.toBeInstanceOf(BadRequestException);
+    });
+
+    it('recusa área com mais de duas casas decimais ou negativa', async () => {
+        const base = { tipoImovelId: 1, clienteIds: [1], cep: '01310100', estado: 'SP', cidade: 'SP', bairro: 'Centro', logradouro: 'Rua A', numero: '1' };
+        await expect(validar(IImovel, { ...base, areaTotal: 10.123 })).rejects.toBeInstanceOf(BadRequestException);
+        await expect(validar(IImovel, { ...base, areaUtil: -1 })).rejects.toBeInstanceOf(BadRequestException);
+        await expect(validar(IImovel, { ...base, areaTotal: 250.5, areaUtil: 180 })).resolves.toMatchObject({ areaTotal: 250.5 });
     });
 
     it('recusa login sem senha', async () => {

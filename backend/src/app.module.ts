@@ -19,7 +19,7 @@ import { ServicoModule } from './projeto/servico/servico.module.js';
 import { TipoServicoModule } from './projeto/tipoServico/tipoServico.module.js';
 import { TipoServicoAssociadoModule } from './projeto/tipoServicoAssociado/tipoServicoAssociado.module.js';
 import { DocumentoModule } from './projeto/documento/documento.module.js';
-import { EnderecoModule } from './projeto/endereco/endereco.module.js';
+import { ImovelModule } from './projeto/imovel/imovel.module.js';
 import { EtapaModule } from './projeto/etapa/etapa.module.js';
 import { ProjetoModule } from './projeto/projeto/projeto.module.js';
 import { TagModule } from './projeto/tag/tag.module.js';
@@ -53,7 +53,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
         TipoServicoModule,
         TipoServicoAssociadoModule,
         DocumentoModule,
-        EnderecoModule,
+        ImovelModule,
         EtapaModule,
         ConfiguracaoModule,
         ModeloContratoModule,

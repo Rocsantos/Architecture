@@ -67,7 +67,11 @@ const criarPrisma = (os: unknown = osCom(ID.EM_ANDAMENTO), podeEditar = false) =
         },
         historicoSituacaoOS: { create: vi.fn() },
         cliente: { findUnique: vi.fn().mockResolvedValue({ id: 1, ativo: true }) },
-        imovelCliente: { findUnique: vi.fn().mockResolvedValue({ id: 10, clienteId: 1, ativo: true }) },
+        // Imóvel 10, vinculado só ao cliente 1: responde ao filtro do vínculo como o banco
+        imovel: {
+            findFirst: vi.fn().mockImplementation(({ select }) =>
+                Promise.resolve({ clientes: select.clientes.where.clienteId === 1 ? [{ clienteId: 1 }] : [] })),
+        },
         $transaction: vi.fn(),
     };
     prisma.$transaction.mockImplementation((fn: (tx: unknown) => unknown) => fn(prisma));

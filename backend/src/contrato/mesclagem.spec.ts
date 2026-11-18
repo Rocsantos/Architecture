@@ -25,15 +25,13 @@ const contratoPF: ContratoParaMesclagem = {
     },
     pj: null,
     imovel: {
-        endereco: {
-            logradouro: 'Rua das Flores',
-            numero: '123',
-            complemento: 'apto 4',
-            bairro: 'Centro',
-            cidade: 'São Paulo',
-            estado: 'SP',
-            cep: '01001000',
-        },
+        logradouro: 'Rua das Flores',
+        numero: '123',
+        complemento: 'apto 4',
+        bairro: 'Centro',
+        cidade: 'São Paulo',
+        estado: 'SP',
+        cep: '01001000',
     },
     tiposServico: [{ tipoServico: { titulo: 'Projeto Arquitetônico' } }, { tipoServico: { titulo: 'Projeto Elétrico' } }],
 };

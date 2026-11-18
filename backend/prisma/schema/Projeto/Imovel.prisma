@@ -1,0 +1,64 @@
+/// Imóvel de um ou mais clientes (`ClienteImovel`, N:N). O endereço fica no próprio imóvel (ADR 011).
+/// O proprietário é opcional: uma pessoa física ou uma empresa, que pode ser ou não o cliente.
+model Imovel {
+  id                        Int       @id @default(autoincrement()) @db.Int
+  /// Vazio só nos imóveis cadastrados antes do ADR 011. A API exige o tipo no cadastro
+  tipoImovelId              Int?      @db.Int
+  cep                       String    @db.Char(8)
+  estado                    String    @db.Char(2)
+  cidade                    String    @db.VarChar(255)
+  bairro                    String    @db.VarChar(255)
+  logradouro                String    @db.VarChar(255)
+  numero                    String    @db.VarChar(10)
+  complemento               String?   @db.VarChar(255)
+  /// Área total em m²
+  areaTotal                 Decimal?  @db.Decimal(10, 2)
+  /// Área útil em m²
+  areaUtil                  Decimal?  @db.Decimal(10, 2)
+  /// Proprietário pessoa física. Nunca junto com `proprietarioPjId`
+  proprietarioPfId          Int?      @db.Int
+  /// Proprietário pessoa jurídica. Nunca junto com `proprietarioPfId`
+  proprietarioPjId          Int?      @db.Int
+  /// Canal para falar com o proprietário
+  proprietarioMeioContatoId Int?      @db.Int
+  /// Número, e-mail ou perfil do proprietário no canal
+  proprietarioContato       String?   @db.VarChar(255)
+  ativo                     Boolean   @default(true) @db.TinyInt
+  criadoEm                  DateTime  @default(now())
+  atualizadoEm              DateTime? @updatedAt
+
+  tipo                    TipoImovel?     @relation("IMOVEL_TIPOIMOVEL_FK", fields: [tipoImovelId], references: [id])
+  proprietarioPf          PessoaFisica?   @relation("IMOVEL_PF_FK", fields: [proprietarioPfId], references: [id])
+  proprietarioPj          PessoaJuridica? @relation("IMOVEL_PJ_FK", fields: [proprietarioPjId], references: [id])
+  proprietarioMeioContato MeioContato?    @relation("IMOVEL_MEIOCONTATO_FK", fields: [proprietarioMeioContatoId], references: [id])
+
+  clientes        ClienteImovel[]   @relation("CLIENTEIMOVEL_IMOVEL_FK")
+  documentos      DocumentoImovel[] @relation("IMOVEL_DOC_FK")
+  ordensDeServico OrdemDeServico[]  @relation("OS_IMOVEL_FK")
+  contratos       Contrato[]        @relation("CONTRATO_IMOVEL_FK")
+
+  @@map("Imovel")
+}
+
+/// Clientes do imóvel. Um imóvel pode ser de mais de um cliente.
+model ClienteImovel {
+  clienteId Int      @db.Int
+  imovelId  Int      @db.Int
+  criadoEm  DateTime @default(now())
+
+  cliente Cliente @relation("CLIENTEIMOVEL_CLIENTE_FK", fields: [clienteId], references: [id])
+  imovel  Imovel  @relation("CLIENTEIMOVEL_IMOVEL_FK", fields: [imovelId], references: [id])
+
+  @@id([clienteId, imovelId])
+  @@map("ClienteImovel")
+}
+
+/// Tabela de apoio populada no seed: Casa, Apartamento, Terreno e Comercial.
+model TipoImovel {
+  id   Int    @id @default(autoincrement()) @db.Int
+  nome String @unique @db.VarChar(31)
+
+  imoveis Imovel[] @relation("IMOVEL_TIPOIMOVEL_FK")
+
+  @@map("TipoImovel")
+}

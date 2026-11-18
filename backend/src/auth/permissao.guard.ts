@@ -13,7 +13,7 @@ import { PrismaService } from '../prisma/prisma.service.js';
 
 /** Valores de `Permissao.entidade`, o catálogo do checklist populado no seed. Cada um agrupa as tabelas de um assunto. */
 export const ENTIDADE = {
-    /** Inclui PF, PJ e endereço */
+    /** Inclui PF, PJ e imóvel */
     CLIENTE: 'CLIENTE',
     /** Interessados que ainda não são clientes. Converter em cliente exige criar em CLIENTE */
     LEAD: 'LEAD',

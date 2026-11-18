@@ -18,7 +18,10 @@ import {
     TipoDocumento,
     TIPOS_DOCUMENTO_PJ,
 } from '../../../services/documentos.service';
+import { imoveisDoCliente } from '../../../services/imoveis.service';
 import { somenteDigitos } from '../../../utils/formatters';
+import type { ContextoClienteImovel, ResultadoImovelModal } from '../../imovel/imovel.form';
+import { novaChaveImovel, salvarImoveisDoCliente, type ImovelNoCliente } from '../../imovel/imovel.salvar';
 import {
     CampoEmpresa,
     ClienteFormState,
@@ -33,7 +36,6 @@ import {
     TipoCliente,
     validarClienteForm,
 } from '../cliente.form';
-import { useBuscaCep } from './useBuscaCep';
 
 export interface StatusFormulario {
     type: 'success' | 'error' | 'warning' | 'info';
@@ -50,6 +52,10 @@ export interface OpcoesClienteForm {
 }
 
 const mensagemDe = (err: unknown) => (err instanceof Error ? err.message : String(err));
+
+/** Imóveis vinculados ao cliente carregado, como cartões sem alterações */
+const imoveisParaForm = (c: ClienteResponse): ImovelNoCliente[] =>
+    imoveisDoCliente(c).map(imovel => ({ chave: novaChaveImovel(), id: imovel.id, imovel, documentos: [] }));
 
 /** Tipos de documento pendentes de cada empresa salva, pelo CNPJ */
 function documentosComEmpresa(docs: DocumentoPendente[], form: ClienteFormState, salvo: ClienteResponse) {
@@ -72,15 +78,17 @@ export function useClienteForm(opcoes: OpcoesClienteForm = {}) {
     const [status, setStatus] = useState<StatusFormulario | null>(null);
     // Fila de documentos pendentes — gravados na rede apenas após o submit
     const [documentosPendentes, setDocumentosPendentes] = useState<DocumentoPendente[]>([]);
-
-    const { buscandoCep, buscarCep } = useBuscaCep(
-        (end) => setForm(prev => ({ ...prev, ...end, estado: end.estado || prev.estado })),
-        (message) => setStatus({ type: 'error', message })
-    );
+    // Imóveis do cliente (ADR 011): gravados depois do cliente, como as empresas
+    const [imoveis, setImoveis] = useState<ImovelNoCliente[]>([]);
+    const [imoveisRemovidos, setImoveisRemovidos] = useState<number[]>([]);
+    /** Modal de imóvel aberta: `chave` do cartão em edição, ou vazia para um imóvel novo */
+    const [imovelAberto, setImovelAberto] = useState<{ chave?: string } | null>(null);
 
     const aplicarCliente = (c: ClienteResponse) => {
         setClienteAtual(c);
         setForm(clienteParaForm(c));
+        setImoveis(imoveisParaForm(c));
+        setImoveisRemovidos([]);
     };
 
     // Carrega do backend o cliente marcado para edição (sempre dados atualizados)
@@ -164,6 +172,38 @@ export function useClienteForm(opcoes: OpcoesClienteForm = {}) {
         }
     };
 
+    /** PF e empresas do formulário, para a modal oferecer "o próprio cliente" e "empresa do cliente" */
+    const contextoImovel: ContextoClienteImovel = {
+        pessoaFisica: form.tipo === 'PF' ? { id: clienteAtual?.pfId ?? null, nome: form.nome.trim() || 'Titular do cliente' } : null,
+        empresas: form.empresas
+            .map(e => ({ id: e.id, cnpj: somenteDigitos(e.cnpj), razaoSocial: e.razaoSocial.trim() }))
+            .filter(e => e.cnpj.length === 14),
+    };
+
+    /** Guarda o que a modal devolveu. Nada vai ao backend até o cliente ser salvo. */
+    const confirmarImovel = (resultado: ResultadoImovelModal) => {
+        const chave = imovelAberto?.chave;
+        if (resultado.tipo === 'vincular') {
+            const { imovel } = resultado;
+            setImoveisRemovidos(atual => atual.filter(id => id !== imovel.id));
+            setImoveis(atual => atual.some(i => i.id === imovel.id)
+                ? atual
+                : [...atual, { chave: novaChaveImovel(), id: imovel.id, imovel, vincular: true, documentos: [] }]);
+        } else if (chave) {
+            setImoveis(atual => atual.map(i => (i.chave === chave ? { ...i, form: resultado.form, documentos: resultado.documentos } : i)));
+        } else {
+            setImoveis(atual => [...atual, { chave: novaChaveImovel(), form: resultado.form, documentos: resultado.documentos }]);
+        }
+        setImovelAberto(null);
+    };
+
+    /** Tira o imóvel do cliente. O vínculo de um imóvel já cadastrado é desfeito ao salvar. */
+    const removerImovel = (chave: string) => {
+        const item = imoveis.find(i => i.chave === chave);
+        if (item?.id && !item.vincular) setImoveisRemovidos(atual => [...atual, item.id as number]);
+        setImoveis(atual => atual.filter(i => i.chave !== chave));
+    };
+
     const anexarDocumento = (tipoDocumento: TipoDocumento, descricao: string, file: File, empresa?: string) => {
         // Substitui o pendente do mesmo tipo (e da mesma empresa)
         setDocumentosPendentes(prev => [
@@ -181,6 +221,8 @@ export function useClienteForm(opcoes: OpcoesClienteForm = {}) {
         setClienteAtual(null);
         setForm(formNovo);
         setDocumentosPendentes([]);
+        setImoveis([]);
+        setImoveisRemovidos([]);
         setStatus(null);
     };
 
@@ -207,9 +249,7 @@ export function useClienteForm(opcoes: OpcoesClienteForm = {}) {
             if (clienteAtual) {
                 salvo = await clienteAtualizar(clienteAtual, payload);
             } else {
-                const resultado = await clienteCadastrar(payload);
-                salvo = resultado.cliente;
-                avisos.push(...resultado.avisos);
+                salvo = await clienteCadastrar(payload);
             }
         } catch (err) {
             console.error('Erro ao salvar cliente:', err);
@@ -246,6 +286,21 @@ export function useClienteForm(opcoes: OpcoesClienteForm = {}) {
                 }
             }
         }
+
+        // Depois do cliente e dos documentos dele: os imóveis, que podem ter o cliente como proprietário
+        let imoveisPendentes: ImovelNoCliente[] = [];
+        let removidosPendentes: number[] = [];
+        if (imoveis.some(i => i.form || i.vincular) || imoveisRemovidos.length > 0) {
+            setEtapaSalvamento('Salvando imóveis...');
+            const resultado = await salvarImoveisDoCliente(imoveis, imoveisRemovidos, {
+                id: salvo.id,
+                nome,
+                ids: { pfId: salvo.pfId, empresas: salvo.pessoasJuridicas.map(v => ({ id: v.pjId, cnpj: v.pj.cnpj })) },
+            });
+            avisos.push(...resultado.avisos);
+            imoveisPendentes = resultado.falharam;
+            removidosPendentes = resultado.removidosFalharam;
+        }
         setEtapaSalvamento(null);
 
         if (onSalvo) {
@@ -254,7 +309,7 @@ export function useClienteForm(opcoes: OpcoesClienteForm = {}) {
         }
 
         const falhouDocumentos = docs.length > 0 && !documentosSalvos;
-        if (clienteAtual || falhouDocumentos) {
+        if (clienteAtual || falhouDocumentos || avisos.length > 0) {
             // Permanece (ou entra) em modo edição com os dados atualizados,
             // para que documentos que falharam possam ser reenviados
             setClienteEmEdicaoId(salvo.id);
@@ -263,8 +318,18 @@ export function useClienteForm(opcoes: OpcoesClienteForm = {}) {
             } catch {
                 aplicarCliente(salvo);
             }
+            // Imóveis que não foram gravados continuam na tela, com os anexos, para nova tentativa
+            if (imoveisPendentes.length) {
+                setImoveis(atual => [...atual.filter(i => !imoveisPendentes.some(p => p.id && p.id === i.id)), ...imoveisPendentes]);
+            }
+            if (removidosPendentes.length) {
+                setImoveis(atual => atual.filter(i => !i.id || !removidosPendentes.includes(i.id)));
+                setImoveisRemovidos(removidosPendentes);
+            }
         } else {
             setForm(formNovo);
+            setImoveis([]);
+            setImoveisRemovidos([]);
         }
 
         const sufixoDocs = documentosSalvos ? ` e ${docs.length} documento(s) arquivado(s) na rede` : '';
@@ -294,8 +359,13 @@ export function useClienteForm(opcoes: OpcoesClienteForm = {}) {
         copias: copiasDoCliente(clienteAtual),
         anexarDocumento,
         removerDocumento,
-        buscandoCep,
-        buscarCep,
+        imoveis,
+        imovelAberto,
+        abrirImovel: (chave?: string) => setImovelAberto({ chave }),
+        fecharImovel: () => setImovelAberto(null),
+        confirmarImovel,
+        removerImovel,
+        contextoImovel,
         submit,
         limpar,
     };

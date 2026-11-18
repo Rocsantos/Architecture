@@ -1,4 +1,4 @@
-import type { ClientePayload, ClienteResponse, EmpresaPayload, IEndereco, IPessoaFisica, IPessoaJuridica, IRg } from '../../services/clientes.service';
+import type { ClientePayload, ClienteResponse, EmpresaPayload, IPessoaFisica, IPessoaJuridica, IRg } from '../../services/clientes.service';
 import { TIPOS_DOCUMENTO_PJ, type DocumentoPendente, type TipoDocumento } from '../../services/documentos.service';
 import { inputDateParaIso, paraInputDate, somenteDigitos } from '../../utils/formatters';
 
@@ -8,7 +8,7 @@ export type TipoCliente = 'PF' | 'PJ';
 /** Quem representa a empresa: o próprio cliente, outra pessoa ou ninguém por enquanto */
 export type OpcaoRepresentante = 'CLIENTE' | 'OUTRA' | 'NENHUM';
 
-/** Campos de uma pessoa física: o titular do cliente ou o representante de uma empresa */
+/** Campos de uma pessoa física: o titular do cliente, o representante de uma empresa ou o proprietário de um imóvel */
 export interface PessoaForm {
     cpf: string;
     nome: string;
@@ -18,6 +18,9 @@ export interface PessoaForm {
     rgUf: string;
     rgOrgao: string;
     rgDataEmissao: string;
+    /** Canal do contato da pessoa (MeioContato, ADR 011). Vazio: sem canal */
+    meioContatoId: string;
+    contato: string;
 }
 
 export interface EmpresaForm {
@@ -31,6 +34,8 @@ export interface EmpresaForm {
     ramoAtividade: string;
     contratoSocial: string;
     contatoNome: string;
+    /** Canal do contato (MeioContato, ADR 011). Vazio: sem canal */
+    meioContatoId: string;
     contato: string;
     representante: OpcaoRepresentante;
     representanteCargo: string;
@@ -48,20 +53,10 @@ export interface ClienteFormState extends PessoaForm {
     telefone: string;
 
     empresas: EmpresaForm[];
-
-    // Endereço / Imóvel
-    enderecoId?: number;
-    cep: string;
-    logradouro: string;
-    numero: string;
-    complemento: string;
-    bairro: string;
-    cidade: string;
-    estado: string;
 }
 
 /** Campos do topo do formulário, alterados pelo `handleChange` */
-export type CampoCliente = Exclude<keyof ClienteFormState, 'empresas' | 'tipo' | 'enderecoId'>;
+export type CampoCliente = Exclude<keyof ClienteFormState, 'empresas' | 'tipo'>;
 export type CampoEmpresa = Exclude<keyof EmpresaForm, 'chave' | 'id' | 'outro' | 'copiaCnpj' | 'copiaContratoSocial'>;
 
 /** Cópias da pessoa física já arquivadas no banco (flags copia*) */
@@ -90,6 +85,8 @@ export const pessoaInicial: PessoaForm = {
     rgUf: 'SP',
     rgOrgao: 'SSP',
     rgDataEmissao: '',
+    meioContatoId: '',
+    contato: '',
 };
 
 let sequencia = 0;
@@ -103,6 +100,7 @@ export const empresaInicial = (tipo: TipoCliente): EmpresaForm => ({
     ramoAtividade: '',
     contratoSocial: '',
     contatoNome: '',
+    meioContatoId: '',
     contato: '',
     // Cliente sem PF não pode ser o representante
     representante: tipo === 'PF' ? 'CLIENTE' : 'NENHUM',
@@ -119,16 +117,9 @@ export const formInicial: ClienteFormState = {
     celular: '',
     telefone: '',
     empresas: [],
-    cep: '',
-    logradouro: '',
-    numero: '',
-    complemento: '',
-    bairro: '',
-    cidade: '',
-    estado: 'SP',
 };
 
-const pessoaParaForm = (pf: IPessoaFisica | null | undefined): PessoaForm => ({
+export const pessoaParaForm = (pf: IPessoaFisica | null | undefined): PessoaForm => ({
     cpf: pf?.cpf || '',
     nome: pf?.nome || '',
     dataNascimento: paraInputDate(pf?.dataNascimento),
@@ -137,6 +128,8 @@ const pessoaParaForm = (pf: IPessoaFisica | null | undefined): PessoaForm => ({
     rgUf: pf?.rg?.uf || 'SP',
     rgOrgao: pf?.rg?.orgao || 'SSP',
     rgDataEmissao: paraInputDate(pf?.rg?.dataEmissao),
+    meioContatoId: pf?.meioContatoId ? String(pf.meioContatoId) : '',
+    contato: pf?.contato || '',
 });
 
 /** Empresa do banco no formato do cartão. `pfIdCliente` diz se o representante é o próprio cliente. */
@@ -153,6 +146,7 @@ export function empresaParaForm(pj: IPessoaJuridica, pfIdCliente: number | null)
         ramoAtividade: pj.ramoAtividade || '',
         contratoSocial: pj.contratoSocial || '',
         contatoNome: pj.contatoNome || '',
+        meioContatoId: pj.meioContatoId ? String(pj.meioContatoId) : '',
         contato: pj.contato || '',
         representante,
         representanteCargo: pj.representanteCargo || '',
@@ -163,7 +157,6 @@ export function empresaParaForm(pj: IPessoaJuridica, pfIdCliente: number | null)
 }
 
 export function clienteParaForm(c: ClienteResponse): ClienteFormState {
-    const end = c.imoveis?.[0]?.endereco;
     return {
         ...pessoaParaForm(c.pf),
         tipo: c.pf ? 'PF' : 'PJ',
@@ -171,15 +164,6 @@ export function clienteParaForm(c: ClienteResponse): ClienteFormState {
         celular: c.celular || '',
         telefone: c.telefone || '',
         empresas: (c.pessoasJuridicas ?? []).map(v => empresaParaForm(v.pj, c.pfId)),
-
-        enderecoId: end?.id,
-        cep: end?.cep || '',
-        logradouro: end?.logradouro || '',
-        numero: end?.numero || '',
-        complemento: end?.complemento || '',
-        bairro: end?.bairro || '',
-        cidade: end?.cidade || '',
-        estado: end?.estado || 'SP',
     };
 }
 
@@ -196,7 +180,8 @@ export const documentosValidos = (f: ClienteFormState, docs: DocumentoPendente[]
         ? f.empresas.some(e => e.chave === d.empresa)
         : f.tipo === 'PF');
 
-function validarPessoa(p: PessoaForm, quem: string, rgPendente: boolean): string | null {
+/** Valida nome, CPF e RG da pessoa. `quem` completa a mensagem, como "do cliente". */
+export function validarPessoa(p: PessoaForm, quem: string, rgPendente: boolean): string | null {
     if (!p.nome.trim()) return `Informe o nome completo ${quem}.`;
     if (somenteDigitos(p.cpf).length !== 11) return `Informe um CPF válido com 11 dígitos ${quem}.`;
     if (p.rgNumero.trim()) {
@@ -205,6 +190,7 @@ function validarPessoa(p: PessoaForm, quem: string, rgPendente: boolean): string
     } else if (rgPendente) {
         return `Informe os dados do RG ${quem} para anexar a cópia do documento.`;
     }
+    if (p.contato.trim() && !p.meioContatoId) return `Escolha o canal do contato ${quem}.`;
     return null;
 }
 
@@ -229,6 +215,7 @@ export function validarClienteForm(f: ClienteFormState, tiposPendentesPF: TipoDo
         if (cnpjs.has(cnpj)) return `${qual}: o CNPJ ${e.cnpj} aparece duas vezes.`;
         cnpjs.add(cnpj);
         if (!e.razaoSocial.trim()) return `Empresa ${indice + 1}: a razão social é obrigatória.`;
+        if (e.contato.trim() && !e.meioContatoId) return `${qual}: escolha o canal do contato.`;
         if (e.representante === 'CLIENTE' && f.tipo !== 'PF') return `${qual}: cliente sem pessoa física não pode ser o representante.`;
         if (e.representante === 'OUTRA') {
             const erro = validarPessoa(e.outro, `do representante de ${qual}`, false);
@@ -236,17 +223,11 @@ export function validarClienteForm(f: ClienteFormState, tiposPendentesPF: TipoDo
         }
     }
 
-    if (f.cep.trim()) {
-        if (somenteDigitos(f.cep).length !== 8) return 'O CEP deve conter 8 dígitos.';
-        if (!f.logradouro.trim() || !f.numero.trim() || !f.bairro.trim() || !f.cidade.trim()) {
-            return 'Para vincular o endereço, preencha logradouro, número, bairro e cidade.';
-        }
-    }
-
     return null;
 }
 
-function pessoaParaPayload(p: PessoaForm, copiaRg: boolean): IPessoaFisica {
+/** `comContato`: envia canal e contato. O titular do cliente usa o e-mail e o celular do cliente. */
+export function pessoaParaPayload(p: PessoaForm, copiaRg: boolean, comContato = false): IPessoaFisica {
     const rg: IRg | null = p.rgNumero.trim()
         ? {
             rg: p.rgNumero.trim(),
@@ -262,10 +243,11 @@ function pessoaParaPayload(p: PessoaForm, copiaRg: boolean): IPessoaFisica {
         dataNascimento: inputDateParaIso(p.dataNascimento),
         estadoCivilId: Number(p.estadoCivilId) || 1,
         ...(rg && { rg }),
+        ...(comContato && { meioContatoId: Number(p.meioContatoId) || null, contato: textoOuNulo(p.contato) }),
     };
 }
 
-const textoOuNulo = (valor: string) => valor.trim() || null;
+export const textoOuNulo = (valor: string) => valor.trim() || null;
 
 function empresaParaPayload(e: EmpresaForm): EmpresaPayload {
     return {
@@ -276,10 +258,11 @@ function empresaParaPayload(e: EmpresaForm): EmpresaPayload {
         ramoAtividade: textoOuNulo(e.ramoAtividade),
         contratoSocial: textoOuNulo(e.contratoSocial),
         contatoNome: textoOuNulo(e.contatoNome),
+        meioContatoId: Number(e.meioContatoId) || null,
         contato: textoOuNulo(e.contato),
         representanteCargo: e.representante === 'NENHUM' ? null : textoOuNulo(e.representanteCargo),
         ...(e.representante === 'CLIENTE' && { representanteEhCliente: true }),
-        ...(e.representante === 'OUTRA' && { representante: pessoaParaPayload(e.outro, false) }),
+        ...(e.representante === 'OUTRA' && { representante: pessoaParaPayload(e.outro, false, true) }),
         ...(e.representante === 'NENHUM' && { representanteId: null }),
     };
 }
@@ -289,26 +272,12 @@ function empresaParaPayload(e: EmpresaForm): EmpresaPayload {
  * (exceto copiaRg, exigida pelo upsert do RG): elas só são marcadas após o upload.
  */
 export function formParaPayload(f: ClienteFormState, copias: CopiasPF, leadId?: number): ClientePayload {
-    const endereco: IEndereco | undefined = f.cep.trim()
-        ? {
-            id: f.enderecoId,
-            cep: somenteDigitos(f.cep),
-            estado: f.estado,
-            cidade: f.cidade.trim(),
-            bairro: f.bairro.trim(),
-            logradouro: f.logradouro.trim(),
-            numero: f.numero.trim(),
-            complemento: f.complemento.trim() || null,
-        }
-        : undefined;
-
     return {
         email: f.email.trim() || null,
         celular: somenteDigitos(f.celular) || null,
         telefone: somenteDigitos(f.telefone) || null,
         ...(f.tipo === 'PF' && { pf: pessoaParaPayload(f, copias.RG) }),
         pessoasJuridicas: f.empresas.map(empresaParaPayload),
-        endereco,
         ...(leadId && { leadId }),
     };
 }

@@ -45,7 +45,7 @@ const ClienteLinha: React.FC<ClienteLinhaProps> = ({ cliente, onDetalhes, onEdit
     const { pf } = cliente;
     const empresas = empresasDoCliente(cliente);
     const pj = empresas[0];
-    const end = cliente.imoveis?.[0]?.endereco;
+    const end = cliente.imoveis?.[0]?.imovel;
 
     return (
         <tr>
@@ -110,6 +110,9 @@ const ClienteLinha: React.FC<ClienteLinhaProps> = ({ cliente, onDetalhes, onEdit
                     <>
                         <div className="cel-texto">{end.cidade} - {end.estado}</div>
                         <div className="cel-sub">{end.logradouro}, {end.numero}</div>
+                        {(cliente.imoveis?.length ?? 0) > 1 && (
+                            <div className="cel-sub">+ {(cliente.imoveis?.length ?? 0) - 1} imóvel(is)</div>
+                        )}
                     </>
                 ) : (
                     <span className="cel-sub">Sem imóvel cadastrado</span>

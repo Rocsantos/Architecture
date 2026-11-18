@@ -40,7 +40,7 @@ export const OsTabela: React.FC<OsTabelaProps> = ({ ordens, onDetalhes, onEditar
                             <td>
                                 <div className="cel-texto">{nomeClienteOs(os)}</div>
                                 <div className="cel-sub">
-                                    {os.imovel ? `${os.imovel.endereco.cidade} - ${os.imovel.endereco.estado}` : 'Sem imóvel vinculado'}
+                                    {os.imovel ? `${os.imovel.cidade} - ${os.imovel.estado}` : 'Sem imóvel vinculado'}
                                 </div>
                                 <div className="cel-sub">{os.projeto ? `Projeto nº ${os.projeto.id}` : 'Sem projeto'}</div>
                             </td>

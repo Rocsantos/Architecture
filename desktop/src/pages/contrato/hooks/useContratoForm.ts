@@ -7,7 +7,10 @@ import {
     contratoCadastrar,
     ContratoResponse,
 } from '../../../services/contratos.service';
+import { imovelVincularCliente } from '../../../services/imoveis.service';
 import { modeloContratoBuscarTodos, ModeloContratoResumo } from '../../../services/modelosContrato.service';
+import type { ContextoClienteImovel, ResultadoImovelModal } from '../../imovel/imovel.form';
+import { salvarImovel } from '../../imovel/imovel.salvar';
 import { ClienteSelecionado, clienteParaSelecao, resumoParaSelecao } from '../../ordemServico/clienteSelecionado';
 import { ContratoForm, formDoContrato, formInicial, paraPayload, sugerirModelo, validarContrato } from '../contrato.form';
 
@@ -32,6 +35,8 @@ export function useContratoForm(id: number | null, onSalvo: (contratoId: number)
     const [erroCarregamento, setErroCarregamento] = useState<string | null>(null);
     const [salvando, setSalvando] = useState(false);
     const [erro, setErro] = useState<string | null>(null);
+    /** Imóvel salvo pela modal, mas com documentos que não foram arquivados */
+    const [aviso, setAviso] = useState<string | null>(null);
 
     const carregar = useCallback(async () => {
         setCarregando(true);
@@ -93,6 +98,36 @@ export function useContratoForm(id: number | null, onSalvo: (contratoId: number)
             };
         });
 
+    /** PF e empresas do cliente escolhido, para a modal de imóvel oferecer o cliente como proprietário */
+    const contextoImovel: ContextoClienteImovel | null = cliente && {
+        pessoaFisica: cliente.pessoaFisica,
+        empresas: cliente.empresas.map(e => ({ id: e.id, cnpj: e.cnpj, razaoSocial: e.razaoSocial })),
+    };
+
+    /**
+     * Grava na hora o imóvel da modal (novo ou já cadastrado de outro cliente), recarrega os imóveis do cliente
+     * e marca o imóvel no contrato. O erro lançado aparece na modal.
+     */
+    const cadastrarImovel = async (resultado: ResultadoImovelModal) => {
+        if (!cliente) return;
+        let imovelId: number;
+        if (resultado.tipo === 'vincular') {
+            await imovelVincularCliente(resultado.imovel.id, cliente.id);
+            imovelId = resultado.imovel.id;
+        } else {
+            const salvo = await salvarImovel({ form: resultado.form, documentos: resultado.documentos }, {
+                id: cliente.id,
+                nome: cliente.nome,
+                ids: { pfId: cliente.pessoaFisica?.id ?? null, empresas: cliente.empresas.map(e => ({ id: e.id, cnpj: e.cnpj })) },
+            });
+            imovelId = salvo.imovel.id;
+            setAviso(salvo.avisos.length ? `Imóvel salvo, mas: ${salvo.avisos.join('; ')}` : null);
+        }
+        const ficha = await clienteBuscarPorId(cliente.id).catch(() => null);
+        if (ficha) setCliente(clienteParaSelecao(ficha));
+        setForm(atual => ({ ...atual, imovelId: String(imovelId) }));
+    };
+
     const submit = async (evento: React.FormEvent) => {
         evento.preventDefault();
         const invalido = validarContrato(form, cliente);
@@ -115,7 +150,7 @@ export function useContratoForm(id: number | null, onSalvo: (contratoId: number)
 
     return {
         tipos, modelos, form, cliente, assinado, modeloEscolhido, carregando, erroCarregamento, recarregar: carregar,
-        salvando, erro, fecharErro: () => setErro(null),
-        selecionarCliente, alterar, escolherModelo, alternarTipo, submit,
+        salvando, erro, fecharErro: () => setErro(null), aviso, fecharAviso: () => setAviso(null),
+        selecionarCliente, alterar, escolherModelo, alternarTipo, contextoImovel, cadastrarImovel, submit,
     };
 }

@@ -1,9 +1,10 @@
 import React from 'react';
+import { ImovelModal } from '../../imovel/components/ImovelModal';
 import type { ClienteFormControle } from '../hooks/useClienteForm';
 import { AnexoDocumentoButton } from './AnexoDocumentoButton';
 import { SecaoContatos } from './SecaoContatos';
 import { SecaoEmpresas } from './SecaoEmpresas';
-import { SecaoEndereco } from './SecaoEndereco';
+import { SecaoImoveis } from './SecaoImoveis';
 import { SecaoPessoaFisica } from './SecaoPessoaFisica';
 import { SecaoTipoCliente } from './SecaoTipoCliente';
 import type { RenderAnexo } from './secao.tipos';
@@ -21,8 +22,10 @@ export const FormularioCliente: React.FC<FormularioClienteProps> = ({ controle, 
     const {
         form, handleChange, alterarPessoa, alterarTipo, alterarEmpresa, alterarRepresentante, adicionarEmpresa,
         removerEmpresa, buscarEmpresa, modoEdicao, salvando, etapaSalvamento, documentosPendentes, copias,
-        anexarDocumento, removerDocumento, buscandoCep, buscarCep, submit,
+        anexarDocumento, removerDocumento, imoveis, imovelAberto, abrirImovel, fecharImovel, confirmarImovel,
+        removerImovel, contextoImovel, submit,
     } = controle;
+    const imovelEmEdicao = imovelAberto?.chave ? imoveis.find(i => i.chave === imovelAberto.chave) : undefined;
 
     const renderAnexo: RenderAnexo = (tipo, descricao, rotulo, empresa) => {
         const dono = empresa ? form.empresas.find(e => e.chave === empresa) : undefined;
@@ -57,7 +60,7 @@ export const FormularioCliente: React.FC<FormularioClienteProps> = ({ controle, 
                 onBuscarCnpj={buscarEmpresa}
             />
             <SecaoContatos form={form} onChange={handleChange} />
-            <SecaoEndereco form={form} onChange={handleChange} buscandoCep={buscandoCep} onCepBlur={buscarCep} />
+            <SecaoImoveis imoveis={imoveis} onAdicionar={() => abrirImovel()} onEditar={abrirImovel} onRemover={removerImovel} />
 
             <div className="cliente-acoes-form">
                 <button type="button" className="vital-btn vital-btn-ghost" onClick={acaoSecundaria.onClick} disabled={salvando}>
@@ -67,6 +70,18 @@ export const FormularioCliente: React.FC<FormularioClienteProps> = ({ controle, 
                     {etapaSalvamento ?? rotuloSalvar}
                 </button>
             </div>
+
+            {imovelAberto && (
+                <ImovelModal
+                    imovelId={imovelEmEdicao?.id}
+                    inicial={imovelEmEdicao?.form && { form: imovelEmEdicao.form, documentos: imovelEmEdicao.documentos }}
+                    contexto={contextoImovel}
+                    imoveisDoCliente={imoveis.flatMap(i => (i.id ? [i.id] : []))}
+                    rotuloConfirmar={imovelEmEdicao ? 'Aplicar alterações' : 'Adicionar ao cliente'}
+                    onFechar={fecharImovel}
+                    onConfirmar={confirmarImovel}
+                />
+            )}
         </form>
     );
 };

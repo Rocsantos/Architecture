@@ -25,9 +25,7 @@ const contratoCom = (codigo: Codigo = 'RASCUNHO', extra: object = {}) => ({
         pf: { nome: 'Maria da Silva', cpf: '12345678900', rg: null, estadocivil: null },
     },
     pj: null,
-    imovel: {
-        endereco: { logradouro: 'Rua A', numero: '1', complemento: null, bairro: 'Centro', cidade: 'Santos', estado: 'SP', cep: '11000000' },
-    },
+    imovel: { logradouro: 'Rua A', numero: '1', complemento: null, bairro: 'Centro', cidade: 'Santos', estado: 'SP', cep: '11000000' },
     modelo: { id: 3, texto: 'Contratante: {{cliente.nome}}' },
     tiposServico: [{ tipoServicoId: 1, tipoServico: { titulo: 'Projeto' } }, { tipoServicoId: 2, tipoServico: { titulo: 'Elétrico' } }],
     versoes: [],
@@ -48,7 +46,11 @@ const criarPrisma = (contrato: unknown = contratoCom()) => {
             findUnique: vi.fn().mockResolvedValue({ pfId: 5 }),
         },
         clientePessoaJuridica: { findUnique: vi.fn().mockResolvedValue({ pj: { representanteId: 8 } }) },
-        imovelCliente: { findFirst: vi.fn().mockResolvedValue({ clienteId: 1 }) },
+        // Imóvel 10, vinculado só ao cliente 1: responde ao filtro do vínculo como o banco
+        imovel: {
+            findFirst: vi.fn().mockImplementation(({ select }) =>
+                Promise.resolve({ clientes: select.clientes.where.clienteId === 1 ? [{ clienteId: 1 }] : [] })),
+        },
         modeloContrato: { findFirst: vi.fn().mockResolvedValue({ id: 3 }) },
         tipoServico: { count: vi.fn().mockImplementation(({ where }) => Promise.resolve(where.id.in.length)) },
         situacaoContrato: {
@@ -118,7 +120,7 @@ describe('ContratoService', () => {
     describe('cadastro e edição', () => {
         it('regra 1: recusa imóvel de outro cliente', async () => {
             const prisma = criarPrisma();
-            prisma.imovelCliente.findFirst.mockResolvedValue({ clienteId: 2 });
+            prisma.imovel.findFirst.mockResolvedValue({ clientes: [] });
             await expect(servico(prisma).contratoCadastrar(novo)).rejects.toBeInstanceOf(BadRequestException);
             expect(prisma.contrato.create).not.toHaveBeenCalled();
         });

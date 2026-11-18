@@ -11,5 +11,6 @@
   * [008 — Projeto e OS](architecture/008-projeto-e-os.md)
   * [009 — Visões da Linha do Tempo e Tags](architecture/009-visoes-da-linha-do-tempo.md)
   * [010 — Cliente PF ou PJ, Empresas e Leads](architecture/010-clientes-empresas-e-leads.md)
+  * [011 — Imóveis, Proprietário e Vínculo N:N](architecture/011-imoveis.md)
 * Inspiração
   * [Lume (Lumehaus3D)](inspiracao/lumehaus3d.md)

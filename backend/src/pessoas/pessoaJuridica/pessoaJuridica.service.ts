@@ -4,6 +4,7 @@ import { Prisma } from '@prisma/client';
 import { Type } from 'class-transformer';
 import { IsBoolean, IsInt, IsNotEmpty, IsOptional, IsString, MaxLength, ValidateNested } from 'class-validator';
 import { PrismaService } from '../../prisma/prisma.service.js';
+import { validarMeioContato } from '../meioContato.js';
 import { IPessoaFisica, salvarPessoaFisica } from '../pessoaFisica/pessoaFisica.service.js';
 
 export class IPessoaJuridica {
@@ -77,7 +78,12 @@ export class IPessoaJuridica {
     @MaxLength(255)
     contatoNome?: string | null;
 
-    @ApiPropertyOptional({ description: 'E-mail ou telefone da pessoa de contato', example: 'joana@silva.com.br', nullable: true })
+    @ApiPropertyOptional({ description: 'Canal do contato. Lista em GET /lead/meios-contato', example: 3, nullable: true })
+    @IsOptional()
+    @IsInt()
+    meioContatoId?: number | null;
+
+    @ApiPropertyOptional({ description: 'Número, e-mail ou perfil da pessoa de contato no canal', example: 'joana@silva.com.br', nullable: true })
     @IsOptional()
     @IsString()
     @MaxLength(255)
@@ -86,10 +92,11 @@ export class IPessoaJuridica {
 
 export class IPessoaJuridicaParcial extends PartialType(IPessoaJuridica) { }
 
-const PESSOA_COMPLETA = { include: { rg: true, estadocivil: true } } as const;
+const PESSOA_COMPLETA = { include: { rg: true, estadocivil: true, meioContato: true } } as const;
 
 export const INCLUDE_PJ = {
     representante: PESSOA_COMPLETA,
+    meioContato: true,
     clientes: { select: { clienteId: true } },
 } satisfies Prisma.PessoaJuridicaInclude;
 
@@ -188,6 +195,8 @@ export async function salvarPessoaJuridica(tx: Prisma.TransactionClient, data: I
         throw new ConflictException(`Já existe uma empresa com o CNPJ ${data.cnpj}. Busque pelo CNPJ para vinculá-la ao cliente.`);
     }
 
+    await validarMeioContato(tx, data.meioContatoId);
+
     let representanteId = data.representanteId;
     if (data.representante) {
         representanteId = await salvarPessoaFisica(tx, data.representante);
@@ -209,6 +218,7 @@ export async function salvarPessoaJuridica(tx: Prisma.TransactionClient, data: I
         ...(data.ramoAtividade !== undefined && { ramoAtividade: data.ramoAtividade }),
         ...(data.representanteCargo !== undefined && { representanteCargo: data.representanteCargo }),
         ...(data.contatoNome !== undefined && { contatoNome: data.contatoNome }),
+        ...(data.meioContatoId !== undefined && { meioContatoId: data.meioContatoId }),
         ...(data.contato !== undefined && { contato: data.contato }),
     };
 

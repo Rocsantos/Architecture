@@ -1,7 +1,10 @@
 import React from 'react';
 import { CampoTexto } from '../../../components/ui/form/Campos';
 import { SecaoCard } from '../../../components/ui/form/SecaoCard';
+import type { IMeioContato } from '../../../services/leads.service';
 import type { CampoEmpresa, EmpresaForm, OpcaoRepresentante, PessoaForm, TipoCliente } from '../cliente.form';
+import { useMeiosContato } from '../hooks/useMeiosContato';
+import { CamposContato } from './CamposContato';
 import { CamposPessoa } from './CamposPessoa';
 import type { RenderAnexo } from './secao.tipos';
 
@@ -17,34 +20,41 @@ interface SecaoEmpresasProps {
 }
 
 /** Empresas do cliente (ADR 010): várias por cliente, e uma empresa pode ser de mais de um cliente */
-export const SecaoEmpresas: React.FC<SecaoEmpresasProps> = ({ tipo, empresas, onAdicionar, ...cartao }) => (
-    <SecaoCard
-        titulo="🏢 Pessoas Jurídicas (Empresas)"
-        descricao={tipo === 'PJ'
-            ? 'Cliente pessoa jurídica: cadastre ao menos uma empresa.'
-            : 'Opcional. Adicione as empresas em nome das quais o cliente contrata.'}
-        acao={
-            <button type="button" className="vital-btn vital-btn-sm vital-btn-secondary" onClick={onAdicionar}>
-                + Adicionar Empresa
-            </button>
-        }
-    >
-        {empresas.length === 0 ? (
-            <p className="cel-sub">Nenhuma empresa vinculada.</p>
-        ) : (
-            <div className="empresas-lista">
-                {empresas.map((empresa, indice) => (
-                    <EmpresaCartao key={empresa.chave} tipo={tipo} empresa={empresa} indice={indice} {...cartao} />
-                ))}
-            </div>
-        )}
-    </SecaoCard>
-);
+export const SecaoEmpresas: React.FC<SecaoEmpresasProps> = ({ tipo, empresas, onAdicionar, ...cartao }) => {
+    const meios = useMeiosContato();
+    return (
+        <SecaoCard
+            titulo="🏢 Pessoas Jurídicas (Empresas)"
+            descricao={tipo === 'PJ'
+                ? 'Cliente pessoa jurídica: cadastre ao menos uma empresa.'
+                : 'Opcional. Adicione as empresas em nome das quais o cliente contrata.'}
+            acao={
+                <button type="button" className="vital-btn vital-btn-sm vital-btn-secondary" onClick={onAdicionar}>
+                    + Adicionar Empresa
+                </button>
+            }
+        >
+            {empresas.length === 0 ? (
+                <p className="cel-sub">Nenhuma empresa vinculada.</p>
+            ) : (
+                <div className="empresas-lista">
+                    {empresas.map((empresa, indice) => (
+                        <EmpresaCartao key={empresa.chave} tipo={tipo} empresa={empresa} indice={indice} meios={meios} {...cartao} />
+                    ))}
+                </div>
+            )}
+        </SecaoCard>
+    );
+};
 
-type EmpresaCartaoProps = Omit<SecaoEmpresasProps, 'empresas' | 'onAdicionar'> & { empresa: EmpresaForm; indice: number };
+type EmpresaCartaoProps = Omit<SecaoEmpresasProps, 'empresas' | 'onAdicionar'> & {
+    empresa: EmpresaForm;
+    indice: number;
+    meios: IMeioContato[];
+};
 
 const EmpresaCartao: React.FC<EmpresaCartaoProps> = ({
-    tipo, empresa, indice, renderAnexo, onRemover, onAlterar, onAlterarRepresentante, onBuscarCnpj,
+    tipo, empresa, indice, meios, renderAnexo, onRemover, onAlterar, onAlterarRepresentante, onBuscarCnpj,
 }) => {
     const { chave } = empresa;
     const alterar = (campo: CampoEmpresa) => (e: React.ChangeEvent<HTMLInputElement>) => onAlterar(chave, campo, e.target.value);
@@ -113,10 +123,12 @@ const EmpresaCartao: React.FC<EmpresaCartaoProps> = ({
                         placeholder="Ex: Joana (financeiro)"
                         value={empresa.contatoNome} onChange={alterar('contatoNome')}
                     />
-                    <CampoTexto
-                        label="E-mail ou Telefone do Contato"
-                        placeholder="Ex: joana@empresa.com.br ou (11) 3265-4321"
-                        value={empresa.contato} onChange={alterar('contato')}
+                    <CamposContato
+                        meioContatoId={empresa.meioContatoId}
+                        contato={empresa.contato}
+                        meios={meios}
+                        onChange={(campo, valor) => onAlterar(chave, campo, valor)}
+                        rotuloContato="Contato"
                     />
                 </div>
             </div>
@@ -156,6 +168,7 @@ const EmpresaCartao: React.FC<EmpresaCartaoProps> = ({
                         <CamposPessoa
                             pessoa={empresa.outro}
                             onChange={(campo, valor) => onAlterarRepresentante(chave, campo, valor)}
+                            meiosContato={meios}
                         />
                     </div>
                 )}

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useParams } from 'react-router-dom';
 import MainLayout from '../../components/layouts/MainLayout';
 import { Alert } from '../../components/ui/Alert';
@@ -6,6 +6,7 @@ import { CampoSelect, CampoTextarea, CampoTexto } from '../../components/ui/form
 import { SecaoCard } from '../../components/ui/form/SecaoCard';
 import { montarCaminho } from '../../routes/paths';
 import { formatarCnpj } from '../../utils/formatters';
+import { ImovelModal } from '../imovel/components/ImovelModal';
 import { descreverImovel } from '../ordemServico/clienteSelecionado';
 import { SeletorCliente } from '../ordemServico/components/SeletorCliente';
 import { LIMITE_OBSERVACAO, LIMITE_TITULO, sugerirModelo } from './contrato.form';
@@ -24,8 +25,10 @@ export const CadastrarContrato: React.FC<CadastrarContratoProps> = ({ onNavigate
 
     const {
         tipos, modelos, form, cliente, assinado, modeloEscolhido, carregando, erroCarregamento, recarregar,
-        salvando, erro, fecharErro, selecionarCliente, alterar, escolherModelo, alternarTipo, submit,
+        salvando, erro, fecharErro, aviso, fecharAviso, selecionarCliente, alterar, escolherModelo, alternarTipo,
+        contextoImovel, cadastrarImovel, submit,
     } = useContratoForm(contratoId, abrirContrato);
+    const [novoImovel, setNovoImovel] = useState(false);
 
     const sugerido = sugerirModelo(form.tiposServicoIds, modelos);
     // Um imóvel ou modelo desativado depois de usado continua aparecendo no contrato
@@ -81,6 +84,11 @@ export const CadastrarContrato: React.FC<CadastrarContratoProps> = ({ onNavigate
                                     ...cliente.imoveis.map(i => ({ value: i.id, label: descreverImovel(i) })),
                                     ...(imovelFora ? [{ value: form.imovelId, label: 'Imóvel atual (desativado no cliente)' }] : []),
                                 ]}
+                                extra={!assinado && (
+                                    <button type="button" className="vital-btn vital-btn-sm vital-btn-secondary campo-acao" onClick={() => setNovoImovel(true)}>
+                                        + Novo imóvel
+                                    </button>
+                                )}
                             />
                             <CampoSelect
                                 label={cliente.pessoaFisica ? 'Contratante' : 'Empresa contratante *'}
@@ -194,8 +202,22 @@ export const CadastrarContrato: React.FC<CadastrarContratoProps> = ({ onNavigate
                     </div>
                 </header>
                 {erro && <Alert type="error" onClose={fecharErro}>{erro}</Alert>}
+                {aviso && <Alert type="warning" onClose={fecharAviso}>{aviso}</Alert>}
                 {renderConteudo()}
             </div>
+
+            {novoImovel && cliente && contextoImovel && (
+                <ImovelModal
+                    contexto={contextoImovel}
+                    imoveisDoCliente={cliente.imoveis.map(i => i.id)}
+                    rotuloConfirmar="Salvar imóvel"
+                    onFechar={() => setNovoImovel(false)}
+                    onConfirmar={async resultado => {
+                        await cadastrarImovel(resultado);
+                        setNovoImovel(false);
+                    }}
+                />
+            )}
         </MainLayout>
     );
 };

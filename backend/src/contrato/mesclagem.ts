@@ -57,16 +57,15 @@ export interface ContratoParaMesclagem {
         representanteCargo: string | null;
         representante: PessoaParaMesclagem | null;
     } | null;
+    /** O endereço fica no próprio imóvel (ADR 011) */
     imovel: {
-        endereco: {
-            logradouro: string;
-            numero: string;
-            complemento: string | null;
-            bairro: string;
-            cidade: string;
-            estado: string;
-            cep: string;
-        };
+        logradouro: string;
+        numero: string;
+        complemento: string | null;
+        bairro: string;
+        cidade: string;
+        estado: string;
+        cep: string;
     };
     tiposServico: { tipoServico: { titulo: string } }[];
 }
@@ -102,7 +101,7 @@ export const dataPorExtenso = (data: Date) =>
 
 /** Valor de cada campo de `CAMPOS_MESCLAGEM` para um contrato */
 export function valoresMesclagem(contrato: ContratoParaMesclagem, hoje: Date = new Date()): Record<string, string> {
-    const { cliente, pj, imovel: { endereco: e } } = contrato;
+    const { cliente, pj, imovel: e } = contrato;
     const pf = cliente.pf;
     // Quem assina: o representante, se o contrato é em nome de empresa, ou o titular
     const pessoa = pj ? pj.representante : pf;

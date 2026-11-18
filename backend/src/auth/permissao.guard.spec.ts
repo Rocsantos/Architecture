@@ -12,7 +12,7 @@ import { PessoaJuridicaController } from '../pessoas/pessoaJuridica/pessoaJuridi
 import { UsuarioController } from '../pessoas/usuario/usuario.controller.js';
 import { ConfiguracaoController } from '../configuracao/configuracao.controller.js';
 import { DocumentoController } from '../projeto/documento/documento.controller.js';
-import { EnderecoController } from '../projeto/endereco/endereco.controller.js';
+import { ImovelController } from '../projeto/imovel/imovel.controller.js';
 import { EtapaController } from '../projeto/etapa/etapa.controller.js';
 import { OrdemDeServicoController } from '../projeto/ordemDeServico/ordemDeServico.controller.js';
 import { ServicoController } from '../projeto/servico/servico.controller.js';
@@ -132,10 +132,24 @@ describe('Permissão exigida por rota', () => {
     it.each([
         ['pf', PessoaFisicaController],
         ['pj', PessoaJuridicaController],
-        ['endereco', EnderecoController],
     ])('%s: parte do cadastro de cliente, escreve com criar ou editar', (_, controller) => {
         for (const rota of rotas(controller)) {
             const esperado = rota.metodo === RequestMethod.GET ? ['ver']
+                : rota.metodo === RequestMethod.DELETE ? ['excluir'] : ['criar', 'editar'];
+            expect(rota.exigida, rota.nome).toEqual({ entidade: ENTIDADE.CLIENTE, acoes: esperado });
+        }
+    });
+
+    it('imovel: parte do cadastro de cliente; desvincular é editar e a lista de tipos é aberta', () => {
+        const lista = rotas(ImovelController);
+        expect(lista.length).toBeGreaterThanOrEqual(8);
+        for (const rota of lista) {
+            if (rota.nome === 'imovelBuscarTipos') {
+                expect(rota.exigida, rota.nome).toBeUndefined();
+                continue;
+            }
+            const esperado = rota.nome === 'imovelDesvincularCliente' ? ['editar']
+                : rota.metodo === RequestMethod.GET ? ['ver']
                 : rota.metodo === RequestMethod.DELETE ? ['excluir'] : ['criar', 'editar'];
             expect(rota.exigida, rota.nome).toEqual({ entidade: ENTIDADE.CLIENTE, acoes: esperado });
         }

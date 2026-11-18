@@ -33,7 +33,7 @@ async function bootstrap() {
         .addTag('Tipos de Serviço Associados', 'Relações de dependência entre serviços')
         .addTag('Serviços Vinculados', 'Vínculo de serviços a ordens de serviço')
         .addTag('Documentos', 'Gestão de documentos e vínculos com entidades')
-        .addTag('Endereços e Imóveis', 'Cadastro de endereços e imóveis de clientes')
+        .addTag('Imóveis', 'Imóveis dos clientes, proprietário e vínculos N:N')
         .addTag('Etapas e Linha do Tempo', 'Etapas padrão e acompanhamento da OS')
         .addTag('Configurações', 'Configurações globais da plataforma')
         .addTag('Cargos', 'Cargos e checklist de permissões por entidade')

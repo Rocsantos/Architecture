@@ -1,6 +1,8 @@
 import React from 'react';
 import { CampoSelect, CampoTexto } from '../../../components/ui/form/Campos';
+import type { IMeioContato } from '../../../services/leads.service';
 import { ESTADOS_BRASILEIROS, ESTADOS_CIVIS, PessoaForm } from '../cliente.form';
+import { CamposContato } from './CamposContato';
 
 const opcoesEstadoCivil = ESTADOS_CIVIS.map(ec => ({ value: ec.id, label: ec.desc }));
 const opcoesUf = ESTADOS_BRASILEIROS.map(uf => ({ value: uf, label: uf }));
@@ -8,13 +10,15 @@ const opcoesUf = ESTADOS_BRASILEIROS.map(uf => ({ value: uf, label: uf }));
 interface CamposPessoaProps {
     pessoa: PessoaForm;
     onChange: (campo: keyof PessoaForm, valor: string) => void;
-    /** Botões de anexo de CPF e RG (só no titular do cliente) */
+    /** Botões de anexo de CPF e RG (titular do cliente e proprietário de imóvel) */
     anexoCpf?: React.ReactNode;
     anexoRg?: React.ReactNode;
+    /** Com a lista de canais, mostra o contato da pessoa (ADR 011). O titular usa os contatos do cliente. */
+    meiosContato?: IMeioContato[];
 }
 
-/** Nome, CPF, nascimento, estado civil e RG: o titular do cliente ou o representante de uma empresa */
-export const CamposPessoa: React.FC<CamposPessoaProps> = ({ pessoa, onChange, anexoCpf, anexoRg }) => {
+/** Nome, CPF, nascimento, estado civil, RG e contato: o titular do cliente, o representante de uma empresa ou o proprietário de um imóvel */
+export const CamposPessoa: React.FC<CamposPessoaProps> = ({ pessoa, onChange, anexoCpf, anexoRg, meiosContato }) => {
     const rgInformado = Boolean(pessoa.rgNumero.trim());
     const alterar = (campo: keyof PessoaForm) =>
         (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => onChange(campo, e.target.value);
@@ -71,6 +75,20 @@ export const CamposPessoa: React.FC<CamposPessoaProps> = ({ pessoa, onChange, an
                     />
                 </div>
             </div>
+
+            {meiosContato && (
+                <div className="cliente-subsecao">
+                    <h4>Contato</h4>
+                    <div className="form-grid">
+                        <CamposContato
+                            meioContatoId={pessoa.meioContatoId}
+                            contato={pessoa.contato}
+                            meios={meiosContato}
+                            onChange={onChange}
+                        />
+                    </div>
+                </div>
+            )}
         </>
     );
 };

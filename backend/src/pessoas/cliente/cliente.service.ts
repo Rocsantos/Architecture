@@ -4,6 +4,7 @@ import { Prisma } from '@prisma/client';
 import { Type } from 'class-transformer';
 import { IsArray, IsBoolean, IsEmail, IsInt, IsOptional, IsString, MaxLength, ValidateNested } from 'class-validator';
 import { PrismaService } from '../../prisma/prisma.service.js';
+import { IMOVEL_RESUMO } from '../../projeto/imovel/imovel.service.js';
 import { IPessoaFisica, salvarPessoaFisica } from '../pessoaFisica/pessoaFisica.service.js';
 import { IPessoaJuridica, salvarPessoaJuridica } from '../pessoaJuridica/pessoaJuridica.service.js';
 
@@ -71,15 +72,16 @@ export class ICliente {
 
 export class IClienteParcial extends PartialType(ICliente) { }
 
-const PESSOA_COMPLETA = { include: { rg: true, estadocivil: true } } as const;
+const PESSOA_COMPLETA = { include: { rg: true, estadocivil: true, meioContato: true } } as const;
 
 export const INCLUDE_CLIENTE = {
     pf: PESSOA_COMPLETA,
     pessoasJuridicas: {
         orderBy: { pjId: 'asc' },
-        include: { pj: { include: { representante: PESSOA_COMPLETA } } },
+        include: { pj: { include: { representante: PESSOA_COMPLETA, meioContato: true } } },
     },
-    imoveis: { include: { endereco: true } },
+    // Só os imóveis ativos, pelo vínculo N:N (ADR 011)
+    imoveis: { where: { imovel: { ativo: true } }, orderBy: { imovelId: 'asc' }, include: { imovel: IMOVEL_RESUMO } },
 } satisfies Prisma.ClienteInclude;
 
 /** Resumo do cliente nas telas de OS, contrato e projeto. O nome é o da PF ou, sem ela, o da primeira empresa. */

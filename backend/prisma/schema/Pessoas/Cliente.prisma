@@ -14,7 +14,7 @@ model Cliente {
   pf PessoaFisica? @relation("CLIENTE_PF_FK", fields: [pfId], references: [id])
 
   pessoasJuridicas ClientePessoaJuridica[] @relation("CLIENTEPJ_CLIENTE_FK")
-  imoveis          ImovelCliente[]         @relation("IMOVELCLIENTE_CLIENTE_FK")
+  imoveis          ClienteImovel[]         @relation("CLIENTEIMOVEL_CLIENTE_FK")
   documentos       DocumentoCliente[]      @relation("CLIENTE_DOC_FK")
   ordensDeServico  OrdemDeServico[]        @relation("OS_CLIENTE_FK")
   contratos        Contrato[]              @relation("CONTRATO_CLIENTE_FK")

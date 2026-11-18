@@ -16,16 +16,20 @@ model PessoaJuridica {
   representanteCargo  String?   @db.VarChar(100)
   /// Pessoa de contato na empresa
   contatoNome         String?   @db.VarChar(255)
-  /// E-mail ou telefone da pessoa de contato
+  /// Canal do `contato` (ADR 011)
+  meioContatoId       Int?      @db.Int
+  /// Número, e-mail ou perfil da pessoa de contato no canal
   contato             String?   @db.VarChar(255)
   criadoEm            DateTime  @default(now())
   atualizadoEm        DateTime? @updatedAt
 
   representante PessoaFisica? @relation("PJ_PF_FK", fields: [representanteId], references: [id])
+  meioContato   MeioContato?  @relation("PJ_MEIOCONTATO_FK", fields: [meioContatoId], references: [id])
 
   clientes   ClientePessoaJuridica[] @relation("CLIENTEPJ_PJ_FK")
   documentos DocumentoPJ[]           @relation("PJ_DOC_FK")
   contratos  Contrato[]              @relation("CONTRATO_PJ_FK")
+  imoveis    Imovel[]                @relation("IMOVEL_PJ_FK")
 
   @@map("PessoaJuridica")
 }

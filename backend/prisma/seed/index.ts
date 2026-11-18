@@ -5,7 +5,7 @@ const prisma = new PrismaClient()
 
 // Catálogo fixo do checklist. A ordem define a ordem na tela.
 const PERMISSOES = [
-    { entidade: 'CLIENTE', nome: 'Clientes', descricao: 'Pessoa física, jurídica e endereços' },
+    { entidade: 'CLIENTE', nome: 'Clientes', descricao: 'Pessoa física, jurídica e imóveis' },
     { entidade: 'LEAD', nome: 'Leads', descricao: 'Interessados que ainda não são clientes. Para converter em cliente, marque também Criar em Clientes' },
     { entidade: 'OS', nome: 'Ordens de Serviço', descricao: 'Serviços, checklist e situação. A OS nasce num projeto: para criar, marque também Ver em Projetos. Responsável e revisor mudam a situação e o checklist da própria OS mesmo sem Editar' },
     { entidade: 'DOCUMENTO', nome: 'Documentos', descricao: 'Documentos de clientes e de OS' },
@@ -75,8 +75,11 @@ const SITUACOES_CONTRATO = [
     { codigo: 'ASSINADO', nome: 'Assinado' },
 ]
 
-// Canais por onde um lead chega (Lead.meioContatoId)
+// Canais de origem do lead e do contato de PF, PJ e proprietário do imóvel
 const MEIOS_CONTATO = ['WhatsApp', 'Instagram', 'E-mail', 'Telefone', 'Indicação', 'Site']
+
+// Tipos de imóvel (Imovel.tipoImovelId)
+const TIPOS_IMOVEL = ['Casa', 'Apartamento', 'Terreno', 'Comercial']
 
 const TAGS = [
     { nome: 'A SER REVISADO', cor: '#2EA835' },
@@ -142,6 +145,9 @@ async function main() {
     }
     for (const nome of MEIOS_CONTATO) {
         await prisma.meioContato.upsert({ where: { nome }, update: {}, create: { nome } })
+    }
+    for (const nome of TIPOS_IMOVEL) {
+        await prisma.tipoImovel.upsert({ where: { nome }, update: {}, create: { nome } })
     }
     for (const tag of TAGS) {
         // Tag.nome não é único no schema, então o upsert não se aplica

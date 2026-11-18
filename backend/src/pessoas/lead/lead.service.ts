@@ -4,6 +4,7 @@ import { Prisma } from '@prisma/client';
 import { IsDateString, IsEmail, IsInt, IsNotEmpty, IsOptional, IsString, MaxLength } from 'class-validator';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { hojeNoEscritorio } from '../../utils/datas.js';
+import { validarMeioContato } from '../meioContato.js';
 
 export class ILead {
     @ApiProperty({ description: 'Primeiro nome', example: 'Carla' })
@@ -136,7 +137,7 @@ export class LeadService {
     async leadCadastrar(data: ILead) {
         try {
             validarContato(data.email, data.celular);
-            await this.validarMeioContato(data.meioContatoId);
+            await validarMeioContato(this.prisma, data.meioContatoId);
             return await this.prisma.lead.create({
                 data: {
                     nome: data.nome.trim(),
@@ -163,7 +164,7 @@ export class LeadService {
                 data.email !== undefined ? data.email : atual.email,
                 data.celular !== undefined ? data.celular : atual.celular,
             );
-            if (data.meioContatoId !== undefined) await this.validarMeioContato(data.meioContatoId);
+            if (data.meioContatoId !== undefined) await validarMeioContato(this.prisma, data.meioContatoId);
 
             return await this.prisma.lead.update({
                 where: { id },
@@ -188,13 +189,6 @@ export class LeadService {
             return { id };
         } catch (erro) {
             throw erro;
-        }
-    }
-
-    private async validarMeioContato(meioContatoId: number) {
-        const meio = await this.prisma.meioContato.findUnique({ where: { id: meioContatoId }, select: { id: true } });
-        if (!meio) {
-            throw new NotFoundException(`Meio de contato com ID ${meioContatoId} não encontrado.`);
         }
     }
 }

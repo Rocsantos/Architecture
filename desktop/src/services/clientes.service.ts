@@ -1,5 +1,7 @@
 import { ApiError, request, RespostaDTO } from './api';
 import type { DocumentoRegistrado, TipoDocumento } from './documentos.service';
+import type { IImovel } from './imoveis.service';
+import type { IMeioContato } from './leads.service';
 import { criarSessaoEdicao } from './sessaoEdicao';
 
 // =========================================================================
@@ -28,6 +30,10 @@ export interface IPessoaFisica {
     estadoCivilId?: number | null;
     rg?: IRg | null;
     estadocivil?: IEstadoCivil | null;
+    /** Canal do contato (ADR 011) */
+    meioContatoId?: number | null;
+    contato?: string | null;
+    meioContato?: IMeioContato | null;
     criadoEm?: string | Date;
     atualizadoEm?: string | Date | null;
 }
@@ -47,32 +53,13 @@ export interface IPessoaJuridica {
     ramoAtividade: string | null;
     representanteCargo: string | null;
     contatoNome: string | null;
-    /** E-mail ou telefone da pessoa de contato */
+    /** Canal do contato (ADR 011) */
+    meioContatoId: number | null;
+    meioContato?: IMeioContato | null;
+    /** Número, e-mail ou perfil da pessoa de contato no canal */
     contato: string | null;
     criadoEm?: string;
     atualizadoEm?: string | null;
-}
-
-export interface IEndereco {
-    id?: number;
-    cep: string;
-    estado: string;
-    cidade: string;
-    bairro: string;
-    logradouro: string;
-    numero: string;
-    complemento?: string | null;
-    ativo?: boolean;
-    criadoEm?: string | Date;
-    atualizadoEm?: string | Date | null;
-}
-
-export interface IImovelCliente {
-    id: number;
-    clienteId?: number;
-    enderecoId?: number;
-    ativo?: boolean;
-    endereco: IEndereco;
 }
 
 /** Cliente pessoa física (`pf` preenchida) ou só pessoa jurídica (`pf` nula, com ao menos uma empresa) */
@@ -87,7 +74,8 @@ export interface ClienteResponse {
     atualizadoEm?: string | null;
     pf: IPessoaFisica | null;
     pessoasJuridicas: { pjId: number; pj: IPessoaJuridica }[];
-    imoveis?: IImovelCliente[];
+    /** Imóveis ativos, pelo vínculo N:N (ADR 011) */
+    imoveis?: { imovelId: number; imovel: IImovel }[];
     /** Presente apenas em GET /cliente/:id e GET /cliente/cpf/:cpf */
     documentos?: DocumentoRegistrado[];
 }
@@ -109,6 +97,7 @@ export interface EmpresaPayload {
     contratoSocial: string | null;
     representanteCargo: string | null;
     contatoNome: string | null;
+    meioContatoId: number | null;
     contato: string | null;
     /** A pessoa física do cliente é o representante legal */
     representanteEhCliente?: boolean;
@@ -127,15 +116,8 @@ export interface ClientePayload {
     pf?: IPessoaFisica;
     /** A lista substitui as empresas vinculadas */
     pessoasJuridicas: EmpresaPayload[];
-    endereco?: IEndereco;
     /** Lead que vira este cliente (só no cadastro) */
     leadId?: number;
-}
-
-export interface ClienteSalvoResultado {
-    cliente: ClienteResponse;
-    /** Etapas secundárias que falharam sem impedir o salvamento do cliente */
-    avisos: string[];
 }
 
 // =========================================================================
@@ -161,8 +143,6 @@ export const empresasDoCliente = (c: Pick<ClienteResponse, 'pessoasJuridicas'>) 
 // =========================================================================
 // Métodos de Integração com o Backend NestJS
 // =========================================================================
-
-const mensagemDe = (err: unknown) => (err instanceof Error ? err.message : String(err));
 
 /** Clientes ativos com paginação */
 export async function clienteBuscarTodos(pagina: number = 1, tamanho: number = 20): Promise<ClientesListResponse> {
@@ -203,48 +183,43 @@ const corpoCliente = (data: ClientePayload) => ({
     pessoasJuridicas: data.pessoasJuridicas,
 });
 
-/**
- * Cadastra o cliente com a pessoa física e as empresas, e depois o endereço.
- * Falha no vínculo do endereço não desfaz o cliente: é devolvida em `avisos`.
- */
-export async function clienteCadastrar(data: ClientePayload): Promise<ClienteSalvoResultado> {
+/** Cadastra o cliente com a pessoa física e as empresas. Os imóveis são gravados depois, por imoveis.service. */
+export async function clienteCadastrar(data: ClientePayload): Promise<ClienteResponse> {
     const resposta = await request<RespostaDTO<ClienteResponse>>('/cliente', {
         method: 'POST',
         body: JSON.stringify({ ...corpoCliente(data), ...(data.leadId && { leadId: data.leadId }) }),
     });
-    const cliente = resposta.data;
-
-    const avisos: string[] = [];
-    if (data.endereco) {
-        try {
-            await request('/endereco', {
-                method: 'POST',
-                body: JSON.stringify({ ...data.endereco, clienteId: cliente.id }),
-            });
-        } catch (err) {
-            avisos.push(`Endereço não pôde ser vinculado: ${mensagemDe(err)}`);
-        }
-    }
-
-    return { cliente, avisos };
+    return resposta.data;
 }
 
-/** Atualiza o cliente, a pessoa física e as empresas; depois, o endereço. Devolve a ficha recarregada. */
+/** Atualiza o cliente, a pessoa física e as empresas. Devolve a ficha recarregada. */
 export async function clienteAtualizar(atual: ClienteResponse, data: ClientePayload): Promise<ClienteResponse> {
     await request(`/cliente/${atual.id}`, { method: 'PUT', body: JSON.stringify(corpoCliente(data)) });
-
-    if (data.endereco) {
-        const endereco = data.endereco;
-        try {
-            await (endereco.id
-                ? request(`/endereco/${endereco.id}`, { method: 'PUT', body: JSON.stringify(endereco) })
-                : request('/endereco', { method: 'POST', body: JSON.stringify({ ...endereco, clienteId: atual.id }) }));
-        } catch (err) {
-            throw new Error(`Cliente salvo, mas falha ao salvar o endereço: ${mensagemDe(err)}`);
-        }
-    }
-
     return clienteBuscarPorId(atual.id);
+}
+
+/** Marca copiaCpf e copiaRg da pessoa física depois que os documentos foram salvos na rede */
+export async function pessoaMarcarCopias(pfId: number, rg: IRg | null | undefined, tipos: TipoDocumento[]): Promise<void> {
+    const pfData: Partial<IPessoaFisica> = {};
+    if (tipos.includes('CPF')) pfData.copiaCpf = true;
+    if (tipos.includes('RG') && rg) {
+        // O backend faz upsert do RG inteiro, então todos os campos precisam ir juntos
+        pfData.rg = { rg: rg.rg, uf: rg.uf, orgao: rg.orgao, dataEmissao: rg.dataEmissao, copiaRg: true };
+    }
+    if (Object.keys(pfData).length) {
+        await request(`/pf/${pfId}`, { method: 'PUT', body: JSON.stringify(pfData) });
+    }
+}
+
+/** Marca copiaCnpj e copiaContratoSocial da empresa depois que os documentos foram salvos na rede */
+export async function empresaMarcarCopias(pjId: number, tipos: TipoDocumento[]): Promise<void> {
+    const pjData = {
+        ...(tipos.includes('CNPJ') && { copiaCnpj: true }),
+        ...(tipos.includes('CONTRATO_SOCIAL') && { copiaContratoSocial: true }),
+    };
+    if (Object.keys(pjData).length) {
+        await request(`/pj/${pjId}`, { method: 'PUT', body: JSON.stringify(pjData) });
+    }
 }
 
 /**
@@ -256,25 +231,9 @@ export async function clienteMarcarCopias(
     tiposPF: TipoDocumento[],
     tiposPorEmpresa: Map<number, TipoDocumento[]>,
 ): Promise<void> {
-    const pfData: Partial<IPessoaFisica> = {};
-    if (tiposPF.includes('CPF')) pfData.copiaCpf = true;
-    const rg = cliente.pf?.rg;
-    if (tiposPF.includes('RG') && rg) {
-        // O backend faz upsert do RG inteiro, então todos os campos precisam ir juntos
-        pfData.rg = { rg: rg.rg, uf: rg.uf, orgao: rg.orgao, dataEmissao: rg.dataEmissao, copiaRg: true };
-    }
-    if (cliente.pfId && Object.keys(pfData).length) {
-        await request(`/pf/${cliente.pfId}`, { method: 'PUT', body: JSON.stringify(pfData) });
-    }
-
+    if (cliente.pfId) await pessoaMarcarCopias(cliente.pfId, cliente.pf?.rg, tiposPF);
     for (const [pjId, tipos] of tiposPorEmpresa) {
-        const pjData = {
-            ...(tipos.includes('CNPJ') && { copiaCnpj: true }),
-            ...(tipos.includes('CONTRATO_SOCIAL') && { copiaContratoSocial: true }),
-        };
-        if (Object.keys(pjData).length) {
-            await request(`/pj/${pjId}`, { method: 'PUT', body: JSON.stringify(pjData) });
-        }
+        await empresaMarcarCopias(pjId, tipos);
     }
 }
 

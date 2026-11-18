@@ -1,4 +1,5 @@
-import { nomeDoCliente, type ClienteResponse, type IImovelCliente } from '../../services/clientes.service';
+import { nomeDoCliente, type ClienteResponse } from '../../services/clientes.service';
+import { imoveisDoCliente, type IImovel } from '../../services/imoveis.service';
 import type { IClienteResumoOS, OrdemServicoResponse } from '../../services/ordensServico.service';
 import { formatarCnpj, formatarCpf, formatarTelefone } from '../../utils/formatters';
 
@@ -22,19 +23,19 @@ export interface ClienteSelecionado {
     /** Representante legal da empresa, quando o cliente é só PJ */
     representante?: string;
     /** Pessoa física do cliente. Nula no cliente só PJ: o contrato precisa sair em nome de uma empresa. */
-    pessoaFisica: { nome: string } | null;
+    pessoaFisica: { id?: number; nome: string } | null;
     empresas: EmpresaSelecionavel[];
-    imoveis: IImovelCliente[];
+    imoveis: IImovel[];
 }
 
 type ClienteBase = Pick<IClienteResumoOS, 'id' | 'email'> & {
-    pf: { nome: string; cpf: string } | null;
+    pf: { id?: number; nome: string; cpf: string } | null;
     celular?: string | null;
     pessoasJuridicas: { pj: { id: number; razaoSocial: string; cnpj: string; representante?: { nome: string } | null } }[];
 };
 
 /** Base comum à ficha completa e ao resumo embutido em OS e contrato */
-function selecao(c: ClienteBase, imoveis: IImovelCliente[], completo: boolean): ClienteSelecionado {
+function selecao(c: ClienteBase, imoveis: IImovel[], completo: boolean): ClienteSelecionado {
     const primeira = c.pessoasJuridicas[0]?.pj;
     return {
         id: c.id,
@@ -42,7 +43,7 @@ function selecao(c: ClienteBase, imoveis: IImovelCliente[], completo: boolean): 
         documento: c.pf ? `CPF ${formatarCpf(c.pf.cpf)}` : primeira ? `CNPJ ${formatarCnpj(primeira.cnpj)}` : '',
         contato: c.email || (c.celular ? formatarTelefone(c.celular) : '') || 'sem contato',
         representante: !c.pf ? primeira?.representante?.nome : undefined,
-        pessoaFisica: c.pf ? { nome: c.pf.nome } : null,
+        pessoaFisica: c.pf ? { id: c.pf.id, nome: c.pf.nome } : null,
         empresas: c.pessoasJuridicas.map(({ pj }) => ({
             id: pj.id,
             razaoSocial: pj.razaoSocial,
@@ -53,16 +54,16 @@ function selecao(c: ClienteBase, imoveis: IImovelCliente[], completo: boolean): 
     };
 }
 
+/** A ficha traz só os imóveis ativos vinculados ao cliente (ADR 011) */
 export const clienteParaSelecao = (c: ClienteResponse): ClienteSelecionado =>
-    selecao(c, (c.imoveis ?? []).filter(i => i.ativo !== false), true);
+    selecao(c, imoveisDoCliente(c), true);
 
 /** Resumo embutido em OS e contrato, quando a ficha completa não pôde ser carregada */
-export const resumoParaSelecao = (cliente: IClienteResumoOS, imoveis: IImovelCliente[]): ClienteSelecionado =>
+export const resumoParaSelecao = (cliente: IClienteResumoOS, imoveis: IImovel[]): ClienteSelecionado =>
     selecao(cliente, imoveis, false);
 
 /** Fallback a partir do resumo embutido na OS (quando o cliente não pôde ser carregado) */
 export const resumoOsParaSelecao = (os: OrdemServicoResponse): ClienteSelecionado =>
     resumoParaSelecao(os.cliente, os.imovel ? [os.imovel] : []);
 
-export const descreverImovel = ({ endereco: e }: IImovelCliente) =>
-    `${e.logradouro}, ${e.numero}${e.complemento ? ` (${e.complemento})` : ''} - ${e.bairro}, ${e.cidade}/${e.estado}`;
+export { descreverImovel } from '../../services/imoveis.service';

@@ -1,5 +1,5 @@
 import { request, RespostaDTO } from './api';
-import type { IImovelCliente } from './clientes.service';
+import type { IImovel } from './imoveis.service';
 import type { DocumentoRegistrado } from './documentos.service';
 import type { CodigoCategoria, ISituacao, ITag, ITipoServicoResumo, IUsuarioResumo } from './catalogos.service';
 
@@ -82,7 +82,7 @@ export interface OrdemServicoResponse {
     dataPrazo: string;
 
     cliente: IClienteResumoOS;
-    imovel: IImovelCliente | null;
+    imovel: IImovel | null;
     projeto: { id: number; titulo: string; contratoId: number } | null;
     responsavel: IUsuarioResumo;
     revisor: IUsuarioResumo;

@@ -2,10 +2,21 @@ import { invoke } from '@tauri-apps/api/core';
 import { request } from './api';
 import { buscarCaminhoDocumentos } from './configuracao.service';
 
-export type TipoDocumento = 'CPF' | 'RG' | 'CNPJ' | 'CONTRATO_SOCIAL';
+export type TipoDocumento = 'CPF' | 'RG' | 'CNPJ' | 'CONTRATO_SOCIAL' | 'ESCRITURA' | 'PLANTA_HABITE_SE';
 
 /** Documentos de empresa: um de cada tipo por empresa do cliente */
 export const TIPOS_DOCUMENTO_PJ: TipoDocumento[] = ['CNPJ', 'CONTRATO_SOCIAL'];
+
+/** Documentos do próprio imóvel (ADR 011) */
+export const TIPOS_DOCUMENTO_IMOVEL: TipoDocumento[] = ['ESCRITURA', 'PLANTA_HABITE_SE'];
+
+/** Registros do backend a que o documento fica ligado */
+export interface VinculosDocumento {
+    clienteId?: number;
+    imovelId?: number;
+    pfId?: number;
+    pjId?: number;
+}
 
 export interface DocumentoPendente {
     tipoDocumento: TipoDocumento;
@@ -54,6 +65,36 @@ export function nomePastaCliente(clienteId: number, nomeCliente: string): string
 }
 
 /**
+ * Grava o arquivo na pasta do cliente pela rede (comando Rust) e registra o caminho no backend.
+ * O nome do arquivo é `<prefixo>_<timestamp>.<extensão>`.
+ */
+export async function arquivarDocumento(
+    file: File,
+    pasta: { clienteId: number; nomeCliente: string },
+    prefixo: string,
+    descricao: string,
+    vinculos: VinculosDocumento,
+): Promise<DocumentoRegistrado> {
+    // Diretório definido pelo administrador em Configurações (consultado a cada envio)
+    const baseDir = await buscarCaminhoDocumentos();
+    const extensao = file.name.split('.').pop() ?? 'bin';
+
+    // 1) Salva fisicamente na rede via comando Rust
+    const caminhoUNC: string = await invoke('salvar_documento_rede_unc', {
+        baseDir,
+        subpastaCliente: nomePastaCliente(pasta.clienteId, pasta.nomeCliente),
+        nomeArquivo: `${prefixo}_${Date.now()}.${extensao}`,
+        bytes: await fileToBytes(file),
+    });
+
+    // 2) Registra o caminho no backend, com as ligações informadas
+    return request<DocumentoRegistrado>('/documento', {
+        method: 'POST',
+        body: JSON.stringify({ descricao, localizado: caminhoUNC, ...vinculos }),
+    });
+}
+
+/**
  * Salva TODOS os documentos pendentes na rede via Tauri (Rust),
  * e em seguida registra cada um no backend com o caminho UNC retornado.
  *
@@ -70,39 +111,12 @@ export async function salvarDocumentosPendentes(
     nomeCliente: string,
     pfId?: number | null,
 ): Promise<DocumentoRegistrado[]> {
-    if (!documentosPendentes.length) return [];
-
-    // Diretório definido pelo administrador em Configurações (consultado a cada envio)
-    const baseDir = await buscarCaminhoDocumentos();
-    const subpasta = nomePastaCliente(clienteId, nomeCliente);
     const resultados: DocumentoRegistrado[] = [];
-
     for (const doc of documentosPendentes) {
-        const timestamp = Date.now();
-        const extensao = doc.file.name.split('.').pop() ?? 'bin';
-        const nomeArquivo = `${doc.tipoDocumento}${doc.pjId ? `_PJ${doc.pjId}` : ''}_${timestamp}.${extensao}`;
-
-        // 1) Salva fisicamente na rede via comando Rust
-        const caminhoUNC: string = await invoke('salvar_documento_rede_unc', {
-            baseDir,
-            subpastaCliente: subpasta,
-            nomeArquivo,
-            bytes: await fileToBytes(doc.file),
-        });
-
-        // 2) Registra o caminho no backend, ligado à empresa ou à pessoa física
-        const registrado = await request<DocumentoRegistrado>('/documento', {
-            method: 'POST',
-            body: JSON.stringify({
-                descricao: doc.descricao,
-                localizado: caminhoUNC,
-                clienteId,
-                ...(doc.pjId ? { pjId: doc.pjId } : pfId ? { pfId } : {}),
-            }),
-        });
-
-        resultados.push(registrado);
+        const prefixo = `${doc.tipoDocumento}${doc.pjId ? `_PJ${doc.pjId}` : ''}`;
+        // Ligado à empresa ou à pessoa física
+        const vinculos = { clienteId, ...(doc.pjId ? { pjId: doc.pjId } : pfId ? { pfId } : {}) };
+        resultados.push(await arquivarDocumento(doc.file, { clienteId, nomeCliente }, prefixo, doc.descricao, vinculos));
     }
-
     return resultados;
 }

@@ -1,5 +1,6 @@
 import { request, RespostaDTO } from './api';
-import { nomeDoCliente, type IImovelCliente } from './clientes.service';
+import { nomeDoCliente } from './clientes.service';
+import type { IImovel } from './imoveis.service';
 import type { IClienteResumoOS, OrdemServicoResponse, ServicoOSPayload } from './ordensServico.service';
 
 // Projeto: nasce do contrato assinado (regra 2), com as OS confirmadas pelo usuário (regra 3).
@@ -18,7 +19,7 @@ export interface ProjetoResumo {
         cliente: IClienteResumoOS;
         /** Empresa contratante do contrato, se houver (ADR 010) */
         pj: { id: number; razaoSocial: string; cnpj: string } | null;
-        imovel: IImovelCliente;
+        imovel: IImovel;
         tiposServico: { tipoServicoId: number; tipoServico: { id: number; titulo: string } }[];
     };
     _count: { ordensDeServico: number };

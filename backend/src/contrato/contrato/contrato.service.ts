@@ -6,6 +6,7 @@ import { PrismaService } from '../../prisma/prisma.service.js';
 import { hashDoTexto, mesclar, valoresMesclagem } from '../mesclagem.js';
 import { TAMANHO_MAXIMO_TEXTO, validarCampos } from '../modeloContrato/modeloContrato.service.js';
 import { CLIENTE_RESUMO } from '../../pessoas/cliente/cliente.service.js';
+import { IMOVEL_RESUMO, validarImovelDoCliente } from '../../projeto/imovel/imovel.service.js';
 
 /** Códigos de `SituacaoContrato`, populada no seed. Só esta service muda a situação. */
 export const SITUACAO_CONTRATO = {
@@ -115,7 +116,7 @@ const AUTOR = { select: { id: true, username: true } } as const;
 const INCLUDE_LISTA = {
     cliente: CLIENTE_RESUMO,
     pj: { select: { id: true, razaoSocial: true, cnpj: true, representante: { select: { id: true, nome: true } } } },
-    imovel: { include: { endereco: true } },
+    imovel: IMOVEL_RESUMO,
     modelo: { select: { id: true, titulo: true, tipoServicoId: true } },
     situacao: true,
     tiposServico: { include: { tipoServico: { select: { id: true, titulo: true } } } },
@@ -136,7 +137,7 @@ const INCLUDE_CONTRATO = {
 const INCLUDE_MESCLAGEM = {
     cliente: { include: { pf: { include: { rg: true, estadocivil: true } } } },
     pj: { include: { representante: { include: { rg: true, estadocivil: true } } } },
-    imovel: { include: { endereco: true } },
+    imovel: IMOVEL_RESUMO,
     tiposServico: { include: { tipoServico: true } },
     modelo: true,
     situacao: true,
@@ -456,19 +457,13 @@ export class ContratoService {
         return aditivo;
     }
 
-    /** Regra 1: o imóvel do contrato é do próprio cliente. */
+    /** Regra 1: o imóvel do contrato está vinculado ao próprio cliente (ADR 011). */
     private async validarClienteImovel(clienteId: number, imovelId: number) {
         const cliente = await this.prisma.cliente.findFirst({ where: { id: clienteId, ativo: true }, select: { id: true } });
         if (!cliente) {
             throw new NotFoundException(`Cliente com ID ${clienteId} não encontrado.`);
         }
-        const imovel = await this.prisma.imovelCliente.findFirst({ where: { id: imovelId, ativo: true }, select: { clienteId: true } });
-        if (!imovel) {
-            throw new NotFoundException(`Imóvel com ID ${imovelId} não encontrado.`);
-        }
-        if (imovel.clienteId !== clienteId) {
-            throw new BadRequestException('O imóvel não pertence ao cliente do contrato.');
-        }
+        await validarImovelDoCliente(this.prisma, imovelId, clienteId);
     }
 
     /**
