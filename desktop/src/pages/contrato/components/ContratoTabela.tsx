@@ -2,6 +2,7 @@ import React from 'react';
 import { ContratoResumo, nomeClienteContrato } from '../../../services/contratos.service';
 import { formatarDataBR } from '../../../utils/formatters';
 import { SituacaoContratoBadge } from './SituacaoContratoBadge';
+import { ServicosContratados } from './ServicosContratados';
 
 interface ContratoTabelaProps {
     contratos: ContratoResumo[];
@@ -37,9 +38,7 @@ export const ContratoTabela: React.FC<ContratoTabelaProps> = ({ contratos, onAbr
                             </div>
                         </td>
                         <td>
-                            {contrato.tiposServico.map(t => (
-                                <span key={t.tipoServicoId} className="badge-tipo contrato-servico">{t.tipoServico.titulo}</span>
-                            ))}
+                            <ServicosContratados tipos={contrato.tiposServico} />
                         </td>
                         <td>
                             <SituacaoContratoBadge situacao={contrato.situacao} />

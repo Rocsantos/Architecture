@@ -37,6 +37,42 @@ interface ITextoSelado {
     criadoPor: { id: string; username: string };
     documento: IDocumentoResumo | null;
     documentoAssinado: IDocumentoResumo | null;
+    /** Dados do cadastro no selo (ADR 012). Nulo nos selados antes dele */
+    retrato: IRetratoContrato | null;
+}
+
+/** Retrato do cadastro gravado no selo: não muda se o cliente, o imóvel ou o tipo mudarem */
+export interface IRetratoContrato {
+    id: number;
+    contratanteNome: string;
+    /** CPF ou CNPJ, só dígitos */
+    contratanteDocumento: string;
+    contratanteRg: string | null;
+    contratanteEstadoCivil: string | null;
+    contratanteEmail: string | null;
+    contratanteTelefone: string | null;
+    representanteNome: string | null;
+    representanteCpf: string | null;
+    representanteRg: string | null;
+    representanteCargo: string | null;
+    imovelCep: string;
+    imovelEstado: string;
+    imovelCidade: string;
+    imovelBairro: string;
+    imovelLogradouro: string;
+    imovelNumero: string;
+    imovelComplemento: string | null;
+    imovelTipo: string | null;
+    /** Decimal do banco, em texto (m²) */
+    imovelAreaTotal: string | null;
+    imovelAreaUtil: string | null;
+    proprietarioNome: string | null;
+    proprietarioDocumento: string | null;
+    proprietarioMeioContato: string | null;
+    proprietarioContato: string | null;
+    criadoEm: string;
+    /** Na ordem da árvore: cada pai seguido dos filhos (`grupo` é o título do pai) */
+    tiposServico: { id: number; tipoServicoId: number; titulo: string; descricao: string; grupo: string | null; ordem: number }[];
 }
 
 export interface IVersaoContrato extends ITextoSelado {
@@ -65,7 +101,7 @@ export interface ContratoResumo {
     imovel: IImovel;
     modelo: { id: number; titulo: string; tipoServicoId: number };
     situacao: ISituacaoContrato;
-    tiposServico: { tipoServicoId: number; tipoServico: { id: number; titulo: string } }[];
+    tiposServico: TipoDoContrato[];
     _count: { versoes: number; aditivos: number };
 }
 
@@ -103,6 +139,39 @@ export interface ContratosLista {
 export type DocumentoSelado =
     | { tipo: 'versao'; item: IVersaoContrato }
     | { tipo: 'aditivo'; item: IAditivoContrato };
+
+/** Tipo marcado no contrato, com os pais no catálogo, para agrupar os filhos (ADR 012) */
+export interface TipoDoContrato {
+    tipoServicoId: number;
+    tipoServico: { id: number; titulo: string; referentes?: { servicoPaiId: number }[] };
+}
+
+export interface GrupoDeTipos {
+    id: number;
+    titulo: string;
+    /** Filhos marcados, pelo título */
+    filhos: string[];
+}
+
+const porTitulo = (a: { titulo: string }, b: { titulo: string }) => a.titulo.localeCompare(b.titulo, 'pt-BR');
+
+/**
+ * Agrupa os tipos marcados como no checklist em árvore: cada tipo sem pai marcado, com os filhos marcados.
+ * Um filho com dois pais marcados fica sob o primeiro pelo título, como no backend.
+ */
+export function agruparTiposDoContrato(tipos: TipoDoContrato[]): GrupoDeTipos[] {
+    const lista = tipos.map(t => t.tipoServico);
+    const paiDe = (t: TipoDoContrato['tipoServico']) =>
+        lista.filter(p => p.id !== t.id && t.referentes?.some(r => r.servicoPaiId === p.id)).sort(porTitulo)[0];
+    return lista
+        .filter(t => !paiDe(t))
+        .sort(porTitulo)
+        .map(raiz => ({
+            id: raiz.id,
+            titulo: raiz.titulo,
+            filhos: lista.filter(t => paiDe(t)?.id === raiz.id).sort(porTitulo).map(t => t.titulo),
+        }));
+}
 
 /** A empresa contratante ou, sem ela, o nome do cliente */
 export const nomeClienteContrato = (contrato: Pick<ContratoResumo, 'cliente' | 'pj'>) =>

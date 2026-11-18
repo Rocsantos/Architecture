@@ -28,6 +28,7 @@ model Contrato {
   @@map("Contrato")
 }
 
+/// Tipos marcados no checklist em árvore: pais e filhos (ADR 012). Um filho com vários pais é marcado uma vez.
 model ContratoTipoServico {
   contratoId    Int @db.Int
   tipoServicoId Int @db.Int
@@ -63,15 +64,18 @@ model VersaoContrato {
   criadoPorId         String    @db.VarChar(36)
   documentoId         Int?      @unique @db.Int
   documentoAssinadoId Int?      @unique @db.Int
+  /// Dados do cadastro no selo. Vazio nas versões seladas antes do ADR 012
+  retratoId           Int?      @unique @db.Int
   /// Data de negócio: informada no envio do PDF assinado
   assinadaEm          DateTime? @db.Date
   criadoEm            DateTime  @default(now())
   atualizadoEm        DateTime? @updatedAt
 
-  contrato          Contrato   @relation("VERSAOCONTRATO_CONTRATO_FK", fields: [contratoId], references: [id])
-  criadoPor         Usuario    @relation("VERSAOCONTRATO_USUARIO_FK", fields: [criadoPorId], references: [id])
-  documento         Documento? @relation("VERSAOCONTRATO_DOCUMENTO_FK", fields: [documentoId], references: [id])
-  documentoAssinado Documento? @relation("VERSAOCONTRATO_DOCASSINADO_FK", fields: [documentoAssinadoId], references: [id])
+  contrato          Contrato         @relation("VERSAOCONTRATO_CONTRATO_FK", fields: [contratoId], references: [id])
+  criadoPor         Usuario          @relation("VERSAOCONTRATO_USUARIO_FK", fields: [criadoPorId], references: [id])
+  documento         Documento?       @relation("VERSAOCONTRATO_DOCUMENTO_FK", fields: [documentoId], references: [id])
+  documentoAssinado Documento?       @relation("VERSAOCONTRATO_DOCASSINADO_FK", fields: [documentoAssinadoId], references: [id])
+  retrato           RetratoContrato? @relation("VERSAOCONTRATO_RETRATO_FK", fields: [retratoId], references: [id])
 
   @@unique([contratoId, numero])
   @@map("VersaoContrato")
@@ -89,15 +93,18 @@ model AditivoContrato {
   criadoPorId         String    @db.VarChar(36)
   documentoId         Int?      @unique @db.Int
   documentoAssinadoId Int?      @unique @db.Int
+  /// Dados do cadastro no selo. Vazio nos aditivos selados antes do ADR 012
+  retratoId           Int?      @unique @db.Int
   /// Data de negócio: informada no envio do PDF assinado
   assinadoEm          DateTime? @db.Date
   criadoEm            DateTime  @default(now())
   atualizadoEm        DateTime? @updatedAt
 
-  contrato          Contrato   @relation("ADITIVOCONTRATO_CONTRATO_FK", fields: [contratoId], references: [id])
-  criadoPor         Usuario    @relation("ADITIVOCONTRATO_USUARIO_FK", fields: [criadoPorId], references: [id])
-  documento         Documento? @relation("ADITIVOCONTRATO_DOCUMENTO_FK", fields: [documentoId], references: [id])
-  documentoAssinado Documento? @relation("ADITIVOCONTRATO_DOCASSINADO_FK", fields: [documentoAssinadoId], references: [id])
+  contrato          Contrato         @relation("ADITIVOCONTRATO_CONTRATO_FK", fields: [contratoId], references: [id])
+  criadoPor         Usuario          @relation("ADITIVOCONTRATO_USUARIO_FK", fields: [criadoPorId], references: [id])
+  documento         Documento?       @relation("ADITIVOCONTRATO_DOCUMENTO_FK", fields: [documentoId], references: [id])
+  documentoAssinado Documento?       @relation("ADITIVOCONTRATO_DOCASSINADO_FK", fields: [documentoAssinadoId], references: [id])
+  retrato           RetratoContrato? @relation("ADITIVOCONTRATO_RETRATO_FK", fields: [retratoId], references: [id])
 
   @@unique([contratoId, numero])
   @@map("AditivoContrato")

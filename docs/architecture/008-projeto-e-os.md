@@ -46,6 +46,7 @@ Classificação das situações, decidida pelo usuário: A fazer (EM NEGOCIAÇÃ
 **Regras na service**
 - `POST /projeto` só aceita contrato `ASSINADO` e sem projeto (409). Projeto e OS confirmadas nascem numa transação.
 - Sugestão: uma OS por tipo filho ativo de cada tipo do contrato. **Tipo sem filhos sugere uma OS dele mesmo**, por decisão do usuário. Um filho comum a dois tipos aparece uma vez.
+  > Alterada pelo [ADR 012](architecture/012-contrato-retrato-e-arvore-de-tipos.md): o contrato passou a guardar os filhos marcados, e a sugestão sai deles.
 - `POST /os` exige `projetoId`. Cliente e imóvel vêm do contrato e não mudam na edição. Uma OS antiga, sem projeto, pode entrar num projeto pelo `PUT /os/:id`.
 - O checklist é criado das etapas ativas dos tipos de serviço da OS, no cadastro e a cada edição. Itens não são apagados: o de um serviço removido fica no histórico.
 - `PUT /os/:id` recusa mudar a situação (400). A mudança passa por `PUT /os/:id/situacao`:

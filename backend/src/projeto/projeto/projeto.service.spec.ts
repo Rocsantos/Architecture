@@ -2,10 +2,9 @@ import { ConflictException, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { ProjetoService } from './projeto.service.js';
 
-const tipo = (id: number, titulo: string, filhos: { id: number; titulo: string; ativo?: boolean }[] = []) => ({
-    id,
-    titulo,
-    associados: filhos.map(f => ({ associado: { ativo: true, ...f } })),
+/** Tipo marcado no contrato, com os pais no catálogo (ADR 012) */
+const tipo = (id: number, titulo: string, paisIds: number[] = []) => ({
+    tipoServico: { id, titulo, referentes: paisIds.map(servicoPaiId => ({ servicoPaiId })) },
 });
 
 const contratoCom = (codigo = 'ASSINADO', extra: object = {}) => ({
@@ -15,16 +14,13 @@ const contratoCom = (codigo = 'ASSINADO', extra: object = {}) => ({
     imovelId: 10,
     situacao: { codigo },
     projeto: null,
+    // Marcados no checklist: dois pais com filhos marcados (11 é filho dos dois) e um tipo sem filhos
     tiposServico: [
-        { tipoServico: tipo(2, 'Projeto Hidráulico') },
-        {
-            tipoServico: tipo(1, 'Projeto Arquitetônico', [
-                { id: 12, titulo: 'Executivo' },
-                { id: 11, titulo: 'Anteprojeto' },
-                { id: 13, titulo: 'Desativado', ativo: false },
-            ]),
-        },
-        { tipoServico: tipo(3, 'Regularização', [{ id: 11, titulo: 'Anteprojeto' }]) },
+        tipo(2, 'Projeto Hidráulico'),
+        tipo(1, 'Projeto Arquitetônico'),
+        tipo(12, 'Executivo', [1]),
+        tipo(11, 'Anteprojeto', [1, 3]),
+        tipo(3, 'Regularização'),
     ],
     ...extra,
 });
@@ -82,13 +78,25 @@ describe('ProjetoService', () => {
     });
 
     describe('sugestão de OS (regra 3)', () => {
-        it('uma OS por tipo filho ativo; tipo sem filhos sugere ele mesmo; filho comum aparece uma vez', async () => {
+        it('uma OS por filho marcado; pai com filho marcado só agrupa; filho de dois pais aparece uma vez', async () => {
             const { ordens } = await servico(criarPrisma()).projetoBuscarSugestao(7);
 
             expect(ordens).toEqual([
                 { titulo: 'Anteprojeto', tipoServicoId: 11, tipoPai: { id: 1, titulo: 'Projeto Arquitetônico' } },
                 { titulo: 'Executivo', tipoServicoId: 12, tipoPai: { id: 1, titulo: 'Projeto Arquitetônico' } },
                 { titulo: 'Projeto Hidráulico', tipoServicoId: 2, tipoPai: null },
+            ]);
+        });
+
+        it('pai marcado sem filho marcado e filho marcado sem o pai sugerem eles mesmos', async () => {
+            const prisma = criarPrisma(contratoCom('ASSINADO', {
+                tiposServico: [tipo(1, 'Projeto Arquitetônico'), tipo(20, 'Layout Humanizado', [5])],
+            }));
+            const { ordens } = await servico(prisma).projetoBuscarSugestao(7);
+
+            expect(ordens).toEqual([
+                { titulo: 'Layout Humanizado', tipoServicoId: 20, tipoPai: null },
+                { titulo: 'Projeto Arquitetônico', tipoServicoId: 1, tipoPai: null },
             ]);
         });
 

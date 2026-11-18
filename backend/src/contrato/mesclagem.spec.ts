@@ -6,6 +6,7 @@ import {
     hashDoTexto,
     listarEmTexto,
     mesclar,
+    servicosEmTexto,
     valoresMesclagem,
 } from './mesclagem.js';
 
@@ -33,7 +34,7 @@ const contratoPF: ContratoParaMesclagem = {
         estado: 'SP',
         cep: '01001000',
     },
-    tiposServico: [{ tipoServico: { titulo: 'Projeto Arquitetônico' } }, { tipoServico: { titulo: 'Projeto Elétrico' } }],
+    tiposServico: [{ tipoServico: { id: 1, titulo: 'Projeto Arquitetônico' } }, { tipoServico: { id: 2, titulo: 'Projeto Elétrico' } }],
 };
 
 const contratoPJ: ContratoParaMesclagem = {
@@ -110,6 +111,18 @@ describe('mesclagem', () => {
     it('a data usa o fuso de Brasília, não o do container', () => {
         // 1h UTC do dia 10 ainda é dia 9 em Brasília
         expect(dataPorExtenso(new Date('2026-11-10T01:00:00Z'))).toBe('9 de novembro de 2026');
+    });
+
+    it('contrato.servicos agrupa os filhos marcados sob o pai, como no checklist em árvore (ADR 012)', () => {
+        const tipos = [
+            { tipoServico: { id: 7, titulo: 'Projeto Elétrico' } },
+            { tipoServico: { id: 3, titulo: '3D', referentes: [{ servicoPaiId: 1 }] } },
+            { tipoServico: { id: 1, titulo: 'Arquitetura Residencial' } },
+            { tipoServico: { id: 2, titulo: 'Projeto Básico', referentes: [{ servicoPaiId: 1 }, { servicoPaiId: 9 }] } },
+            // Filho sem o pai marcado fica sozinho
+            { tipoServico: { id: 5, titulo: 'Layout Humanizado', referentes: [{ servicoPaiId: 8 }] } },
+        ];
+        expect(servicosEmTexto(tipos)).toBe('Arquitetura Residencial (3D e Projeto Básico), Layout Humanizado e Projeto Elétrico');
     });
 
     it('listarEmTexto junta com vírgula e "e"', () => {

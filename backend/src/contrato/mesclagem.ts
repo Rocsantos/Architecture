@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { agruparTiposMarcados } from '../projeto/tipoServico/arvoreTipos.js';
 
 /** Campo de mesclagem aceito nos modelos, nas versões e nos aditivos: `{{chave}}` */
 export interface CampoMesclagem {
@@ -25,7 +26,7 @@ export const CAMPOS_MESCLAGEM: CampoMesclagem[] = [
     { chave: 'imovel.cep', descricao: 'CEP do imóvel', exemplo: '01001-000' },
     { chave: 'contrato.numero', descricao: 'Número do contrato no sistema', exemplo: '42' },
     { chave: 'contrato.titulo', descricao: 'Título do contrato', exemplo: 'Reforma da residência' },
-    { chave: 'contrato.servicos', descricao: 'Tipos de serviço do contrato, em lista', exemplo: 'Projeto Arquitetônico e Projeto Elétrico' },
+    { chave: 'contrato.servicos', descricao: 'Tipos de serviço do contrato, em lista, com os filhos marcados entre parênteses', exemplo: 'Arquitetura Residencial (Projeto Básico e 3D) e Projeto Elétrico' },
     { chave: 'data.hoje', descricao: 'Data em que a versão ou o aditivo é gerado, por extenso', exemplo: '9 de novembro de 2026' },
 ];
 
@@ -67,7 +68,8 @@ export interface ContratoParaMesclagem {
         estado: string;
         cep: string;
     };
-    tiposServico: { tipoServico: { titulo: string } }[];
+    /** `referentes`: os pais do tipo no catálogo, para agrupar os filhos marcados (ADR 012) */
+    tiposServico: { tipoServico: { id: number; titulo: string; referentes?: { servicoPaiId: number }[] } }[];
 }
 
 const digitos = (valor: string) => valor.replace(/\D/g, '');
@@ -89,10 +91,26 @@ export function formatarTelefone(telefone: string) {
     return telefone.trim();
 }
 
+/** RG com órgão emissor e UF: "12.345.678-9 SSP/SP" */
+export const formatarRg = (rg: { rg: string; orgao: string; uf: string }) => `${rg.rg.trim()} ${rg.orgao.trim()}/${rg.uf}`;
+
 /** "A", "A e B", "A, B e C" */
 export function listarEmTexto(itens: string[]) {
     if (itens.length <= 1) return itens.join('');
     return `${itens.slice(0, -1).join(', ')} e ${itens[itens.length - 1]}`;
+}
+
+/** Tipos do contrato em texto, como no checklist: "Arquitetura Residencial (Projeto Básico e 3D) e Projeto Elétrico" */
+export function servicosEmTexto(tiposServico: ContratoParaMesclagem['tiposServico']) {
+    const arvore = agruparTiposMarcados(tiposServico.map(({ tipoServico: t }) => ({
+        id: t.id,
+        titulo: t.titulo,
+        paisIds: t.referentes?.map(r => r.servicoPaiId) ?? [],
+    })));
+    return listarEmTexto(arvore.filter(n => !n.pai).map(({ tipo }) => {
+        const filhos = arvore.filter(n => n.pai?.id === tipo.id).map(n => n.tipo.titulo);
+        return filhos.length ? `${tipo.titulo} (${listarEmTexto(filhos)})` : tipo.titulo;
+    }));
 }
 
 /** Data por extenso no fuso do escritório, independente do fuso do container */
@@ -109,7 +127,7 @@ export function valoresMesclagem(contrato: ContratoParaMesclagem, hoje: Date = n
         'cliente.nome': pj?.razaoSocial ?? pf?.nome ?? '',
         'cliente.documento': pj ? formatarCnpj(pj.cnpj) : pf ? formatarCpf(pf.cpf) : '',
         'cliente.cpf': pessoa ? formatarCpf(pessoa.cpf) : '',
-        'cliente.rg': pessoa?.rg ? `${pessoa.rg.rg.trim()} ${pessoa.rg.orgao.trim()}/${pessoa.rg.uf}` : '',
+        'cliente.rg': pessoa?.rg ? formatarRg(pessoa.rg) : '',
         'cliente.estadoCivil': pessoa?.estadocivil?.desc ?? '',
         'cliente.cnpj': pj ? formatarCnpj(pj.cnpj) : '',
         'cliente.razaoSocial': pj?.razaoSocial ?? '',
@@ -125,7 +143,7 @@ export function valoresMesclagem(contrato: ContratoParaMesclagem, hoje: Date = n
         'imovel.cep': formatarCep(e.cep),
         'contrato.numero': String(contrato.id),
         'contrato.titulo': contrato.titulo,
-        'contrato.servicos': listarEmTexto(contrato.tiposServico.map(t => t.tipoServico.titulo)),
+        'contrato.servicos': servicosEmTexto(contrato.tiposServico),
         'data.hoje': dataPorExtenso(hoje),
     };
 }

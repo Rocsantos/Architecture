@@ -25,9 +25,18 @@ const contratoCom = (codigo: Codigo = 'RASCUNHO', extra: object = {}) => ({
         pf: { nome: 'Maria da Silva', cpf: '12345678900', rg: null, estadocivil: null },
     },
     pj: null,
-    imovel: { logradouro: 'Rua A', numero: '1', complemento: null, bairro: 'Centro', cidade: 'Santos', estado: 'SP', cep: '11000000' },
+    imovel: {
+        logradouro: 'Rua A', numero: '1', complemento: null, bairro: 'Centro', cidade: 'Santos', estado: 'SP', cep: '11000000',
+        areaTotal: null, areaUtil: null, tipo: { nome: 'Casa' },
+        proprietarioPf: null, proprietarioPj: { razaoSocial: 'Imob Ltda', cnpj: '11222333000144' },
+        proprietarioMeioContato: { nome: 'WhatsApp' }, proprietarioContato: '13999990000',
+    },
     modelo: { id: 3, texto: 'Contratante: {{cliente.nome}}' },
-    tiposServico: [{ tipoServicoId: 1, tipoServico: { titulo: 'Projeto' } }, { tipoServicoId: 2, tipoServico: { titulo: 'Elétrico' } }],
+    // Elétrico é filho de Projeto no catálogo (ADR 012)
+    tiposServico: [
+        { tipoServicoId: 2, tipoServico: { id: 2, titulo: 'Elétrico', descricao: 'Instalações', referentes: [{ servicoPaiId: 1 }] } },
+        { tipoServicoId: 1, tipoServico: { id: 1, titulo: 'Projeto', descricao: 'Arquitetura', referentes: [] } },
+    ],
     versoes: [],
     ...extra,
 });
@@ -69,6 +78,7 @@ const criarPrisma = (contrato: unknown = contratoCom()) => {
             findFirst: vi.fn().mockResolvedValue({ id: 50, numero: 1, documentoId: null, documentoAssinadoId: null, contrato: { clienteId: 1 } }),
             update: vi.fn().mockResolvedValue({ id: 50 }),
         },
+        retratoContrato: { create: vi.fn().mockResolvedValue({ id: 80 }) },
         documento: {
             create: vi.fn().mockResolvedValue({ id: 99 }),
             update: vi.fn().mockResolvedValue({ id: 98 }),
@@ -222,10 +232,33 @@ describe('ContratoService', () => {
             const { data } = prisma.versaoContrato.create.mock.calls[0][0];
             expect(data).toMatchObject({ contratoId: 7, numero: 3, texto: 'Contratante: Maria da Silva', criadoPorId: USUARIO });
             expect(data.hash).toBe(hashDoTexto('Contratante: Maria da Silva'));
+            expect(data.retratoId).toBe(80);
             expect(prisma.contrato.update).toHaveBeenCalledWith({
                 where: { id: 7 },
                 data: { situacaoContratoId: ID_SITUACAO.AGUARDANDO_ASSINATURA },
             });
+        });
+
+        it('ADR 012: o retrato guarda contratante, imóvel, proprietário e os tipos na ordem da árvore', async () => {
+            const prisma = criarPrisma();
+            await servico(prisma).contratoCadastrarVersao(7, {}, USUARIO);
+
+            const { data } = prisma.retratoContrato.create.mock.calls[0][0];
+            expect(data).toMatchObject({
+                contratanteNome: 'Maria da Silva',
+                contratanteDocumento: '12345678900',
+                contratanteEmail: 'maria@email.com',
+                representanteNome: null,
+                imovelLogradouro: 'Rua A',
+                imovelTipo: 'Casa',
+                proprietarioNome: 'Imob Ltda',
+                proprietarioDocumento: '11222333000144',
+                proprietarioMeioContato: 'WhatsApp',
+            });
+            expect(data.tiposServico.create).toEqual([
+                { tipoServico: { connect: { id: 1 } }, titulo: 'Projeto', descricao: 'Arquitetura', grupo: null, ordem: 0 },
+                { tipoServico: { connect: { id: 2 } }, titulo: 'Elétrico', descricao: 'Instalações', grupo: 'Projeto', ordem: 1 },
+            ]);
         });
 
         it('com texto editado, mescla o texto enviado', async () => {

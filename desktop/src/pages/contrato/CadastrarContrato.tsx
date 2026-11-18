@@ -9,6 +9,7 @@ import { formatarCnpj } from '../../utils/formatters';
 import { ImovelModal } from '../imovel/components/ImovelModal';
 import { descreverImovel } from '../ordemServico/clienteSelecionado';
 import { SeletorCliente } from '../ordemServico/components/SeletorCliente';
+import { ChecklistTiposServico } from './components/ChecklistTiposServico';
 import { LIMITE_OBSERVACAO, LIMITE_TITULO, sugerirModelo } from './contrato.form';
 import { useContratoForm } from './hooks/useContratoForm';
 
@@ -25,8 +26,8 @@ export const CadastrarContrato: React.FC<CadastrarContratoProps> = ({ onNavigate
 
     const {
         tipos, modelos, form, cliente, assinado, modeloEscolhido, carregando, erroCarregamento, recarregar,
-        salvando, erro, fecharErro, aviso, fecharAviso, selecionarCliente, alterar, escolherModelo, alternarTipo,
-        contextoImovel, cadastrarImovel, submit,
+        salvando, erro, fecharErro, aviso, fecharAviso, selecionarCliente, alterar, escolherModelo, alternarPai,
+        alternarFilho, arvore, contextoImovel, cadastrarImovel, submit,
     } = useContratoForm(contratoId, abrirContrato);
     const [novoImovel, setNovoImovel] = useState(false);
 
@@ -111,23 +112,20 @@ export const CadastrarContrato: React.FC<CadastrarContratoProps> = ({ onNavigate
                     )}
                 </SecaoCard>
 
-                <SecaoCard titulo="🧩 Serviços Contratados" descricao="Na Fase 4, o projeto sugere uma OS para cada tipo filho destes serviços.">
+                <SecaoCard
+                    titulo="🧩 Serviços Contratados"
+                    descricao="Marcar um serviço marca os serviços abaixo dele; desmarque os que não forem contratados. O projeto sugere uma OS para cada serviço filho marcado."
+                >
                     {tipos.length === 0 ? (
                         <p className="cel-sub">Nenhum tipo de serviço cadastrado.</p>
                     ) : (
-                        <div className="contrato-tipos">
-                            {tipos.map(tipo => (
-                                <label key={tipo.id} className="checkbox-label">
-                                    <input
-                                        type="checkbox"
-                                        checked={form.tiposServicoIds.includes(tipo.id)}
-                                        onChange={() => alternarTipo(tipo.id)}
-                                        disabled={assinado}
-                                    />
-                                    {tipo.titulo}
-                                </label>
-                            ))}
-                        </div>
+                        <ChecklistTiposServico
+                            arvore={arvore}
+                            marcados={form.tiposServicoIds}
+                            desabilitado={assinado}
+                            onAlternarPai={alternarPai}
+                            onAlternarFilho={alternarFilho}
+                        />
                     )}
                 </SecaoCard>
 

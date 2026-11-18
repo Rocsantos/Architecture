@@ -8,6 +8,7 @@ import { PrismaService } from '../../prisma/prisma.service.js';
 import { INCLUDE_OS, IOrdemDeServico, OrdemDeServicoService } from '../ordemDeServico/ordemDeServico.service.js';
 import { CLIENTE_RESUMO } from '../../pessoas/cliente/cliente.service.js';
 import { IMOVEL_RESUMO } from '../imovel/imovel.service.js';
+import { agruparTiposMarcados, tiposQueViramOs } from '../tipoServico/arvoreTipos.js';
 
 /** OS confirmada na criação do projeto. Projeto, cliente e imóvel vêm do contrato. */
 export class IOrdemDoProjeto extends OmitType(IOrdemDeServico, [
@@ -67,7 +68,8 @@ const INCLUDE_PROJETO_LISTA = {
             cliente: CLIENTE_RESUMO,
             pj: { select: { id: true, razaoSocial: true, cnpj: true } },
             imovel: IMOVEL_RESUMO,
-            tiposServico: { include: { tipoServico: { select: { id: true, titulo: true } } } },
+            // Os pais de cada tipo, para a tela agrupar os filhos marcados (ADR 012)
+            tiposServico: { include: { tipoServico: { select: { id: true, titulo: true, referentes: { select: { servicoPaiId: true } } } } } },
         },
     },
     _count: { select: { ordensDeServico: { where: { ativo: true } } } },
@@ -133,8 +135,8 @@ export class ProjetoService {
     }
 
     /**
-     * OS sugeridas para o contrato (regra 3): uma por tipo filho de cada tipo do contrato.
-     * Tipo sem filhos sugere uma OS dele mesmo (ADR 008). Um filho comum a dois tipos aparece uma vez.
+     * OS sugeridas para o contrato (regra 3): uma por tipo filho marcado no checklist em árvore (ADR 012).
+     * Tipo marcado sem filho marcado sugere uma OS dele mesmo. Um filho com dois pais marcados aparece uma vez.
      * Nada é gravado aqui: o usuário ajusta e confirma no POST /projeto.
      */
     async projetoBuscarSugestao(contratoId: number) {
@@ -145,11 +147,7 @@ export class ProjetoService {
                     situacao: true,
                     projeto: { select: { id: true } },
                     tiposServico: {
-                        include: {
-                            tipoServico: {
-                                include: { associados: { include: { associado: true } } },
-                            },
-                        },
+                        include: { tipoServico: { include: { referentes: { select: { servicoPaiId: true } } } } },
                     },
                 },
             });
@@ -158,20 +156,16 @@ export class ProjetoService {
             }
             this.exigirContratoLivre(contrato);
 
-            const pais = contrato.tiposServico.map(t => t.tipoServico).sort((a, b) => a.titulo.localeCompare(b.titulo, 'pt-BR'));
-            const vistos = new Set<number>();
-            const ordens: OrdemSugerida[] = [];
-            for (const pai of pais) {
-                const filhos = pai.associados
-                    .map(a => a.associado)
-                    .filter(filho => filho.ativo)
-                    .sort((a, b) => a.titulo.localeCompare(b.titulo, 'pt-BR'));
-                for (const tipo of filhos.length ? filhos : [pai]) {
-                    if (vistos.has(tipo.id)) continue;
-                    vistos.add(tipo.id);
-                    ordens.push({ titulo: tipo.titulo, tipoServicoId: tipo.id, tipoPai: filhos.length ? { id: pai.id, titulo: pai.titulo } : null });
-                }
-            }
+            const arvore = agruparTiposMarcados(contrato.tiposServico.map(({ tipoServico: t }) => ({
+                id: t.id,
+                titulo: t.titulo,
+                paisIds: t.referentes.map(r => r.servicoPaiId),
+            })));
+            const ordens: OrdemSugerida[] = tiposQueViramOs(arvore).map(({ tipo, pai }) => ({
+                titulo: tipo.titulo,
+                tipoServicoId: tipo.id,
+                tipoPai: pai && { id: pai.id, titulo: pai.titulo },
+            }));
             return { contratoId, titulo: contrato.titulo, ordens };
         } catch (erro) {
             throw erro;

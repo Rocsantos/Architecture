@@ -44,6 +44,13 @@ export interface ITipoServicoResumo {
     titulo: string;
     descricao: string;
     ativo?: boolean;
+    /** Filhos ativos no catálogo (TipoServicoAssociado), para o checklist em árvore (ADR 012) */
+    filhosIds: number[];
+}
+
+/** Tipo como vem em GET /tipo-servico, com os filhos */
+interface TipoServicoCatalogo extends Omit<ITipoServicoResumo, 'filhosIds'> {
+    associados?: { associado: { id: number; ativo: boolean } }[];
 }
 
 interface RespostaPaginada {
@@ -112,9 +119,15 @@ export function tagsListar(): Promise<ITag[]> {
 
 export function tiposServicoListar(): Promise<ITipoServicoResumo[]> {
     return emCache('tiposServico', async () => {
-        const tipos = await buscarTodasPaginas<ITipoServicoResumo>('/tipo-servico', 'tiposServicos');
+        const tipos = await buscarTodasPaginas<TipoServicoCatalogo>('/tipo-servico', 'tiposServicos');
         return tipos
-            .map(({ id, titulo, descricao, ativo }) => ({ id, titulo, descricao, ativo }))
+            .map(({ id, titulo, descricao, ativo, associados }) => ({
+                id,
+                titulo,
+                descricao,
+                ativo,
+                filhosIds: (associados ?? []).filter(a => a.associado.ativo).map(a => a.associado.id),
+            }))
             .sort((a, b) => a.titulo.localeCompare(b.titulo, 'pt-BR'));
     });
 }

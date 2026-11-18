@@ -2423,12 +2423,6 @@ select {
     margin: 0 0.3rem 0.3rem 0;
 }
 
-.contrato-tipos {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-    gap: 0.6rem 1rem;
-}
-
 .contrato-dados {
     font-size: 0.9rem;
     color: var(--text-secondary);
@@ -3645,4 +3639,56 @@ select {
     margin-top: 0.75rem;
     padding-top: 0.75rem;
     border-top: 1px dashed var(--border-color);
+}
+
+/* ==========================================================================
+   Contrato: checklist em árvore e retrato do selo (ADR 012)
+   ========================================================================== */
+.arvore-tipos {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 1rem;
+}
+
+.arvore-tipos-grupo {
+    padding: 0.75rem 1rem;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    background: var(--bg-surface-elevated);
+}
+
+.arvore-tipos-pai {
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+.arvore-tipos-filhos {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    margin: 0.5rem 0 0 0.6rem;
+    padding-left: 0.9rem;
+    border-left: 2px solid var(--border-color);
+}
+
+.servicos-grupo {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem;
+    margin-top: 0.35rem;
+}
+
+.retrato-selado {
+    margin-bottom: 1rem;
+}
+
+.retrato-tipo {
+    margin-top: 0.4rem;
+}
+
+.retrato-tipo-filho {
+    margin: 0.2rem 0 0 1rem;
+    padding-left: 0.75rem;
+    border-left: 2px solid var(--border-color);
 }

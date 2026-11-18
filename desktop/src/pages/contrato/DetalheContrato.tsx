@@ -26,6 +26,7 @@ import { NovaVersaoModal } from './components/NovaVersaoModal';
 import { NovoAditivoModal } from './components/NovoAditivoModal';
 import { PROXIMO_PASSO, SituacaoContratoBadge } from './components/SituacaoContratoBadge';
 import { TabelaSelados } from './components/TabelaSelados';
+import { ServicosContratados } from './components/ServicosContratados';
 import { TextoSeladoModal } from './components/TextoSeladoModal';
 
 interface DetalheContratoProps {
@@ -172,9 +173,7 @@ export const DetalheContrato: React.FC<DetalheContratoProps> = ({ onNavigate }) 
                         <div className="form-span-2"><strong>Imóvel:</strong> {descreverImovel(contrato.imovel)}</div>
                         <div className="form-span-2">
                             <strong>Serviços:</strong>{' '}
-                            {contrato.tiposServico.map(t => (
-                                <span key={t.tipoServicoId} className="badge-tipo contrato-servico">{t.tipoServico.titulo}</span>
-                            ))}
+                            <ServicosContratados tipos={contrato.tiposServico} detalhado />
                         </div>
                         <div><strong>Modelo:</strong> {contrato.modelo.titulo}</div>
                         <div><strong>Criado em:</strong> {formatarDataBR(contrato.criadoEm)}</div>

@@ -7,6 +7,7 @@ import { ITipoServicoResumo, IUsuarioResumo, tiposServicoListar, usuariosListar 
 import { nomeClienteProjeto, projetoBuscarTodos, ProjetoResumo } from '../../services/projetos.service';
 import { ClienteSelecionado } from '../ordemServico/clienteSelecionado';
 import { SeletorCliente } from '../ordemServico/components/SeletorCliente';
+import { ServicosContratados } from '../contrato/components/ServicosContratados';
 
 interface ListarProjetoProps {
     onNavigate?: (view: string) => void;
@@ -151,9 +152,7 @@ export const ListarProjeto: React.FC<ListarProjetoProps> = ({ onNavigate }) => {
                                     </div>
                                 </td>
                                 <td>
-                                    {projeto.contrato.tiposServico.map(t => (
-                                        <span key={t.tipoServicoId} className="badge-tipo contrato-servico">{t.tipoServico.titulo}</span>
-                                    ))}
+                                    <ServicosContratados tipos={projeto.contrato.tiposServico} />
                                 </td>
                                 <td className="cel-texto">{projeto._count.ordensDeServico}</td>
                                 <td className="col-acoes">

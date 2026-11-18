@@ -12,6 +12,7 @@ import { modeloContratoBuscarTodos, ModeloContratoResumo } from '../../../servic
 import type { ContextoClienteImovel, ResultadoImovelModal } from '../../imovel/imovel.form';
 import { salvarImovel } from '../../imovel/imovel.salvar';
 import { ClienteSelecionado, clienteParaSelecao, resumoParaSelecao } from '../../ordemServico/clienteSelecionado';
+import { alternarFilho as marcarFilho, alternarPai as marcarPai, montarArvoreTipos, type NoTipo } from '../contrato.arvore';
 import { ContratoForm, formDoContrato, formInicial, paraPayload, sugerirModelo, validarContrato } from '../contrato.form';
 
 /** Modelos são poucos: o formulário carrega até este limite */
@@ -85,11 +86,13 @@ export function useContratoForm(id: number | null, onSalvo: (contratoId: number)
         setForm(atual => ({ ...atual, modeloContratoId: valor }));
     };
 
-    const alternarTipo = (tipoId: number) =>
+    /** Checklist em árvore (ADR 012): cada pai com os filhos ativos */
+    const arvore = montarArvoreTipos(tipos);
+
+    /** Troca os tipos marcados e, enquanto o usuário não escolheu o modelo, o modelo sugerido */
+    const marcarTipos = (mudar: (marcados: number[]) => number[]) =>
         setForm(atual => {
-            const tiposServicoIds = atual.tiposServicoIds.includes(tipoId)
-                ? atual.tiposServicoIds.filter(t => t !== tipoId)
-                : [...atual.tiposServicoIds, tipoId];
+            const tiposServicoIds = mudar(atual.tiposServicoIds);
             const sugerido = sugerirModelo(tiposServicoIds, modelos);
             return {
                 ...atual,
@@ -151,6 +154,8 @@ export function useContratoForm(id: number | null, onSalvo: (contratoId: number)
     return {
         tipos, modelos, form, cliente, assinado, modeloEscolhido, carregando, erroCarregamento, recarregar: carregar,
         salvando, erro, fecharErro: () => setErro(null), aviso, fecharAviso: () => setAviso(null),
-        selecionarCliente, alterar, escolherModelo, alternarTipo, contextoImovel, cadastrarImovel, submit,
+        selecionarCliente, alterar, escolherModelo, contextoImovel, cadastrarImovel, submit, arvore,
+        alternarPai: (no: NoTipo) => marcarTipos(marcados => marcarPai(marcados, no, arvore)),
+        alternarFilho: (id: number) => marcarTipos(marcados => marcarFilho(marcados, id)),
     };
 }

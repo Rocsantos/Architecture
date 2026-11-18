@@ -12,7 +12,7 @@ export interface ContratoForm {
     /** Empresa contratante. Vazio: em nome da pessoa física do cliente (ADR 010) */
     pjId: string;
     modeloContratoId: string;
-    /** Na ordem em que foram marcados: o primeiro define o modelo sugerido */
+    /** Pais e filhos marcados no checklist (ADR 012), na ordem em que foram marcados: o primeiro define o modelo sugerido */
     tiposServicoIds: number[];
     observacao: string;
 }
@@ -49,7 +49,7 @@ export function validarContrato(form: ContratoForm, cliente: ClienteSelecionado 
     if (!form.imovelId) {
         return cliente.imoveis.length
             ? 'Escolha o imóvel do contrato.'
-            : 'O cliente não tem imóvel cadastrado. Cadastre o endereço do imóvel na ficha do cliente.';
+            : 'O cliente não tem imóvel cadastrado. Use "+ Novo imóvel" para cadastrar.';
     }
     if (!form.pjId && !cliente.pessoaFisica) return 'O cliente não tem pessoa física: escolha a empresa contratante.';
     const empresa = cliente.empresas.find(e => String(e.id) === form.pjId);

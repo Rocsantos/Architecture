@@ -18,6 +18,7 @@ import { OsTabela } from '../ordemServico/components/OsTabela';
 import { useCatalogosVisao } from '../ordemServico/hooks/useCatalogosVisao';
 import { FILTROS_VAZIOS, FiltrosVisao, passaNosFiltros } from '../ordemServico/os.visao';
 import { ROUTE_PATHS } from '../../routes/paths';
+import { ServicosContratados } from '../contrato/components/ServicosContratados';
 
 interface DetalheProjetoProps {
     onNavigate?: (view: string) => void;
@@ -127,9 +128,7 @@ export const DetalheProjeto: React.FC<DetalheProjetoProps> = ({ onNavigate }) =>
                         <div className="form-span-2"><strong>Imóvel:</strong> {descreverImovel(contrato.imovel)}</div>
                         <div className="form-span-2">
                             <strong>Serviços:</strong>{' '}
-                            {contrato.tiposServico.map(t => (
-                                <span key={t.tipoServicoId} className="badge-tipo contrato-servico">{t.tipoServico.titulo}</span>
-                            ))}
+                            <ServicosContratados tipos={contrato.tiposServico} detalhado />
                         </div>
                         <div><strong>Criado em:</strong> {formatarDataBR(projeto.criadoEm)}</div>
                         <div><strong>OS concluídas:</strong> {concluidas} de {ordensDeServico.length}</div>

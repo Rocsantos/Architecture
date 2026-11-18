@@ -4,6 +4,7 @@ import { Prisma } from '@prisma/client';
 import { ArrayNotEmpty, IsArray, IsDateString, IsInt, IsNotEmpty, IsOptional, IsString, MaxLength } from 'class-validator';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { hashDoTexto, mesclar, valoresMesclagem } from '../mesclagem.js';
+import { retratoDoContrato } from '../retrato.js';
 import { TAMANHO_MAXIMO_TEXTO, validarCampos } from '../modeloContrato/modeloContrato.service.js';
 import { CLIENTE_RESUMO } from '../../pessoas/cliente/cliente.service.js';
 import { IMOVEL_RESUMO, validarImovelDoCliente } from '../../projeto/imovel/imovel.service.js';
@@ -119,12 +120,20 @@ const INCLUDE_LISTA = {
     imovel: IMOVEL_RESUMO,
     modelo: { select: { id: true, titulo: true, tipoServicoId: true } },
     situacao: true,
-    tiposServico: { include: { tipoServico: { select: { id: true, titulo: true } } } },
+    // Os pais de cada tipo, para a tela agrupar os filhos marcados (ADR 012)
+    tiposServico: { include: { tipoServico: { select: { id: true, titulo: true, referentes: { select: { servicoPaiId: true } } } } } },
     _count: { select: { versoes: true, aditivos: true } },
 } satisfies Prisma.ContratoInclude;
 
-const INCLUDE_VERSAO = { criadoPor: AUTOR, documento: DOCUMENTO_RESUMO, documentoAssinado: DOCUMENTO_RESUMO } satisfies Prisma.VersaoContratoInclude;
-const INCLUDE_ADITIVO = { criadoPor: AUTOR, documento: DOCUMENTO_RESUMO, documentoAssinado: DOCUMENTO_RESUMO } satisfies Prisma.AditivoContratoInclude;
+/** Dados do cadastro gravados no selo (ADR 012), com os tipos na ordem da árvore */
+const RETRATO = { include: { tiposServico: { orderBy: { ordem: 'asc' } } } } satisfies Prisma.RetratoContratoDefaultArgs;
+
+const INCLUDE_VERSAO = {
+    criadoPor: AUTOR, documento: DOCUMENTO_RESUMO, documentoAssinado: DOCUMENTO_RESUMO, retrato: RETRATO,
+} satisfies Prisma.VersaoContratoInclude;
+const INCLUDE_ADITIVO = {
+    criadoPor: AUTOR, documento: DOCUMENTO_RESUMO, documentoAssinado: DOCUMENTO_RESUMO, retrato: RETRATO,
+} satisfies Prisma.AditivoContratoInclude;
 
 const INCLUDE_CONTRATO = {
     ...INCLUDE_LISTA,
@@ -133,12 +142,19 @@ const INCLUDE_CONTRATO = {
     aditivos: { include: INCLUDE_ADITIVO, orderBy: { numero: 'desc' } },
 } satisfies Prisma.ContratoInclude;
 
-/** Tudo o que os campos de mesclagem leem */
+/** Tudo o que os campos de mesclagem e o retrato do selo leem */
 const INCLUDE_MESCLAGEM = {
     cliente: { include: { pf: { include: { rg: true, estadocivil: true } } } },
     pj: { include: { representante: { include: { rg: true, estadocivil: true } } } },
-    imovel: IMOVEL_RESUMO,
-    tiposServico: { include: { tipoServico: true } },
+    imovel: {
+        include: {
+            tipo: true,
+            proprietarioPf: { select: { nome: true, cpf: true } },
+            proprietarioPj: { select: { razaoSocial: true, cnpj: true } },
+            proprietarioMeioContato: true,
+        },
+    },
+    tiposServico: { include: { tipoServico: { include: { referentes: { select: { servicoPaiId: true } } } } } },
     modelo: true,
     situacao: true,
 } satisfies Prisma.ContratoInclude;
@@ -284,7 +300,7 @@ export class ContratoService {
         }
     }
 
-    /** Sela uma versão nova: mescla o texto, grava o hash e passa o contrato a "aguardando assinatura". */
+    /** Sela uma versão nova: mescla o texto, grava o hash e o retrato do cadastro e passa o contrato a "aguardando assinatura". */
     async contratoCadastrarVersao(id: number, data: IVersaoContrato, usuarioId: string) {
         try {
             const contrato = await this.buscarParaMesclagem(id);
@@ -298,6 +314,7 @@ export class ContratoService {
 
             return await this.prisma.$transaction(async (tx) => {
                 const ultima = await tx.versaoContrato.aggregate({ where: { contratoId: id }, _max: { numero: true } });
+                const retrato = await tx.retratoContrato.create({ data: retratoDoContrato(contrato), select: { id: true } });
                 const versao = await tx.versaoContrato.create({
                     data: {
                         contratoId: id,
@@ -305,6 +322,7 @@ export class ContratoService {
                         texto,
                         hash: hashDoTexto(texto),
                         criadoPorId: usuarioId,
+                        retratoId: retrato.id,
                     },
                     include: INCLUDE_VERSAO,
                 });
@@ -386,6 +404,7 @@ export class ContratoService {
 
             return await this.prisma.$transaction(async (tx) => {
                 const ultimo = await tx.aditivoContrato.aggregate({ where: { contratoId: id }, _max: { numero: true } });
+                const retrato = await tx.retratoContrato.create({ data: retratoDoContrato(contrato), select: { id: true } });
                 return tx.aditivoContrato.create({
                     data: {
                         contratoId: id,
@@ -394,6 +413,7 @@ export class ContratoService {
                         texto,
                         hash: hashDoTexto(texto),
                         criadoPorId: usuarioId,
+                        retratoId: retrato.id,
                     },
                     include: INCLUDE_ADITIVO,
                 });

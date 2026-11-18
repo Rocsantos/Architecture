@@ -1,0 +1,64 @@
+/// Retrato do cadastro no momento em que uma versão ou um aditivo é selado (ADR 012).
+/// Não muda depois de criado: guarda o contrato mesmo que cliente, imóvel ou tipo de serviço mudem ou sejam desativados.
+model RetratoContrato {
+  id                      Int      @id @default(autoincrement()) @db.Int
+  /// Empresa contratante ou, sem ela, a pessoa física do cliente
+  contratanteNome         String   @db.VarChar(255)
+  /// CNPJ ou CPF, só dígitos
+  contratanteDocumento    String   @db.VarChar(14)
+  /// RG com órgão e UF. Vazio no contrato em nome de empresa
+  contratanteRg           String?  @db.VarChar(40)
+  contratanteEstadoCivil  String?  @db.VarChar(20)
+  contratanteEmail        String?  @db.VarChar(255)
+  contratanteTelefone     String?  @db.VarChar(16)
+  /// Representante legal, só no contrato em nome de empresa
+  representanteNome       String?  @db.VarChar(255)
+  representanteCpf        String?  @db.VarChar(14)
+  representanteRg         String?  @db.VarChar(40)
+  representanteCargo      String?  @db.VarChar(100)
+  imovelCep               String   @db.Char(8)
+  imovelEstado            String   @db.Char(2)
+  imovelCidade            String   @db.VarChar(255)
+  imovelBairro            String   @db.VarChar(255)
+  imovelLogradouro        String   @db.VarChar(255)
+  imovelNumero            String   @db.VarChar(10)
+  imovelComplemento       String?  @db.VarChar(255)
+  imovelTipo              String?  @db.VarChar(31)
+  /// Em m²
+  imovelAreaTotal         Decimal? @db.Decimal(10, 2)
+  imovelAreaUtil          Decimal? @db.Decimal(10, 2)
+  /// Nome ou razão social do proprietário do imóvel
+  proprietarioNome        String?  @db.VarChar(255)
+  /// CPF ou CNPJ do proprietário, só dígitos
+  proprietarioDocumento   String?  @db.VarChar(14)
+  /// Nome do canal (MeioContato) no momento do selo
+  proprietarioMeioContato String?  @db.VarChar(31)
+  proprietarioContato     String?  @db.VarChar(255)
+  criadoEm                DateTime @default(now())
+
+  tiposServico RetratoTipoServico[] @relation("RETRATOTIPOSERVICO_RETRATO_FK")
+  versao       VersaoContrato?      @relation("VERSAOCONTRATO_RETRATO_FK")
+  aditivo      AditivoContrato?     @relation("ADITIVOCONTRATO_RETRATO_FK")
+
+  @@map("RetratoContrato")
+}
+
+/// Tipo de serviço contratado como estava ao selar, na ordem da árvore do checklist
+model RetratoTipoServico {
+  id                Int     @id @default(autoincrement()) @db.Int
+  retratoContratoId Int     @db.Int
+  /// Tipo do catálogo de onde veio a cópia
+  tipoServicoId     Int     @db.Int
+  titulo            String  @db.VarChar(100)
+  descricao         String  @db.VarChar(255)
+  /// Título do tipo pai marcado no contrato. Vazio: tipo pai ou sem pai marcado
+  grupo             String? @db.VarChar(100)
+  /// Posição na árvore: cada pai seguido dos filhos marcados
+  ordem             Int     @db.Int
+
+  retrato     RetratoContrato @relation("RETRATOTIPOSERVICO_RETRATO_FK", fields: [retratoContratoId], references: [id])
+  tipoServico TipoServico     @relation("RETRATOTIPOSERVICO_TIPOSERVICO_FK", fields: [tipoServicoId], references: [id])
+
+  @@unique([retratoContratoId, tipoServicoId])
+  @@map("RetratoTipoServico")
+}
