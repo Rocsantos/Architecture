@@ -2,13 +2,22 @@ import { BadRequestException, ConflictException, ForbiddenException, Injectable,
 import { ApiProperty, ApiPropertyOptional, PartialType } from '@nestjs/swagger';
 import { Prisma } from '@prisma/client';
 import { Type } from 'class-transformer';
-import { IsArray, IsBoolean, IsDateString, IsInt, IsNotEmpty, IsOptional, IsString, IsUUID, MaxLength, ValidateNested } from 'class-validator';
-import { cargoPermite, ENTIDADE } from '../../auth/permissao.guard.js';
+import { IsArray, IsBoolean, IsDateString, IsIn, IsInt, IsNotEmpty, IsOptional, IsString, IsUUID, MaxLength, ValidateNested } from 'class-validator';
+import { CARGO_ADMIN, cargoPermite, ENTIDADE } from '../../auth/permissao.guard.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { hojeNoEscritorio } from '../../utils/datas.js';
 import { CATEGORIA_SITUACAO } from '../situacao/situacao.service.js';
 import { CLIENTE_RESUMO } from '../../pessoas/cliente/cliente.service.js';
 import { IMOVEL_RESUMO, validarImovelDoCliente } from '../imovel/imovel.service.js';
+
+/** Códigos de `CategoriaDocumentoOS`, populada no seed (ADR 014) */
+export const CATEGORIA_DOCUMENTO_OS = {
+    ENTRADA: 'ENTRADA',
+    SAIDA: 'SAIDA',
+    REVISAO: 'REVISAO',
+} as const;
+
+type CodigoCategoriaDocumento = (typeof CATEGORIA_DOCUMENTO_OS)[keyof typeof CATEGORIA_DOCUMENTO_OS];
 
 export class IServicoOS {
     @ApiPropertyOptional({ description: 'ID do serviço já vinculado (informar na edição para manter o item)', example: 1 })
@@ -67,6 +76,11 @@ export class IOrdemDeServico {
     @IsOptional()
     @IsInt()
     linhaDoTempoId?: number | null;
+
+    @ApiPropertyOptional({ description: 'Só o ADMIN muda: a OS só conclui com algum documento anexado', default: false })
+    @IsOptional()
+    @IsBoolean()
+    exigeDocumento?: boolean;
 
     @ApiProperty({ description: 'Título da ordem de serviço', example: 'Projeto residencial - Casa Silva' })
     @IsString()
@@ -175,6 +189,36 @@ export function filtroDaOS(filtros: IOrdemDeServicoFiltro): Prisma.OrdemDeServic
     };
 }
 
+/** Documento já gravado pelo desktop na pasta do projeto, para ligar à OS (ADR 014) */
+export class IDocumentoOS {
+    @ApiProperty({ description: 'Descrição ou nome do documento', example: 'Planta baixa revisada' })
+    @IsString()
+    @IsNotEmpty()
+    @MaxLength(255)
+    descricao!: string;
+
+    @ApiProperty({
+        description: 'Caminho gravado pelo desktop',
+        example: String.raw`\\servidor\Clientes\42 - Maria\Servicos\12 - Reforma\OS57_SAIDA_1731000000000_planta.pdf`,
+    })
+    @IsString()
+    @IsNotEmpty()
+    @MaxLength(255)
+    localizado!: string;
+
+    @ApiProperty({ description: 'Entrada (insumo), saída (entrega) ou revisão (só o revisor)', enum: Object.values(CATEGORIA_DOCUMENTO_OS), example: 'SAIDA' })
+    @IsIn(Object.values(CATEGORIA_DOCUMENTO_OS))
+    categoria!: CodigoCategoriaDocumento;
+}
+
+export class IDevolucaoDocumento {
+    @ApiPropertyOptional({ description: 'O que o responsável precisa mudar no documento', example: 'Corrigir as cotas da cozinha.' })
+    @IsOptional()
+    @IsString()
+    @MaxLength(500)
+    observacao?: string;
+}
+
 export class ITagsOS {
     @ApiProperty({ description: 'IDs das tags ativas da OS. A lista substitui as tags atuais', example: [1, 3], type: [Number] })
     @IsArray()
@@ -219,7 +263,8 @@ export const INCLUDE_OS = {
 
 const INCLUDE_OS_COMPLETA = {
     ...INCLUDE_OS,
-    documentos: { include: { documento: true } },
+    // Documentos com a categoria e quem anexou (ADR 014)
+    documentos: { include: { documento: true, categoria: true, enviadoPor: USUARIO_RESUMO }, orderBy: { criadoEm: 'asc' } },
     historicoSituacao: {
         include: { usuario: USUARIO_RESUMO, situacaoAnterior: true, situacaoNova: true },
         orderBy: { id: 'desc' },
@@ -329,8 +374,10 @@ export class OrdemDeServicoService {
         }
     }
 
-    async ordemDeServicoCadastrar(data: IOrdemDeServico) {
+    /** `usuarioId`: o usuário logado. Só o ADMIN cria a OS já com a trava de documento */
+    async ordemDeServicoCadastrar(data: IOrdemDeServico, usuarioId?: string) {
         try {
+            if (data.exigeDocumento) await this.exigirAdmin(usuarioId);
             const projeto = await this.buscarProjeto(this.prisma, data.projetoId);
             return await this.prisma.$transaction(async (tx) => {
                 const id = await this.ordemDeServicoCriarNoProjeto(tx, projeto, data);
@@ -373,6 +420,7 @@ export class OrdemDeServicoService {
                     revisorId: data.revisorId,
                     situacaoId: data.situacaoId ?? null,
                     linhaDoTempoId: data.linhaDoTempoId ?? null,
+                    exigeDocumento: data.exigeDocumento ?? false,
                     titulo: data.titulo,
                     descricao: data.descricao,
                     ativo: data.ativo ?? true,
@@ -392,10 +440,13 @@ export class OrdemDeServicoService {
         }
     }
 
-    async ordemDeServicoAtualizar(id: number, data: IOrdemDeServicoParcial) {
+    /** `usuarioId`: o usuário logado. Só o ADMIN muda a trava de documento */
+    async ordemDeServicoAtualizar(id: number, data: IOrdemDeServicoParcial, usuarioId?: string) {
         try {
             return await this.prisma.$transaction(async (tx) => {
                 const atual = await this.ordemDeServicoBuscarPorId(id, tx);
+                const mudaTrava = data.exigeDocumento !== undefined && data.exigeDocumento !== atual.exigeDocumento;
+                if (mudaTrava) await this.exigirAdmin(usuarioId, tx);
 
                 if (data.situacaoId !== undefined && data.situacaoId !== atual.situacaoId) {
                     throw new BadRequestException(SITUACAO_PELA_ROTA);
@@ -450,6 +501,7 @@ export class OrdemDeServicoService {
                         ...(data.descricao !== undefined && { descricao: data.descricao }),
                         ...(data.ativo !== undefined && { ativo: data.ativo }),
                         ...(data.linhaDoTempoId !== undefined && { linhaDoTempoId: data.linhaDoTempoId }),
+                        ...(mudaTrava && { exigeDocumento: data.exigeDocumento }),
                         ...(data.dataPrazo && { dataPrazo: new Date(data.dataPrazo) }),
                         ...(data.dataInicio !== undefined && { dataInicio: paraData(data.dataInicio) }),
                         ...(data.dataRecebido !== undefined && { dataRecebido: paraData(data.dataRecebido) }),
@@ -498,6 +550,10 @@ export class OrdemDeServicoService {
                 if (!revisor) throw new ForbiddenException('Só o revisor da OS pode concluí-la.');
                 if (de !== CATEGORIA_SITUACAO.EM_REVISAO && de !== CATEGORIA_SITUACAO.CONCLUIDA) {
                     throw new ConflictException('A OS precisa estar em revisão para ser concluída.');
+                }
+                // Trava definida pelo ADMIN (ADR 014): vale qualquer documento anexado
+                if (os.exigeDocumento && os.documentos.length === 0) {
+                    throw new ConflictException('Esta OS só pode ser concluída com algum documento anexado.');
                 }
             }
             if (de === CATEGORIA_SITUACAO.CONCLUIDA && para !== CATEGORIA_SITUACAO.CONCLUIDA && !revisor) {
@@ -569,6 +625,79 @@ export class OrdemDeServicoService {
     }
 
     /** Regra por registro: responsável ou revisor da OS, ou cargo com Editar em OS. */
+    /**
+     * Liga à OS um documento que o desktop já gravou na pasta do projeto (ADR 014).
+     * Entrada e saída: quem cria documentos. Revisão: só o revisor da OS.
+     */
+    async ordemDeServicoCadastrarDocumento(id: number, data: IDocumentoOS, usuarioId: string) {
+        try {
+            const os = await this.ordemDeServicoBuscarPorId(id);
+            if (!os.ativo) throw new ConflictException('A OS está desativada.');
+            if (data.categoria === CATEGORIA_DOCUMENTO_OS.REVISAO && os.revisorId !== usuarioId) {
+                throw new ForbiddenException('Só o revisor da OS anexa documentos de revisão.');
+            }
+            const categoria = await this.buscarCategoriaDocumento(data.categoria);
+            return await this.prisma.$transaction(async (tx) => {
+                const documento = await tx.documento.create({
+                    data: { descricao: data.descricao.trim(), localizado: data.localizado },
+                    select: { id: true },
+                });
+                await tx.documentoOS.create({
+                    data: { ordemDeServicoId: id, documentoId: documento.id, categoriaId: categoria.id, enviadoPorId: usuarioId },
+                });
+                return this.ordemDeServicoBuscarPorId(id, tx);
+            });
+        } catch (erro) {
+            throw erro;
+        }
+    }
+
+    /**
+     * O revisor devolve um documento da OS como revisão, com a observação do que mudar (ADR 014).
+     * O mesmo documento passa à categoria Revisão; o responsável anexa a versão nova.
+     */
+    async ordemDeServicoDevolverDocumento(id: number, documentoId: number, data: IDevolucaoDocumento, usuarioId: string) {
+        try {
+            const os = await this.ordemDeServicoBuscarPorId(id);
+            if (os.revisorId !== usuarioId) {
+                throw new ForbiddenException('Só o revisor da OS devolve documentos como revisão.');
+            }
+            const vinculo = os.documentos.find(d => d.documentoId === documentoId);
+            if (!vinculo) {
+                throw new NotFoundException(`Documento ${documentoId} não encontrado na OS ${id}.`);
+            }
+            if (vinculo.categoria.codigo === CATEGORIA_DOCUMENTO_OS.REVISAO) {
+                throw new ConflictException('O documento já está em revisão.');
+            }
+            const revisao = await this.buscarCategoriaDocumento(CATEGORIA_DOCUMENTO_OS.REVISAO);
+            await this.prisma.documentoOS.update({
+                where: { ordemDeServicoId_documentoId: { ordemDeServicoId: id, documentoId } },
+                data: { categoriaId: revisao.id, observacao: data.observacao?.trim() || null },
+            });
+            return await this.ordemDeServicoBuscarPorId(id);
+        } catch (erro) {
+            throw erro;
+        }
+    }
+
+    private async buscarCategoriaDocumento(codigo: CodigoCategoriaDocumento) {
+        const categoria = await this.prisma.categoriaDocumentoOS.findUnique({ where: { codigo } });
+        if (!categoria) {
+            throw new NotFoundException(`Categoria de documento ${codigo} não encontrada. Rode o seed.`);
+        }
+        return categoria;
+    }
+
+    /** Só o cargo ADMIN, ativo, define a trava de documento da OS */
+    private async exigirAdmin(usuarioId: string | undefined, client: Prisma.TransactionClient = this.prisma) {
+        const usuario = usuarioId
+            ? await client.usuario.findUnique({ where: { id: usuarioId }, select: { ativo: true, cargo: { select: { nome: true } } } })
+            : null;
+        if (!usuario?.ativo || usuario.cargo?.nome !== CARGO_ADMIN) {
+            throw new ForbiddenException('Só o ADMIN define se a OS exige documento para ser concluída.');
+        }
+    }
+
     private async exigirParticipacao(os: { responsavelId: string; revisorId: string }, usuarioId: string) {
         if (os.responsavelId === usuarioId || os.revisorId === usuarioId) return;
         if (await cargoPermite(this.prisma, usuarioId, ENTIDADE.OS, 'editar')) return;

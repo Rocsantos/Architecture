@@ -6,7 +6,7 @@ import { categoriaDaOs, OrdemServicoResponse } from '../../services/ordensServic
 
 type OsDaRegra = Pick<OrdemServicoResponse, 'situacao' | 'situacaoId' | 'responsavelId' | 'revisorId'>;
 
-/** Responsável, revisor ou quem tem Editar em OS muda a situação e o checklist */
+/** Responsável, revisor ou quem tem Editar em OS muda a situação e as tags */
 export const participaDaOs = (os: OsDaRegra, usuarioId: string | undefined, podeEditarOs: boolean) =>
     podeEditarOs || (Boolean(usuarioId) && (os.responsavelId === usuarioId || os.revisorId === usuarioId));
 

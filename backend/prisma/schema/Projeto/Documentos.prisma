@@ -42,15 +42,37 @@ model DocumentoImovel {
   @@map("DocumentoImovel")
 }
 
+/// Documento da OS com a categoria (ADR 014): entrada (insumo do trabalho), saída (entrega) ou revisão.
+/// O revisor devolve um documento como revisão, com a observação do que mudar.
 model DocumentoOS {
-  ordemDeServicoId Int @db.Int
-  documentoId      Int @db.Int
+  ordemDeServicoId Int       @db.Int
+  documentoId      Int       @db.Int
+  categoriaId      Int       @db.Int
+  /// Quem anexou o arquivo
+  enviadoPorId     String?   @db.VarChar(36)
+  /// Nota do revisor ao devolver o documento como revisão
+  observacao       String?   @db.VarChar(500)
+  criadoEm         DateTime  @default(now())
+  atualizadoEm     DateTime? @updatedAt
 
-  ordemDeServico OrdemDeServico @relation("OS_DOC_FK", fields: [ordemDeServicoId], references: [id])
-  documento      Documento      @relation("DOC_OS_FK", fields: [documentoId], references: [id])
+  ordemDeServico OrdemDeServico       @relation("OS_DOC_FK", fields: [ordemDeServicoId], references: [id])
+  documento      Documento            @relation("DOC_OS_FK", fields: [documentoId], references: [id])
+  categoria      CategoriaDocumentoOS @relation("DOCUMENTOOS_CATEGORIA_FK", fields: [categoriaId], references: [id])
+  enviadoPor     Usuario?             @relation("DOCUMENTOOS_USUARIO_FK", fields: [enviadoPorId], references: [id])
 
   @@id([ordemDeServicoId, documentoId])
   @@map("DocumentoOS")
+}
+
+/// Tabela de apoio populada no seed: ENTRADA, SAIDA e REVISAO (ADR 014)
+model CategoriaDocumentoOS {
+  id     Int    @id @default(autoincrement()) @db.Int
+  codigo String @unique @db.VarChar(31)
+  nome   String @db.VarChar(63)
+
+  documentos DocumentoOS[] @relation("DOCUMENTOOS_CATEGORIA_FK")
+
+  @@map("CategoriaDocumentoOS")
 }
 
 model DocumentoPF {

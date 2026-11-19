@@ -1,6 +1,6 @@
 # ADR 012 — Retrato do cadastro no selo e checklist de tipos em árvore
 
-**Status:** Proposto · **Data:** 2026-11-18
+**Status:** Aceito · **Data:** 2026-11-18
 
 ## Contexto
 A Fase 2 do `PLANO_EXECUÇÃO.md` pede que o contrato guarde dados redundantes de cliente, imóvel e tipos de serviço, para continuar histórico se o cadastro mudar ou for excluído. Pede também que os tipos contratados venham de um checklist em árvore, com os filhos agrupados pelo tipo pai, definidos desde a criação do contrato.

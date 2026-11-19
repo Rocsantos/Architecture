@@ -13,7 +13,7 @@ import { formatarDataBR } from '../../utils/formatters';
 import { descreverImovel } from '../ordemServico/clienteSelecionado';
 import { FiltrosOs } from '../ordemServico/components/FiltrosOs';
 import { GanttOs } from '../ordemServico/components/GanttOs';
-import { OsDetalhesModal } from '../ordemServico/components/OsDetalhesModal';
+import { OsModal } from '../ordemServico/components/OsModal';
 import { OsTabela } from '../ordemServico/components/OsTabela';
 import { useCatalogosVisao } from '../ordemServico/hooks/useCatalogosVisao';
 import { FILTROS_VAZIOS, FiltrosVisao, passaNosFiltros } from '../ordemServico/os.visao';
@@ -36,7 +36,10 @@ export const DetalheProjeto: React.FC<DetalheProjetoProps> = ({ onNavigate }) =>
     const [carregando, setCarregando] = useState(true);
     const [erro, setErro] = useState<string | null>(null);
     const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
-    const [osDetalhes, setOsDetalhes] = useState<OrdemServicoResponse | null>(null);
+    /** OS aberta na modal: existente (`osId`) ou nova no projeto, talvez numa etapa */
+    const [osAberta, setOsAberta] = useState<{ osId?: number; linhaDoTempoId?: number | null } | null>(null);
+    /** Muda quando uma OS muda, para a linha do tempo recarregar as OS dos cards */
+    const [versaoLinha, setVersaoLinha] = useState(0);
     const [osParaDesativar, setOsParaDesativar] = useState<OrdemServicoResponse | null>(null);
     const [desativarProjeto, setDesativarProjeto] = useState(false);
     const [processando, setProcessando] = useState(false);
@@ -59,7 +62,7 @@ export const DetalheProjeto: React.FC<DetalheProjetoProps> = ({ onNavigate }) =>
         carregar();
     }, [carregar]);
 
-    const editarOs = (os: OrdemServicoResponse) => onNavigate?.(montarCaminho('editar-os', { id: os.id }));
+    const abrirOs = (os: OrdemServicoResponse) => setOsAberta({ osId: os.id });
 
     const confirmarDesativarOs = async () => {
         if (!osParaDesativar) return;
@@ -142,14 +145,12 @@ export const DetalheProjeto: React.FC<DetalheProjetoProps> = ({ onNavigate }) =>
                     descricao="Fluxograma do projeto, copiado dos templates na assinatura do contrato. As fases são as colunas, e cada etapa pode ter várias OS."
                 >
                     <LinhaDoTempoProjeto
+                        key={versaoLinha}
                         projetoId={projeto.id}
                         podeEditar={pode(user, 'PROJETO', 'editar')}
                         podeCriarOs={pode(user, 'OS', 'criar')}
-                        onNovaOs={item => onNavigate?.(`${montarCaminho('cadastrar-os', { projetoId: projeto.id })}?linhaDoTempoId=${item.id}`)}
-                        onAbrirOs={osId => {
-                            const os = ordensDeServico.find(o => o.id === osId);
-                            if (os) setOsDetalhes(os);
-                        }}
+                        onNovaOs={item => setOsAberta({ linhaDoTempoId: item.id })}
+                        onAbrirOs={osId => setOsAberta({ osId })}
                     />
                 </SecaoCard>
 
@@ -160,7 +161,7 @@ export const DetalheProjeto: React.FC<DetalheProjetoProps> = ({ onNavigate }) =>
                         <button
                             type="button"
                             className="vital-btn vital-btn-primary"
-                            onClick={() => onNavigate?.(montarCaminho('cadastrar-os', { projetoId: projeto.id }))}
+                            onClick={() => setOsAberta({})}
                         >
                             + Nova OS
                         </button>
@@ -171,8 +172,8 @@ export const DetalheProjeto: React.FC<DetalheProjetoProps> = ({ onNavigate }) =>
                     ) : (
                         <OsTabela
                             ordens={ordensDeServico}
-                            onDetalhes={setOsDetalhes}
-                            onEditar={pode(user, 'OS', 'editar') ? editarOs : undefined}
+                            onDetalhes={abrirOs}
+                            onEditar={pode(user, 'OS', 'editar') ? abrirOs : undefined}
                             onDesativar={pode(user, 'OS', 'excluir') ? setOsParaDesativar : undefined}
                         />
                     )}
@@ -195,16 +196,16 @@ export const DetalheProjeto: React.FC<DetalheProjetoProps> = ({ onNavigate }) =>
                         <FiltrosOs valor={filtrosGantt} onMudar={setFiltrosGantt} situacoes={situacoes} tags={tags} />
                         {ordensDoGantt.length === 0
                             ? <p className="cel-sub">Nenhuma OS do projeto passa nos filtros.</p>
-                            : <GanttOs ordens={ordensDoGantt} onAbrir={setOsDetalhes} />}
+                            : <GanttOs ordens={ordensDoGantt} onAbrir={abrirOs} />}
                     </SecaoCard>
                 )}
 
-                {osDetalhes && (
-                    <OsDetalhesModal
-                        os={osDetalhes}
-                        onFechar={() => setOsDetalhes(null)}
-                        onAlterada={carregar}
-                        onEditar={pode(user, 'OS', 'editar') ? os => { setOsDetalhes(null); editarOs(os); } : undefined}
+                {osAberta && (
+                    <OsModal
+                        osId={osAberta.osId}
+                        novaNoProjeto={osAberta.osId ? undefined : { projetoId: projeto.id, linhaDoTempoId: osAberta.linhaDoTempoId }}
+                        onFechar={() => setOsAberta(null)}
+                        onAlterada={() => { carregar(); setVersaoLinha(v => v + 1); }}
                     />
                 )}
                 {osParaDesativar && (

@@ -133,10 +133,13 @@ export class DocumentoService {
             }
 
             if (data.ordemDeServicoId) {
+                // Pela rota genérica, o documento da OS entra como Entrada. Saída e revisão: POST /os/:id/documentos (ADR 014)
+                const entrada = await tx.categoriaDocumentoOS.findUniqueOrThrow({ where: { codigo: 'ENTRADA' } });
                 await tx.documentoOS.create({
                     data: {
                         ordemDeServicoId: data.ordemDeServicoId,
                         documentoId: doc.id,
+                        categoriaId: entrada.id,
                     },
                 });
             }

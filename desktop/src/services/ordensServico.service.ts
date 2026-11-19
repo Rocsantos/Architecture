@@ -33,6 +33,26 @@ export interface IEtapaDaOs {
 }
 
 /** Vínculo da OS com uma tag ativa (`OSTag`) */
+/** Categorias dos documentos da OS (ADR 014). Revisão: só o revisor anexa ou devolve */
+export type CategoriaDocumentoOS = 'ENTRADA' | 'SAIDA' | 'REVISAO';
+
+export const NOME_CATEGORIA_DOCUMENTO: Record<CategoriaDocumentoOS, string> = {
+    ENTRADA: 'Entrada',
+    SAIDA: 'Saída',
+    REVISAO: 'Revisão',
+};
+
+/** Documento da OS com a categoria, quem anexou e a observação da devolução */
+export interface DocumentoDaOs {
+    documentoId: number;
+    observacao: string | null;
+    criadoEm: string;
+    atualizadoEm: string | null;
+    categoria: { id: number; codigo: CategoriaDocumentoOS; nome: string };
+    enviadoPor: IUsuarioResumo | null;
+    documento: DocumentoRegistrado;
+}
+
 export interface IOSTag {
     id: number;
     tagId: number;
@@ -79,8 +99,10 @@ export interface OrdemServicoResponse {
     servicos: IServicoOS[];
     /** Etapa da linha do tempo do projeto. Nula: OS fora do fluxograma */
     linhaDoTempo: IEtapaDaOs | null;
+    /** Definido pelo ADMIN: só conclui com algum documento anexado (ADR 014) */
+    exigeDocumento: boolean;
     /** Presentes apenas em GET /os/:id */
-    documentos?: { documento: DocumentoRegistrado }[];
+    documentos?: DocumentoDaOs[];
     historicoSituacao?: IHistoricoSituacao[];
 }
 
@@ -108,6 +130,8 @@ export interface OrdemServicoPayload {
     situacaoId?: number | null;
     /** Etapa da linha do tempo do projeto. `null` tira a OS da etapa */
     linhaDoTempoId?: number | null;
+    /** Só o ADMIN muda: a OS só conclui com algum documento (ADR 014) */
+    exigeDocumento?: boolean;
     titulo: string;
     descricao: string | null;
     /** ISO 8601 */
@@ -271,3 +295,20 @@ export async function osAlterarSituacao(id: number, situacaoId: number, ressalva
     return resposta.data;
 }
 
+
+/** Liga à OS um documento já gravado na pasta do projeto. Devolve a OS com os documentos */
+export async function osCadastrarDocumento(
+    id: number, data: { descricao: string; localizado: string; categoria: CategoriaDocumentoOS },
+): Promise<OrdemServicoResponse> {
+    const resposta = await request<RespostaDTO<OrdemServicoResponse>>(`/os/${id}/documentos`, { method: 'POST', body: JSON.stringify(data) });
+    return resposta.data;
+}
+
+/** O revisor devolve o documento como revisão, com a observação do que mudar */
+export async function osDevolverDocumento(id: number, documentoId: number, observacao: string): Promise<OrdemServicoResponse> {
+    const resposta = await request<RespostaDTO<OrdemServicoResponse>>(`/os/${id}/documentos/${documentoId}/revisao`, {
+        method: 'PUT',
+        body: JSON.stringify({ observacao }),
+    });
+    return resposta.data;
+}

@@ -1,6 +1,6 @@
 # ADR 011 — Imóveis com proprietário e vínculo N:N com clientes
 
-**Status:** Proposto · **Data:** 2026-11-18
+**Status:** Aceito · **Data:** 2026-11-18
 
 ## Contexto
 A Fase 1 do `PLANO_EXECUÇÃO.md` pede que o cliente tenha vários imóveis, num vínculo N:N, e que o imóvel tenha endereço, tipo (casa, apartamento, terreno, comercial), área total e útil, datas de criação e atualização, um proprietário opcional (pessoa física ou jurídica, que pode ou não ser o cliente), um meio de contato com o proprietário e os documentos do imóvel e do proprietário.

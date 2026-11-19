@@ -164,10 +164,15 @@ describe('Permissão exigida por rota', () => {
     });
 
     it('os: cada verbo exige a ação correspondente; situação e tags exigem ver e a regra por registro fica na service', () => {
-        const POR_REGISTRO = ['ordemDeServicoAlterarSituacao', 'ordemDeServicoAlterarTags'];
+        const POR_REGISTRO = ['ordemDeServicoAlterarSituacao', 'ordemDeServicoAlterarTags', 'ordemDeServicoDevolverDocumento'];
         const lista = rotas(OrdemDeServicoController);
         expect(lista.map(r => r.nome)).toEqual(expect.arrayContaining(POR_REGISTRO));
         for (const rota of lista) {
+            // Anexar documento à OS é criar documento (ADR 014)
+            if (rota.nome === 'ordemDeServicoCadastrarDocumento') {
+                expect(rota.exigida, rota.nome).toEqual({ entidade: ENTIDADE.DOCUMENTO, acoes: ['criar'] });
+                continue;
+            }
             const esperado = POR_REGISTRO.includes(rota.nome) ? 'ver' : ACAO_POR_METODO[rota.metodo];
             expect(rota.exigida, rota.nome).toEqual({ entidade: ENTIDADE.OS, acoes: [esperado] });
         }

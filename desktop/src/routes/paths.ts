@@ -13,9 +13,6 @@ export const ROUTE_PATHS = {
     servicos: '/servicos',
     'cadastrar-tipo-servico': '/servicos/tipos/cadastrar',
     'listar-os': '/os',
-    // A OS nasce no projeto (ADR 008)
-    'cadastrar-os': '/projetos/:projetoId/os/cadastrar',
-    'editar-os': '/os/:id/editar',
     sincronizacao: '/sincronizacao',
     equipe: '/equipe',
     'cadastrar-usuario': '/equipe/cadastrar',
@@ -44,7 +41,7 @@ export const ROUTE_PATHS = {
 
 export type AppRouteKey = keyof typeof ROUTE_PATHS;
 
-/** Preenche os parâmetros de um caminho (ex.: `montarCaminho('editar-os', { id: 5 })` → `/os/5/editar`) */
+/** Preenche os parâmetros de um caminho (ex.: `montarCaminho('detalhe-projeto', { id: 5 })` → `/projetos/5`) */
 export const montarCaminho = (chave: AppRouteKey, params: Record<string, string | number>): string =>
     ROUTE_PATHS[chave].replace(/:(\w+)/g, (_, nome: string) => encodeURIComponent(String(params[nome] ?? '')));
 

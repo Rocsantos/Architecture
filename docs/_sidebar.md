@@ -14,5 +14,7 @@
   * [011 — Imóveis, Proprietário e Vínculo N:N](architecture/011-imoveis.md)
   * [012 — Retrato do Contrato e Tipos em Árvore](architecture/012-contrato-retrato-e-arvore-de-tipos.md)
   * [013 — Fases, Fluxograma e Linha do Tempo](architecture/013-fases-fluxograma-e-linha-do-tempo.md)
+  * [014 — OS em Modal e Documentos por Categoria](architecture/014-os-em-modal-e-documentos.md)
+  * [015 — Editor Visual do Fluxograma](architecture/015-editor-visual-do-fluxograma.md)
 * Inspiração
   * [Lume (Lumehaus3D)](inspiracao/lumehaus3d.md)

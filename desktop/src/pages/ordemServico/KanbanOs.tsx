@@ -4,7 +4,6 @@ import MainLayout from '../../components/layouts/MainLayout';
 import { Alert } from '../../components/ui/Alert';
 import { CampoTextarea } from '../../components/ui/form/Campos';
 import { Modal } from '../../components/ui/Modal';
-import { montarCaminho } from '../../routes/paths';
 import { useAuth } from '../../services/auth.context';
 import type { ISituacao } from '../../services/catalogos.service';
 import {
@@ -17,7 +16,7 @@ import { pode } from '../../services/permissoes.service';
 import { projetoBuscarTodos } from '../../services/projetos.service';
 import { FiltrosOs } from './components/FiltrosOs';
 import { estiloCor, PrazoBadge, TagsOs } from './components/OsBadges';
-import { OsDetalhesModal } from './components/OsDetalhesModal';
+import { OsModal } from './components/OsModal';
 import { useCatalogosVisao } from './hooks/useCatalogosVisao';
 import { exigeRessalva, participaDaOs, situacoesPermitidas } from './os.situacao';
 import { CLASSE_CATEGORIA, FILTROS_VAZIOS, FiltrosVisao, filtrosParaApi, vencidaAberta } from './os.visao';
@@ -315,11 +314,10 @@ export const KanbanOs: React.FC<KanbanOsProps> = ({ onNavigate }) => {
                 )}
 
                 {osDetalhes && (
-                    <OsDetalhesModal
-                        os={osDetalhes}
+                    <OsModal
+                        osId={osDetalhes.id}
                         onFechar={() => setOsDetalhes(null)}
                         onAlterada={carregar}
-                        onEditar={podeEditarOs ? os => onNavigate?.(montarCaminho('editar-os', { id: os.id })) : undefined}
                     />
                 )}
             </div>

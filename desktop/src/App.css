@@ -3683,13 +3683,28 @@ select {
 }
 
 .fluxo-coluna-titulo {
-    padding: 0.85rem 1rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    height: 52px; /* MEDIDAS.alturaCabecalho: os cards começam logo abaixo */
+    padding: 0 0.75rem 0 1rem;
     border-bottom: 1px solid var(--border-color);
     font-size: 0.85rem;
     font-weight: 700;
     letter-spacing: 0.02em;
     text-transform: uppercase;
     color: var(--text-secondary);
+}
+
+.fluxo-coluna-titulo.is-editando {
+    padding: 0 0.5rem;
+}
+
+.fluxo-coluna-nome {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
 }
 
 .fluxo-card {
@@ -3782,4 +3797,260 @@ select {
     max-width: 320px;
     padding-top: 0.45rem;
     padding-bottom: 0.45rem;
+}
+
+/* ==========================================================================
+   Fluxograma: fases e etapas editadas no próprio quadro (ADR 015)
+   ========================================================================== */
+.fluxo-card-descricao {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    margin-top: 0.25rem;
+    color: var(--text-secondary);
+    font-size: 0.75rem;
+    line-height: 1.3;
+}
+
+.fluxo-coluna-editar {
+    flex-shrink: 0;
+    padding: 0.15rem 0.4rem;
+    border: none;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--text-muted);
+    font-size: 0.95rem;
+    cursor: pointer;
+    opacity: 0.7;
+}
+
+.fluxo-coluna-editar:hover,
+.fluxo-coluna-editar:focus-visible {
+    opacity: 1;
+    color: var(--primary);
+    background: var(--bg-surface-elevated);
+}
+
+.fluxo-campo-nome {
+    position: relative;
+    width: 100%;
+}
+
+.fluxo-campo-nome .vital-input {
+    padding: 0.35rem 0.6rem;
+    font-size: 0.85rem;
+    font-weight: 600;
+    letter-spacing: normal;
+    text-transform: none;
+}
+
+.fluxo-erro {
+    display: block;
+    color: var(--accent-rose);
+    font-size: 0.75rem;
+    font-weight: 500;
+    letter-spacing: normal;
+    text-transform: none;
+    line-height: 1.3;
+}
+
+/* O erro do nome da fase flutua abaixo do campo, sem empurrar os cards */
+.fluxo-campo-nome .fluxo-erro {
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 0;
+    right: 0;
+    z-index: 5;
+    padding: 0.35rem 0.5rem;
+    border: 1px solid var(--accent-rose);
+    border-radius: var(--radius-sm);
+    background: var(--bg-surface-elevated);
+}
+
+.fluxo-vaga {
+    position: absolute;
+}
+
+.fluxo-vaga-botao {
+    width: 100%;
+    padding: 0.6rem;
+    border: 1px dashed var(--border-color);
+    border-radius: var(--radius-md);
+    background: transparent;
+    color: var(--text-secondary);
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.fluxo-vaga-botao:hover,
+.fluxo-vaga-botao:focus-visible {
+    border-color: var(--primary);
+    color: var(--primary);
+    background: var(--bg-surface-elevated);
+}
+
+.fluxo-nova-fase .fluxo-vaga-botao {
+    height: 52px; /* Alinha com o título das colunas */
+}
+
+.fluxo-nova-fase .fluxo-campo-nome {
+    padding: 0.5rem 0;
+}
+
+.fluxo-card.is-editando {
+    height: auto;
+    padding: 0;
+    border: none;
+    background: transparent;
+    overflow: visible;
+    cursor: default;
+}
+
+.fluxo-form-card {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    padding: 0.5rem;
+    border: 1px solid var(--primary);
+    border-radius: var(--radius-md);
+    background: var(--bg-surface-elevated);
+    box-shadow: var(--shadow-md);
+    cursor: default;
+}
+
+.fluxo-form-card .vital-input {
+    padding: 0.4rem 0.6rem;
+    font-size: 0.82rem;
+}
+
+.fluxo-form-card textarea.vital-input {
+    resize: none;
+}
+
+.fluxo-form-acoes {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+}
+
+.fluxo-form-espaco {
+    flex: 1;
+}
+
+/* ==========================================================================
+   OS em modal: abas e documentos por categoria (ADR 014)
+   ========================================================================== */
+.os-abas {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+    margin-bottom: 1rem;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.os-aba {
+    padding: 0.55rem 0.9rem;
+    border: none;
+    border-bottom: 2px solid transparent;
+    background: none;
+    color: var(--text-secondary);
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.os-aba.is-ativa {
+    border-bottom-color: var(--primary);
+    color: var(--text-primary);
+}
+
+.os-fieldset {
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: none;
+}
+
+.os-trava {
+    margin-top: 1rem;
+}
+
+.documentos-os {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 1rem;
+}
+
+.documentos-os-grupo {
+    padding: 0.9rem 1rem;
+    border: 1px solid var(--border-color);
+    border-top: 3px solid var(--primary);
+    border-radius: var(--radius-md);
+    background: var(--bg-surface-elevated);
+}
+
+.documentos-os-grupo.is-saida {
+    border-top-color: var(--accent-emerald);
+}
+
+.documentos-os-grupo.is-revisao {
+    border-top-color: var(--accent-gold);
+}
+
+.documentos-os-cabecalho {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin-bottom: 0.75rem;
+}
+
+.documentos-os-cabecalho h4 {
+    margin: 0;
+    font-size: 0.95rem;
+    color: var(--text-primary);
+}
+
+.documentos-os-lista {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.documento-os {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.2rem;
+    padding-bottom: 0.6rem;
+    border-bottom: 1px dashed var(--border-color);
+}
+
+.documento-os:last-child {
+    border-bottom: none;
+}
+
+.documento-os-nome {
+    padding: 0;
+    border: none;
+    background: none;
+    color: var(--primary);
+    font-weight: 600;
+    text-align: left;
+    word-break: break-all;
+    cursor: pointer;
+}
+
+.documento-os-observacao {
+    margin: 0;
+    color: var(--accent-gold);
+    font-size: 0.82rem;
+}
+
+.documento-os-devolucao {
+    width: 100%;
 }

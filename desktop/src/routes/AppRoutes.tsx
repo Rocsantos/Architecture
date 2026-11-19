@@ -47,7 +47,7 @@ const PaginaRota: React.FC<{ rota: RouteDefinition }> = ({ rota }) => {
     const { navegar } = useAppNavigation();
     const Component = rota.component;
     // A key força remontar ao trocar de rota, mesmo quando duas rotas usam o mesmo
-    // componente (ex.: cadastrar-os → editar-os), evitando reaproveitar estado
+    // componente (ex.: editar-contrato → detalhe-contrato), evitando reaproveitar estado
     return <Component key={rota.key} onNavigate={navegar} />;
 };
 

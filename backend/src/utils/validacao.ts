@@ -21,6 +21,7 @@ const TRADUCOES: Array<[RegExp, (campo: string, m: RegExpMatchArray) => string]>
     [/^must be a number conforming to the specified constraints$/, (c) => `${c} deve ser um número com no máximo 2 casas decimais`],
     [/^must not be less than (\S+)$/, (c, m) => `${c} deve ser no mínimo ${m[1]}`],
     [/^must not be greater than (\S+)$/, (c, m) => `${c} deve ser no máximo ${m[1]}`],
+    [/^must be one of the following values: (.+)$/, (c, m) => `${c} deve ser um destes valores: ${m[1]}`],
 ];
 
 function traduzir(campo: string, propriedade: string, mensagem: string): string {

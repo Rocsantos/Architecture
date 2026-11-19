@@ -1,6 +1,6 @@
 # ADR 013 — Fases, templates em fluxograma e linha do tempo do projeto
 
-**Status:** Proposto · **Data:** 2026-11-19
+**Status:** Aceito · **Data:** 2026-11-19
 
 ## Contexto
 A Fase 3 do `PLANO_EXECUÇÃO.md` pede que o projeto apareça como um fluxograma de cards, editado com arrastar e soltar, e que exista uma página de templates desses fluxogramas para cada tipo de serviço, com e sem os serviços associados. A cópia do template vira a linha do tempo do projeto, gerada depois da assinatura do contrato. Cada etapa da linha do tempo herda o tipo de serviço e a disposição do template, é editável por quem administra o projeto e pode receber ordens de serviço.

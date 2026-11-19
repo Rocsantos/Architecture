@@ -1,13 +1,11 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import MainLayout from '../../components/layouts/MainLayout';
-import { montarCaminho } from '../../routes/paths';
 import { useAuth } from '../../services/auth.context';
 import { LIMITE_VISOES, osBuscarParaVisao, OrdemServicoResponse } from '../../services/ordensServico.service';
-import { pode } from '../../services/permissoes.service';
 import { hojeInputDate, somarDias } from '../../utils/formatters';
 import { FiltrosOs } from './components/FiltrosOs';
 import { GanttOs } from './components/GanttOs';
-import { OsDetalhesModal } from './components/OsDetalhesModal';
+import { OsModal } from './components/OsModal';
 import { useCatalogosVisao } from './hooks/useCatalogosVisao';
 import { FILTROS_VAZIOS, FiltrosVisao, filtrosParaApi, vencidaAberta } from './os.visao';
 
@@ -123,11 +121,10 @@ export const LinhaDoTempoOs: React.FC<LinhaDoTempoOsProps> = ({ onNavigate }) =>
                 <div className="dashboard-panel-card cliente-tabela-card">{renderConteudo()}</div>
 
                 {osDetalhes && (
-                    <OsDetalhesModal
-                        os={osDetalhes}
+                    <OsModal
+                        osId={osDetalhes.id}
                         onFechar={() => setOsDetalhes(null)}
                         onAlterada={carregar}
-                        onEditar={pode(user, 'OS', 'editar') ? os => onNavigate?.(montarCaminho('editar-os', { id: os.id })) : undefined}
                     />
                 )}
             </div>

@@ -15,7 +15,7 @@ const SUBPANEL_AUTO_COLLAPSE_KEY = 'vital_subpanel_auto_collapse';
 const SUBPANEL_GROUPS = {
     clientes: ['clientes', 'cadastrar-cliente', 'listar-cliente', 'editar-cliente', 'leads'],
     servicos: [
-        'servicos', 'cadastrar-tipo-servico', 'listar-os', 'cadastrar-os', 'editar-os', 'etapas',
+        'servicos', 'cadastrar-tipo-servico', 'listar-os', 'etapas',
         'projetos', 'detalhe-projeto', 'editar-projeto', 'fases',
         'linha-do-tempo', 'kanban-os', 'tags',
     ],

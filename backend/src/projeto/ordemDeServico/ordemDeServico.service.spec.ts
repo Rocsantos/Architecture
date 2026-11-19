@@ -23,8 +23,14 @@ const osCom = (situacaoId: number | null, extra: object = {}) => ({
     dataInicio: null,
     dataFinalizacao: null,
     linhaDoTempo: null,
+    ativo: true,
+    exigeDocumento: false,
+    // Documento 70 de saída, anexado pelo responsável (ADR 014)
+    documentos: [{ documentoId: 70, categoria: { codigo: 'SAIDA' } }],
     ...extra,
 });
+
+const CATEGORIA_DOC: Record<string, number> = { ENTRADA: 1, SAIDA: 2, REVISAO: 3 };
 
 const criarPrisma = (os: unknown = osCom(ID.EM_ANDAMENTO), podeEditar = false) => {
     const prisma = {
@@ -36,6 +42,9 @@ const criarPrisma = (os: unknown = osCom(ID.EM_ANDAMENTO), podeEditar = false) =
             update: vi.fn().mockResolvedValue({ id: 5 }),
             groupBy: vi.fn().mockResolvedValue([]),
         },
+        categoriaDocumentoOS: { findUnique: vi.fn().mockImplementation(({ where }) => Promise.resolve({ id: CATEGORIA_DOC[where.codigo] })) },
+        documento: { create: vi.fn().mockResolvedValue({ id: 71 }) },
+        documentoOS: { create: vi.fn(), update: vi.fn() },
         tag: { findMany: vi.fn().mockImplementation(({ where }) => Promise.resolve(where.id.in.map((id: number) => ({ id })))) },
         oSTag: {
             deleteMany: vi.fn(),
@@ -212,6 +221,19 @@ describe('OrdemDeServicoService', () => {
                 .rejects.toBeInstanceOf(ConflictException);
         });
 
+        it('ADR 014: com a trava do ADMIN, a OS sem documento não conclui', async () => {
+            const prisma = criarPrisma(osCom(ID.EM_REVISAO, { exigeDocumento: true, documentos: [] }));
+            await expect(servico(prisma).ordemDeServicoAlterarSituacao(5, { situacaoId: ID.CONCLUIDA }, REVISOR))
+                .rejects.toBeInstanceOf(ConflictException);
+            expect(prisma.ordemDeServico.update).not.toHaveBeenCalled();
+        });
+
+        it('ADR 014: com a trava, qualquer documento anexado libera a conclusão', async () => {
+            const prisma = criarPrisma(osCom(ID.EM_REVISAO, { exigeDocumento: true, documentos: [{ documentoId: 70, categoria: { codigo: 'ENTRADA' } }] }));
+            await servico(prisma).ordemDeServicoAlterarSituacao(5, { situacaoId: ID.CONCLUIDA }, REVISOR);
+            expect(prisma.ordemDeServico.update.mock.calls[0][0].data.situacaoId).toBe(ID.CONCLUIDA);
+        });
+
         it('o revisor conclui da revisão, e a data de finalização é gravada', async () => {
             const prisma = criarPrisma(osCom(ID.EM_REVISAO));
             await servico(prisma).ordemDeServicoAlterarSituacao(5, { situacaoId: ID.CONCLUIDA }, REVISOR);
@@ -249,6 +271,59 @@ describe('OrdemDeServicoService', () => {
             const prisma = criarPrisma(osCom(ID.EM_ANDAMENTO));
             await expect(servico(prisma).ordemDeServicoAlterarSituacao(5, { situacaoId: ID.EM_ANDAMENTO }, RESPONSAVEL))
                 .rejects.toBeInstanceOf(ConflictException);
+        });
+    });
+
+    describe('documentos da OS (ADR 014)', () => {
+        it('anexa um documento de saída com a categoria e quem anexou', async () => {
+            const prisma = criarPrisma();
+            await servico(prisma).ordemDeServicoCadastrarDocumento(5, { descricao: ' Planta ', localizado: 'C:/x.pdf', categoria: 'SAIDA' }, RESPONSAVEL);
+
+            expect(prisma.documento.create).toHaveBeenCalledWith({ data: { descricao: 'Planta', localizado: 'C:/x.pdf' }, select: { id: true } });
+            expect(prisma.documentoOS.create).toHaveBeenCalledWith({
+                data: { ordemDeServicoId: 5, documentoId: 71, categoriaId: CATEGORIA_DOC.SAIDA, enviadoPorId: RESPONSAVEL },
+            });
+        });
+
+        it('documento de revisão só pelo revisor', async () => {
+            const prisma = criarPrisma();
+            await expect(servico(prisma).ordemDeServicoCadastrarDocumento(5, { descricao: 'X', localizado: 'C:/x.pdf', categoria: 'REVISAO' }, RESPONSAVEL))
+                .rejects.toBeInstanceOf(ForbiddenException);
+            await servico(prisma).ordemDeServicoCadastrarDocumento(5, { descricao: 'X', localizado: 'C:/x.pdf', categoria: 'REVISAO' }, REVISOR);
+            expect(prisma.documentoOS.create.mock.calls[0][0].data.categoriaId).toBe(CATEGORIA_DOC.REVISAO);
+        });
+
+        it('o revisor devolve o mesmo documento como revisão, com a observação', async () => {
+            const prisma = criarPrisma();
+            await servico(prisma).ordemDeServicoDevolverDocumento(5, 70, { observacao: ' Corrigir cotas ' }, REVISOR);
+            expect(prisma.documentoOS.update).toHaveBeenCalledWith({
+                where: { ordemDeServicoId_documentoId: { ordemDeServicoId: 5, documentoId: 70 } },
+                data: { categoriaId: CATEGORIA_DOC.REVISAO, observacao: 'Corrigir cotas' },
+            });
+        });
+
+        it('devolução: só o revisor, documento da OS e que ainda não está em revisão', async () => {
+            const prisma = criarPrisma();
+            await expect(servico(prisma).ordemDeServicoDevolverDocumento(5, 70, {}, RESPONSAVEL)).rejects.toBeInstanceOf(ForbiddenException);
+            await expect(servico(prisma).ordemDeServicoDevolverDocumento(5, 99, {}, REVISOR)).rejects.toBeInstanceOf(NotFoundException);
+
+            const emRevisao = criarPrisma(osCom(ID.EM_ANDAMENTO, { documentos: [{ documentoId: 70, categoria: { codigo: 'REVISAO' } }] }));
+            await expect(servico(emRevisao).ordemDeServicoDevolverDocumento(5, 70, {}, REVISOR)).rejects.toBeInstanceOf(ConflictException);
+            expect(prisma.documentoOS.update).not.toHaveBeenCalled();
+        });
+
+        it('só o ADMIN cria a OS com a trava ou muda a trava; repetir o valor atual não exige ADMIN', async () => {
+            const prisma = criarPrisma();
+            await expect(servico(prisma).ordemDeServicoCadastrar({ ...nova, exigeDocumento: true }, RESPONSAVEL))
+                .rejects.toBeInstanceOf(ForbiddenException);
+            await expect(servico(prisma).ordemDeServicoAtualizar(5, { exigeDocumento: true }, RESPONSAVEL))
+                .rejects.toBeInstanceOf(ForbiddenException);
+            await servico(prisma).ordemDeServicoAtualizar(5, { exigeDocumento: false, titulo: 'Novo' }, RESPONSAVEL);
+            expect(prisma.ordemDeServico.update.mock.calls[0][0].data).not.toHaveProperty('exigeDocumento');
+
+            prisma.usuario.findUnique.mockResolvedValue({ ativo: true, cargo: { nome: 'ADMIN', ativo: true, permissoes: [] } });
+            await servico(prisma).ordemDeServicoAtualizar(5, { exigeDocumento: true }, RESPONSAVEL);
+            expect(prisma.ordemDeServico.update.mock.calls[1][0].data.exigeDocumento).toBe(true);
         });
     });
 

@@ -25,6 +25,8 @@ import { responder } from '../../utils/responder.js';
 import ResponseDTO from '../../utils/responseDTO.js';
 import { CATEGORIA_SITUACAO } from '../situacao/situacao.service.js';
 import {
+    IDevolucaoDocumento,
+    IDocumentoOS,
     IOrdemDeServico,
     IOrdemDeServicoParcial,
     ISituacaoOS,
@@ -128,8 +130,40 @@ export class OrdemDeServicoController {
     @ApiResponse({ status: 409, description: 'Tipo de serviço repetido' })
     @RequerPermissao(ENTIDADE.OS, 'criar')
     @Post()
-    async ordemDeServicoCadastrar(@Body() data: IOrdemDeServico) {
-        return responder(HttpStatus.CREATED, 'Ordem de serviço cadastrada.', () => this.ordemDeServicoService.ordemDeServicoCadastrar(data));
+    async ordemDeServicoCadastrar(@Body() data: IOrdemDeServico, @Req() req: RequisicaoAutenticada) {
+        return responder(HttpStatus.CREATED, 'Ordem de serviço cadastrada.', () => this.ordemDeServicoService.ordemDeServicoCadastrar(data, req.user.id));
+    }
+
+    @ApiOperation({ summary: 'Liga à OS um documento já gravado pelo desktop. Revisão: só o revisor' })
+    @ApiParam({ name: 'id', description: 'ID da ordem de serviço' })
+    @ApiBody({ type: IDocumentoOS })
+    @ApiResponse({ status: 201, description: 'Documento anexado; devolve a OS' })
+    @ApiResponse({ status: 403, description: 'Documento de revisão enviado por quem não é o revisor' })
+    @ApiResponse({ status: 404, description: 'OS não encontrada' })
+    @RequerPermissao(ENTIDADE.DOCUMENTO, 'criar')
+    @Post(':id/documentos')
+    async ordemDeServicoCadastrarDocumento(@Param('id', ParseIntPipe) id: number, @Body() data: IDocumentoOS, @Req() req: RequisicaoAutenticada) {
+        return responder(HttpStatus.CREATED, 'Documento anexado.', () => this.ordemDeServicoService.ordemDeServicoCadastrarDocumento(id, data, req.user.id));
+    }
+
+    @ApiOperation({ summary: 'O revisor devolve um documento da OS como revisão, com a observação do que mudar' })
+    @ApiParam({ name: 'id', description: 'ID da ordem de serviço' })
+    @ApiParam({ name: 'documentoId', description: 'ID do documento' })
+    @ApiBody({ type: IDevolucaoDocumento })
+    @ApiResponse({ status: 200, description: 'Documento devolvido; devolve a OS' })
+    @ApiResponse({ status: 403, description: 'Só o revisor devolve' })
+    @ApiResponse({ status: 404, description: 'Documento não encontrado na OS' })
+    @ApiResponse({ status: 409, description: 'O documento já está em revisão' })
+    @RequerPermissao(ENTIDADE.OS, 'ver')
+    @Put(':id/documentos/:documentoId/revisao')
+    async ordemDeServicoDevolverDocumento(
+        @Param('id', ParseIntPipe) id: number,
+        @Param('documentoId', ParseIntPipe) documentoId: number,
+        @Body() data: IDevolucaoDocumento,
+        @Req() req: RequisicaoAutenticada,
+    ) {
+        return responder(HttpStatus.OK, 'Documento devolvido como revisão.', () =>
+            this.ordemDeServicoService.ordemDeServicoDevolverDocumento(id, documentoId, data, req.user.id));
     }
 
     @ApiOperation({ summary: 'Atualiza uma OS. A situação muda por PUT /os/:id/situacao' })
@@ -141,8 +175,8 @@ export class OrdemDeServicoController {
     @ApiResponse({ status: 409, description: 'Imóvel de outro cliente ou tipo de serviço repetido' })
     @RequerPermissao(ENTIDADE.OS, 'editar')
     @Put(':id')
-    async ordemDeServicoAtualizar(@Param('id', ParseIntPipe) id: number, @Body() data: IOrdemDeServicoParcial) {
-        return responder(HttpStatus.OK, 'Ordem de serviço atualizada.', () => this.ordemDeServicoService.ordemDeServicoAtualizar(id, data));
+    async ordemDeServicoAtualizar(@Param('id', ParseIntPipe) id: number, @Body() data: IOrdemDeServicoParcial, @Req() req: RequisicaoAutenticada) {
+        return responder(HttpStatus.OK, 'Ordem de serviço atualizada.', () => this.ordemDeServicoService.ordemDeServicoAtualizar(id, data, req.user.id));
     }
 
     @ApiOperation({ summary: 'Muda a situação. Responsável, revisor ou quem edita OS. Só o revisor conclui, a partir da revisão' })

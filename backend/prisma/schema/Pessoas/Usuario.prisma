@@ -18,6 +18,7 @@ model Usuario {
   versoesContrato     VersaoContrato[]      @relation("VERSAOCONTRATO_USUARIO_FK")
   aditivosContrato    AditivoContrato[]     @relation("ADITIVOCONTRATO_USUARIO_FK")
   historicoSituacaoOS HistoricoSituacaoOS[] @relation("HISTORICOSITUACAO_USUARIO_FK")
+  documentosOS        DocumentoOS[]         @relation("DOCUMENTOOS_USUARIO_FK")
 
   @@map("Usuario")
 }

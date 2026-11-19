@@ -1,5 +1,4 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 import MainLayout from '../../components/layouts/MainLayout';
 import { Alert } from '../../components/ui/Alert';
 import { ConfirmacaoModal } from '../../components/ui/ConfirmacaoModal';
@@ -9,9 +8,8 @@ import { useAuth } from '../../services/auth.context';
 import { pode } from '../../services/permissoes.service';
 import { ISituacao, ITag, situacoesListar, tagsListar } from '../../services/catalogos.service';
 import { osBuscarTodos, osDeletar, OrdemServicoResponse } from '../../services/ordensServico.service';
-import { montarCaminho } from '../../routes/paths';
 import { OsTabela } from './components/OsTabela';
-import { OsDetalhesModal } from './components/OsDetalhesModal';
+import { OsModal } from './components/OsModal';
 import { nomeClienteOs, statusPrazo } from './components/OsBadges';
 
 interface ListarOrdemServicoProps {
@@ -36,7 +34,6 @@ const correspondeBusca = (os: OrdemServicoResponse, termo: string) => {
 };
 
 export const ListarOrdemServico: React.FC<ListarOrdemServicoProps> = ({ onNavigate }) => {
-    const navigate = useNavigate();
     const { user } = useAuth();
     const podeCriar = pode(user, 'OS', 'criar');
     const podeEditar = pode(user, 'OS', 'editar');
@@ -119,7 +116,8 @@ export const ListarOrdemServico: React.FC<ListarOrdemServicoProps> = ({ onNaviga
 
     // A OS nasce no projeto: o cadastro começa pela tela do projeto
     const novaOs = () => onNavigate?.('projetos');
-    const editarOs = (os: OrdemServicoResponse) => navigate(montarCaminho('editar-os', { id: os.id }));
+    // A edição é a mesma modal da ficha (ADR 014)
+    const editarOs = (os: OrdemServicoResponse) => setOsDetalhes(os);
 
     const handleConfirmarDesativacao = async () => {
         if (!osParaDesativar) return;
@@ -302,14 +300,10 @@ export const ListarOrdemServico: React.FC<ListarOrdemServicoProps> = ({ onNaviga
                 </div>
 
                 {osDetalhes && (
-                    <OsDetalhesModal
-                        os={osDetalhes}
+                    <OsModal
+                        osId={osDetalhes.id}
                         onFechar={() => setOsDetalhes(null)}
                         onAlterada={() => carregarOrdens(pagina, situacaoId, tagId)}
-                        onEditar={podeEditar ? os => {
-                            setOsDetalhes(null);
-                            editarOs(os);
-                        } : undefined}
                     />
                 )}
 

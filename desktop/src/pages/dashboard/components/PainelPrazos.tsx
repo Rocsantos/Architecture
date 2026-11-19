@@ -1,12 +1,11 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { montarCaminho } from '../../../routes/paths';
 import { useAuth } from '../../../services/auth.context';
 import { GrupoPrazo, osBuscarPrazos, OrdemServicoResponse, PainelPrazos as DadosPainel } from '../../../services/ordensServico.service';
 import { pode } from '../../../services/permissoes.service';
 import { formatarDataCalendario } from '../../../utils/formatters';
 import { FiltrosOs } from '../../ordemServico/components/FiltrosOs';
 import { SituacaoBadge, TagsOs } from '../../ordemServico/components/OsBadges';
-import { OsDetalhesModal } from '../../ordemServico/components/OsDetalhesModal';
+import { OsModal } from '../../ordemServico/components/OsModal';
 import { useCatalogosVisao } from '../../ordemServico/hooks/useCatalogosVisao';
 import { CLASSE_CATEGORIA, FILTROS_VAZIOS, FiltrosVisao, filtrosParaApi } from '../../ordemServico/os.visao';
 
@@ -205,11 +204,10 @@ export const PainelPrazos: React.FC<PainelPrazosProps> = ({ onNavigate }) => {
             )}
 
             {osDetalhes && (
-                <OsDetalhesModal
-                    os={osDetalhes}
+                <OsModal
+                    osId={osDetalhes.id}
                     onFechar={() => setOsDetalhes(null)}
                     onAlterada={carregar}
-                    onEditar={pode(user, 'OS', 'editar') ? os => onNavigate?.(montarCaminho('editar-os', { id: os.id })) : undefined}
                 />
             )}
         </section>

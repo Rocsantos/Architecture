@@ -65,6 +65,39 @@ export function nomePastaCliente(clienteId: number, nomeCliente: string): string
 }
 
 /**
+ * Grava o arquivo em `<base>\<id> - <cliente>\<subpastas...>\<nomeArquivo>` pelo comando Rust e devolve o caminho.
+ * O diretório base é o definido pelo administrador em Configurações, consultado a cada envio.
+ */
+async function gravarNaRede(file: File, pasta: { clienteId: number; nomeCliente: string }, subpastas: string[], nomeArquivo: string) {
+    return invoke<string>('salvar_documento_rede_unc', {
+        baseDir: await buscarCaminhoDocumentos(),
+        subpastaCliente: nomePastaCliente(pasta.clienteId, pasta.nomeCliente),
+        subpastas,
+        nomeArquivo,
+        bytes: await fileToBytes(file),
+    });
+}
+
+/**
+ * Grava o arquivo da OS em `<cliente>\Servicos\<id> - <projeto>\` (ADR 014) e devolve o caminho.
+ * O nome leva a OS, a categoria e o nome original: `OS57_SAIDA_1731000000000_planta.pdf`.
+ * OS antiga, sem projeto, grava em `<cliente>\Servicos\OS <id> - <título>\`.
+ */
+export function gravarDocumentoDaOs(
+    file: File,
+    os: { id: number; titulo: string; clienteId: number; nomeCliente: string; projeto: { id: number; titulo: string } | null },
+    categoria: string,
+): Promise<string> {
+    const pastaDoServico = os.projeto ? `${os.projeto.id} - ${os.projeto.titulo}` : `OS ${os.id} - ${os.titulo}`;
+    return gravarNaRede(
+        file,
+        { clienteId: os.clienteId, nomeCliente: os.nomeCliente },
+        ['Servicos', pastaDoServico],
+        `OS${os.id}_${categoria}_${Date.now()}_${file.name}`,
+    );
+}
+
+/**
  * Grava o arquivo na pasta do cliente pela rede (comando Rust) e registra o caminho no backend.
  * O nome do arquivo é `<prefixo>_<timestamp>.<extensão>`.
  */
@@ -75,17 +108,10 @@ export async function arquivarDocumento(
     descricao: string,
     vinculos: VinculosDocumento,
 ): Promise<DocumentoRegistrado> {
-    // Diretório definido pelo administrador em Configurações (consultado a cada envio)
-    const baseDir = await buscarCaminhoDocumentos();
     const extensao = file.name.split('.').pop() ?? 'bin';
 
     // 1) Salva fisicamente na rede via comando Rust
-    const caminhoUNC: string = await invoke('salvar_documento_rede_unc', {
-        baseDir,
-        subpastaCliente: nomePastaCliente(pasta.clienteId, pasta.nomeCliente),
-        nomeArquivo: `${prefixo}_${Date.now()}.${extensao}`,
-        bytes: await fileToBytes(file),
-    });
+    const caminhoUNC = await gravarNaRede(file, pasta, [], `${prefixo}_${Date.now()}.${extensao}`);
 
     // 2) Registra o caminho no backend, com as ligações informadas
     return request<DocumentoRegistrado>('/documento', {

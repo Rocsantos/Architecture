@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Fluxograma } from '../../../components/fluxograma/Fluxograma';
+import { Fluxograma, type EdicaoNoQuadro, type TextoCard } from '../../../components/fluxograma/Fluxograma';
 import { Alert } from '../../../components/ui/Alert';
 import { ITipoServicoResumo, tiposServicoListar } from '../../../services/catalogos.service';
 import type { ConexaoFluxo } from '../../../services/etapas.service';
@@ -7,6 +7,7 @@ import {
     ItemLinhaDoTempo,
     LinhaDoTempoProjeto as LinhaDoTempo,
     linhaDoTempoBuscar,
+    linhaDoTempoCadastrar,
     linhaDoTempoCopiarTemplates,
     linhaDoTempoSalvarFluxo,
 } from '../../../services/projetos.service';
@@ -27,8 +28,8 @@ interface LinhaDoTempoProjetoProps {
 const mensagemDe = (err: unknown) => (err instanceof Error ? err.message : String(err));
 
 /**
- * Linha do tempo do projeto (ADR 013): o fluxograma copiado dos templates na assinatura,
- * com as fases em colunas e as OS de cada etapa no card.
+ * Linha do tempo do projeto (ADRs 013 e 015): o fluxograma copiado dos templates na assinatura,
+ * com as fases em colunas e as OS de cada etapa no card. A etapa feita à mão nasce no próprio quadro.
  */
 export const LinhaDoTempoProjeto: React.FC<LinhaDoTempoProjetoProps> = ({
     projetoId, podeEditar, podeCriarOs, onNovaOs, onAbrirOs, detalhavel = true, altura = 520,
@@ -42,7 +43,7 @@ export const LinhaDoTempoProjeto: React.FC<LinhaDoTempoProjetoProps> = ({
     const [salvando, setSalvando] = useState(false);
     const [erro, setErro] = useState<string | null>(null);
     const [aviso, setAviso] = useState<{ type: 'success' | 'error' | 'info'; message: string } | null>(null);
-    const [aberto, setAberto] = useState<ItemLinhaDoTempo | 'nova' | null>(null);
+    const [aberto, setAberto] = useState<ItemLinhaDoTempo | null>(null);
 
     const aplicar = (linha: LinhaDoTempo) => {
         setDados(linha);
@@ -89,6 +90,27 @@ export const LinhaDoTempoProjeto: React.FC<LinhaDoTempoProjetoProps> = ({
             setSalvando(false);
         }
     };
+
+    // Tipos para a etapa feita à mão: primeiro os que já estão no projeto, depois o resto do catálogo
+    const tiposDoProjeto = [...new Map(itens.map(i => [i.tipoServico.id, i.tipoServico])).values()];
+    const tiposDoQuadro = [
+        ...tiposDoProjeto,
+        ...tipos.filter(t => !tiposDoProjeto.some(p => p.id === t.id)).map(t => ({ id: t.id, titulo: t.titulo })),
+    ];
+
+    const novoCard = async (faseId: number, texto: TextoCard) => {
+        const tipoServicoId = texto.tipoServicoId ?? tiposDoQuadro[0]?.id;
+        if (!tipoServicoId) throw new Error('Nenhum tipo de serviço disponível para a etapa.');
+        const novo = await linhaDoTempoCadastrar(projetoId, { tipoServicoId, faseId, titulo: texto.titulo, descricao: texto.descricao });
+        setItens(atuais => {
+            const ultima = Math.max(0, ...atuais.filter(i => i.faseId === faseId).map(i => i.ordem));
+            return [...atuais, { ...novo, ordensDeServico: novo.ordensDeServico ?? [], ordem: ultima + 1 }];
+        });
+    };
+
+    const edicao: EdicaoNoQuadro<ItemLinhaDoTempo> | undefined = podeEditar
+        ? { textoCard: item => ({ titulo: item.titulo, descricao: item.descricao, tipoServicoId: item.tipoServicoId }), tipos: tiposDoQuadro, novoCard }
+        : undefined;
 
     const trazerTemplates = async () => {
         setSalvando(true);
@@ -143,32 +165,29 @@ export const LinhaDoTempoProjeto: React.FC<LinhaDoTempoProjetoProps> = ({
                                 </button>
                             </>
                         ) : (
-                            <>
-                                <button type="button" className="vital-btn vital-btn-sm vital-btn-ghost" onClick={trazerTemplates} disabled={salvando}
-                                    title="Copia as etapas dos templates dos tipos do contrato que ainda não estão no projeto">
-                                    ⤓ Trazer etapas dos templates
-                                </button>
-                                <button type="button" className="vital-btn vital-btn-sm vital-btn-secondary" onClick={() => setAberto('nova')} disabled={salvando}>
-                                    + Etapa
-                                </button>
-                            </>
+                            <button type="button" className="vital-btn vital-btn-sm vital-btn-ghost" onClick={trazerTemplates} disabled={salvando}
+                                title="Copia as etapas dos templates dos tipos do contrato que ainda não estão no projeto">
+                                ⤓ Trazer etapas dos templates
+                            </button>
                         )}
                     </div>
                 </div>
             )}
 
-            {itens.length === 0 ? (
+            {itens.length === 0 && (
                 <p className="cel-sub">
                     O projeto ainda não tem etapas. Elas vêm dos templates dos tipos de serviço do contrato
-                    {podeEditar ? ': monte os templates em "Fluxos dos Serviços" e use "Trazer etapas dos templates".' : '.'}
+                    {podeEditar ? ': monte os templates em "Fluxos dos Serviços" e use "Trazer etapas dos templates", ou crie uma etapa com "+ Etapa" na coluna.' : '.'}
                 </p>
-            ) : (
+            )}
+            {(itens.length > 0 || podeEditar) && (
                 <Fluxograma
                     fases={dados.fases}
                     cards={itens}
                     conexoes={conexoes}
                     editavel={podeEditar}
                     onMudar={mudar}
+                    edicao={edicao}
                     onAbrirCard={item => (detalhavel && !alterado ? setAberto(item) : undefined)}
                     classeCard={item => (item.dataConclusao ? 'is-concluido' : '')}
                     altura={altura}
@@ -188,15 +207,14 @@ export const LinhaDoTempoProjeto: React.FC<LinhaDoTempoProjetoProps> = ({
             {aberto && (
                 <EtapaProjetoModal
                     projetoId={projetoId}
-                    item={aberto === 'nova' ? null : aberto}
-                    fases={dados.fases}
+                    item={aberto}
                     // Sem o catálogo (só leitura), bastam os tipos que já estão no projeto
                     tipos={tipos.length ? tipos : [...new Map(itens.map(i => [i.tipoServico.id, { ...i.tipoServico, descricao: '', filhosIds: [] }])).values()]}
                     podeEditar={podeEditar}
                     podeCriarOs={podeCriarOs && Boolean(onNovaOs)}
                     onFechar={() => setAberto(null)}
                     onSalva={() => { setAberto(null); carregar(); }}
-                    onNovaOs={item => onNovaOs?.(item)}
+                    onNovaOs={item => { setAberto(null); onNovaOs?.(item); }}
                     onAbrirOs={osId => { setAberto(null); onAbrirOs?.(osId); }}
                 />
             )}

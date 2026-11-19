@@ -81,7 +81,7 @@ async function etapasDoProjeto(projetoId: number): Promise<EtapaParaOs[]> {
 const mensagemDe = (err: unknown) => (err instanceof Error ? err.message : String(err));
 
 /** Campos escalares editáveis por inputs/selects com `name` */
-type CampoSimples = Exclude<keyof OsFormState, 'servicos' | 'clienteId' | 'projetoId'>;
+type CampoSimples = Exclude<keyof OsFormState, 'servicos' | 'clienteId' | 'projetoId' | 'exigeDocumento'>;
 const CAMPOS_NUMERICOS: CampoSimples[] = ['situacaoId', 'imovelId', 'linhaDoTempoId'];
 
 /**
@@ -193,6 +193,9 @@ export function useOsForm(osId: number | null, projetoId: number | null, { onCri
         }));
     };
 
+    /** Trava de documento (ADR 014): a tela só libera o campo para o ADMIN */
+    const alterarTrava = (exigeDocumento: boolean) => setForm(prev => ({ ...prev, exigeDocumento }));
+
     const adicionarServico = () => {
         setForm(prev => ({ ...prev, servicos: [...prev.servicos, novoServicoItem()] }));
     };
@@ -260,6 +263,7 @@ export function useOsForm(osId: number | null, projetoId: number | null, { onCri
         salvando,
         status,
         fecharStatus: () => setStatus(null),
+        alterarTrava,
         adicionarServico,
         alterarServico,
         removerServico,

@@ -75,6 +75,13 @@ const SITUACOES_CONTRATO = [
     { codigo: 'ASSINADO', nome: 'Assinado' },
 ]
 
+// Categorias dos documentos da OS (ADR 014). REVISAO: só o revisor anexa ou devolve um documento assim
+const CATEGORIAS_DOCUMENTO_OS = [
+    { codigo: 'ENTRADA', nome: 'Entrada' },
+    { codigo: 'SAIDA', nome: 'Saída' },
+    { codigo: 'REVISAO', nome: 'Revisão' },
+]
+
 // Canais de origem do lead e do contato de PF, PJ e proprietário do imóvel
 const MEIOS_CONTATO = ['WhatsApp', 'Instagram', 'E-mail', 'Telefone', 'Indicação', 'Site']
 
@@ -141,6 +148,13 @@ async function main() {
             where: { codigo: situacao.codigo },
             update: { nome: situacao.nome },
             create: situacao,
+        })
+    }
+    for (const categoria of CATEGORIAS_DOCUMENTO_OS) {
+        await prisma.categoriaDocumentoOS.upsert({
+            where: { codigo: categoria.codigo },
+            update: { nome: categoria.nome },
+            create: categoria,
         })
     }
     for (const nome of MEIOS_CONTATO) {

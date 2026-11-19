@@ -1,5 +1,5 @@
-import React, { useCallback, useEffect, useState } from 'react';
-import { Fluxograma } from '../../components/fluxograma/Fluxograma';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { Fluxograma, type EdicaoNoQuadro, type TextoCard } from '../../components/fluxograma/Fluxograma';
 import MainLayout from '../../components/layouts/MainLayout';
 import { Alert } from '../../components/ui/Alert';
 import { ConfirmacaoModal } from '../../components/ui/ConfirmacaoModal';
@@ -7,14 +7,16 @@ import { useAuth } from '../../services/auth.context';
 import { ITipoServicoResumo, tiposServicoListar } from '../../services/catalogos.service';
 import {
     ConexaoFluxo,
+    etapaAtualizar,
     etapaBuscarFluxo,
+    etapaCadastrar,
     etapaDeletar,
     EtapaResponse,
     etapaSalvarFluxo,
     TemplateFluxo,
 } from '../../services/etapas.service';
+import { faseAtualizar, faseCadastrar, type IFase } from '../../services/fases.service';
 import { pode } from '../../services/permissoes.service';
-import { EtapaModal } from './components/EtapaModal';
 
 interface ListarEtapaProps {
     onNavigate?: (view: string) => void;
@@ -22,9 +24,14 @@ interface ListarEtapaProps {
 
 const mensagemDe = (err: unknown) => (err instanceof Error ? err.message : String(err));
 
+/** Põe a fase gravada no lugar dela, na ordem das colunas */
+const juntarFase = (fases: IFase[], fase: IFase) =>
+    [...fases.filter(f => f.id !== fase.id), fase].sort((a, b) => a.ordem - b.ordem || a.id - b.id);
+
 /**
- * Templates do fluxograma (ADR 013): as etapas de cada tipo de serviço nas colunas das fases.
- * Com os associados à mostra, o pai acumula as etapas dos filhos nas mesmas fases, como no projeto.
+ * Templates do fluxograma (ADRs 013 e 015): um quadro por tipo de serviço, com todas as fases do catálogo
+ * em colunas. Fases e etapas são criadas e editadas no próprio quadro. Com os associados à mostra,
+ * o pai acumula as etapas dos filhos nas mesmas fases, como no projeto.
  */
 export const ListarEtapa: React.FC<ListarEtapaProps> = ({ onNavigate }) => {
     const { user } = useAuth();
@@ -36,16 +43,16 @@ export const ListarEtapa: React.FC<ListarEtapaProps> = ({ onNavigate }) => {
     const [tipoId, setTipoId] = useState<number | null>(null);
     const [comAssociados, setComAssociados] = useState(true);
     const [template, setTemplate] = useState<TemplateFluxo | null>(null);
-    /** Cards e setas como estão no editor, ainda sem gravar */
+    /** Posições e setas como estão no quadro, ainda sem gravar. Texto, cards e fases já vão gravados */
     const [etapas, setEtapas] = useState<EtapaResponse[]>([]);
     const [conexoes, setConexoes] = useState<ConexaoFluxo[]>([]);
     const [alterado, setAlterado] = useState(false);
     const [carregando, setCarregando] = useState(false);
     const [salvando, setSalvando] = useState(false);
     const [erro, setErro] = useState<string | null>(null);
-    const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
-    const [editando, setEditando] = useState<EtapaResponse | 'nova' | null>(null);
+    const [feedback, setFeedback] = useState<{ type: 'success' | 'error' | 'info'; message: string } | null>(null);
     const [paraDesativar, setParaDesativar] = useState<EtapaResponse | null>(null);
+    const criouPrimeiraFase = useRef(false);
 
     useEffect(() => {
         tiposServicoListar()
@@ -80,6 +87,17 @@ export const ListarEtapa: React.FC<ListarEtapaProps> = ({ onNavigate }) => {
         carregar();
     }, [carregar]);
 
+    const semFases = template !== null && !template.fases.some(f => f.ativo);
+
+    // Catálogo vazio: o quadro já começa com a "Fase 1", que pode ser renomeada
+    useEffect(() => {
+        if (!semFases || !podeCriar || criouPrimeiraFase.current) return;
+        criouPrimeiraFase.current = true;
+        faseCadastrar({ nome: 'Fase 1' })
+            .then(fase => setTemplate(atual => atual && { ...atual, fases: juntarFase(atual.fases, fase) }))
+            .catch(err => setFeedback({ type: 'error', message: mensagemDe(err) }));
+    }, [semFases, podeCriar]);
+
     const mudar = (novas: EtapaResponse[], novasConexoes: ConexaoFluxo[]) => {
         setEtapas(novas);
         setConexoes(novasConexoes);
@@ -101,15 +119,46 @@ export const ListarEtapa: React.FC<ListarEtapaProps> = ({ onNavigate }) => {
         }
     };
 
+    // As ações do quadro gravam na hora e atualizam só o que mudou, para não perder posições ainda sem gravar
+
+    const renomearFase = async (faseId: number, nome: string) => {
+        const fase = await faseAtualizar(faseId, { nome });
+        setTemplate(atual => atual && { ...atual, fases: juntarFase(atual.fases, fase) });
+        setFeedback({ type: 'info', message: `A fase agora se chama "${fase.nome}" em todos os tipos de serviço e projetos.` });
+    };
+
+    const novaFase = async (nome: string) => {
+        const fase = await faseCadastrar({ nome });
+        setTemplate(atual => atual && { ...atual, fases: juntarFase(atual.fases, fase) });
+    };
+
+    const novoCard = async (faseId: number, texto: TextoCard) => {
+        if (tipoId === null) return;
+        const nova = await etapaCadastrar({ tipoServicoId: texto.tipoServicoId ?? tipoId, faseId, titulo: texto.titulo, descricao: texto.descricao });
+        // Entra no fim da coluna, como no backend
+        setEtapas(atuais => {
+            const ultima = Math.max(0, ...atuais.filter(e => e.faseId === faseId).map(e => e.ordem));
+            return [...atuais, { ...nova, ordem: ultima + 1 }];
+        });
+    };
+
+    const editarCard = async (etapa: EtapaResponse, texto: TextoCard) => {
+        const atual = await etapaAtualizar(etapa.id, { titulo: texto.titulo, descricao: texto.descricao, tipoServicoId: texto.tipoServicoId });
+        setEtapas(atuais => atuais.map(e => (e.id === etapa.id
+            ? { ...e, titulo: atual.titulo, descricao: atual.descricao, tipoServicoId: atual.tipoServicoId, tipoServico: atual.tipoServico }
+            : e)));
+    };
+
     const confirmarDesativacao = async () => {
         if (!paraDesativar) return;
+        const { id, titulo } = paraDesativar;
         setSalvando(true);
         try {
-            await etapaDeletar(paraDesativar.id);
-            setFeedback({ type: 'success', message: `Etapa "${paraDesativar.titulo}" desativada.` });
+            await etapaDeletar(id);
+            setEtapas(atuais => atuais.filter(e => e.id !== id));
+            setConexoes(atuais => atuais.filter(c => c.origemId !== id && c.destinoId !== id));
+            setFeedback({ type: 'success', message: `Etapa "${titulo}" desativada.` });
             setParaDesativar(null);
-            setEditando(null);
-            await carregar();
         } catch (err) {
             setFeedback({ type: 'error', message: mensagemDe(err) });
         } finally {
@@ -117,7 +166,15 @@ export const ListarEtapa: React.FC<ListarEtapaProps> = ({ onNavigate }) => {
         }
     };
 
-    const semFases = template !== null && !template.fases.some(f => f.ativo);
+    const edicao: EdicaoNoQuadro<EtapaResponse> = {
+        textoCard: etapa => ({ titulo: etapa.titulo, descricao: etapa.descricao, tipoServicoId: etapa.tipoServicoId }),
+        tipos: template?.tipos,
+        renomearFase: podeEditar ? renomearFase : undefined,
+        novaFase: podeCriar ? novaFase : undefined,
+        novoCard: podeCriar ? novoCard : undefined,
+        editarCard: podeEditar ? editarCard : undefined,
+        excluirCard: podeExcluir ? setParaDesativar : undefined,
+    };
 
     const renderTemplate = () => {
         if (carregando && !template) {
@@ -139,13 +196,12 @@ export const ListarEtapa: React.FC<ListarEtapaProps> = ({ onNavigate }) => {
             );
         }
         if (!template) return null;
-        if (semFases) {
+        if (semFases && !podeCriar) {
             return (
                 <div className="estado-lista">
                     <div className="estado-lista-icone">🧱</div>
-                    <h3>Cadastre as fases primeiro</h3>
-                    <p>As fases são as colunas do fluxograma. Cada etapa fica numa fase.</p>
-                    <button type="button" className="vital-btn vital-btn-primary" onClick={() => onNavigate?.('fases')}>Ir para as fases</button>
+                    <h3>O quadro ainda não tem fases</h3>
+                    <p>As fases são as colunas do fluxograma. Quem pode criar tipos de serviço monta a primeira.</p>
                 </div>
             );
         }
@@ -153,22 +209,21 @@ export const ListarEtapa: React.FC<ListarEtapaProps> = ({ onNavigate }) => {
             <>
                 <div className="fluxo-barra">
                     <span className="cel-sub">
-                        {etapas.length} etapa(s){alterado && ' · alterações sem gravar'}
+                        {etapas.length} etapa(s){alterado && ' · posições e setas sem gravar'}
                     </span>
                     <div className="fluxo-barra-acoes">
-                        {podeCriar && (
-                            <button type="button" className="vital-btn vital-btn-sm vital-btn-secondary" onClick={() => setEditando('nova')}
-                                disabled={alterado} title={alterado ? 'Grave ou descarte as mudanças do fluxo antes' : undefined}>
-                                + Nova etapa
-                            </button>
-                        )}
-                        {podeEditar && alterado && (
+                        {podeEditar && alterado ? (
                             <>
                                 <button type="button" className="vital-btn vital-btn-sm vital-btn-ghost" onClick={carregar} disabled={salvando}>Descartar</button>
                                 <button type="button" className="vital-btn vital-btn-sm vital-btn-primary" onClick={salvar} disabled={salvando}>
                                     {salvando ? 'Gravando...' : 'Gravar template'}
                                 </button>
                             </>
+                        ) : (
+                            <button type="button" className="vital-btn vital-btn-sm vital-btn-ghost" onClick={() => onNavigate?.('fases')}
+                                title="A ordem das colunas é a mesma em todos os quadros">
+                                ⇄ Ordem das fases
+                            </button>
                         )}
                     </div>
                 </div>
@@ -177,20 +232,23 @@ export const ListarEtapa: React.FC<ListarEtapaProps> = ({ onNavigate }) => {
                     cards={etapas}
                     conexoes={conexoes}
                     editavel={podeEditar}
+                    edicao={edicao}
+                    todasAsFases
                     onMudar={mudar}
-                    onAbrirCard={etapa => (podeEditar && !alterado ? setEditando(etapa) : undefined)}
                     altura={560}
                     renderCard={etapa => (
                         <>
-                            <div className="fluxo-card-titulo" title={etapa.descricao ?? undefined}>{etapa.titulo}</div>
+                            <div className="fluxo-card-titulo">{etapa.titulo}</div>
+                            {etapa.descricao && <div className="fluxo-card-descricao" title={etapa.descricao}>{etapa.descricao}</div>}
                             {comAssociados && temFilhos && <span className="fluxo-card-tipo">{etapa.tipoServico.titulo}</span>}
                         </>
                     )}
                 />
-                {podeEditar && (
+                {(podeCriar || podeEditar) && (
                     <p className="cel-sub fluxo-dica">
-                        Arraste o card para outra posição ou fase. Ligue os pontos dos cards para criar uma seta; selecione a seta e tecle Delete para apagar.
-                        Clique no card para editar.
+                        {etapas.length === 0 && 'Quadro em branco: use "+ Etapa" numa coluna para criar o primeiro card. '}
+                        {podeEditar && 'Clique no card para descrever a etapa e no ✎ da coluna para renomear a fase (o nome muda em todos os tipos de serviço). '}
+                        {podeEditar && 'Arraste o card para outra posição ou fase e ligue os pontos dos cards para criar setas; selecione a seta e tecle Delete para apagar.'}
                     </p>
                 )}
             </>
@@ -235,16 +293,6 @@ export const ListarEtapa: React.FC<ListarEtapaProps> = ({ onNavigate }) => {
 
                 <div className="dashboard-panel-card">{renderTemplate()}</div>
 
-                {editando && template && (
-                    <EtapaModal
-                        tipos={template.tipos}
-                        fases={template.fases}
-                        etapa={editando === 'nova' ? null : editando}
-                        onFechar={() => setEditando(null)}
-                        onSalva={() => { setEditando(null); carregar(); }}
-                        onDesativar={podeExcluir ? setParaDesativar : undefined}
-                    />
-                )}
                 {paraDesativar && (
                     <ConfirmacaoModal
                         titulo="Desativar etapa"

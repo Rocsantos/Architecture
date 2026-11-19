@@ -20,6 +20,8 @@ export interface OsFormState {
     projetoId: number | null;
     /** Etapa da linha do tempo do projeto (ADR 013). Nula: OS fora do fluxograma */
     linhaDoTempoId: number | null;
+    /** Só o ADMIN muda: a OS só conclui com algum documento (ADR 014) */
+    exigeDocumento: boolean;
     clienteId: number | null;
     imovelId: number | null;
     titulo: string;
@@ -42,6 +44,7 @@ export const novoServicoItem = (): ServicoFormItem => ({ chave: novaChave(), tip
 export const osFormInicial = (responsavelId = '', projetoId: number | null = null, linhaDoTempoId: number | null = null): OsFormState => ({
     projetoId,
     linhaDoTempoId,
+    exigeDocumento: false,
     clienteId: null,
     imovelId: null,
     titulo: '',
@@ -60,6 +63,7 @@ export function osParaForm(os: OrdemServicoResponse): OsFormState {
     return {
         projetoId: os.projetoId,
         linhaDoTempoId: os.linhaDoTempo?.id ?? null,
+        exigeDocumento: os.exigeDocumento,
         clienteId: os.clienteId,
         imovelId: os.imovelId,
         titulo: os.titulo,
@@ -124,6 +128,8 @@ export function formParaPayload(f: OsFormState, modoEdicao: boolean): OrdemServi
             ? { projetoId: f.projetoId, linhaDoTempoId: f.linhaDoTempoId }
             : { clienteId: f.clienteId as number, imovelId: f.imovelId }),
         ...(!modoEdicao && { situacaoId: f.situacaoId }),
+        // O backend só confere o ADMIN quando o valor muda
+        exigeDocumento: f.exigeDocumento,
         responsavelId: f.responsavelId,
         revisorId: f.revisorId,
         titulo: f.titulo.trim(),

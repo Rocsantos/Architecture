@@ -12,6 +12,8 @@ model OrdemDeServico {
   titulo         String  @db.VarChar(100)
   descricao      String? @db.VarChar(255)
   ativo          Boolean @default(true) @db.TinyInt
+  /// Definido pelo ADMIN: a OS só vai para uma situação Concluída com algum documento anexado (ADR 014)
+  exigeDocumento Boolean @default(false) @db.TinyInt
 
   dataCriacao     DateTime  @default(now())
   /// Datas de negócio preenchidas à mão (regra 5)

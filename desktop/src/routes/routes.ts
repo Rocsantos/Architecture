@@ -8,7 +8,6 @@ import ListarLead from '../pages/lead/ListarLead';
 import AbaServico from '../pages/servico/AbaServico';
 import CadastrarTipoServico from '../pages/servico/CadastrarTiposServico';
 import SincronizacaoPage from '../pages/sincronizacao/SincronizacaoPage';
-import CadastrarOrdemServico from '../pages/ordemServico/CadastrarOrdemServico';
 import ListarOrdemServico from '../pages/ordemServico/ListarOrdemServico';
 import ListarEquipe from '../pages/equipe/ListarEquipe';
 import CadastrarUsuario from '../pages/equipe/CadastrarUsuario';
@@ -55,8 +54,6 @@ const ROUTE_CONFIG: Record<AppRouteKey, RouteConfig> = {
     servicos: { title: 'Serviços', component: AbaServico },
     'cadastrar-tipo-servico': { title: 'Cadastrar Tipo de Serviço', component: CadastrarTipoServico },
     'listar-os': { title: 'Ordens de Serviço', component: ListarOrdemServico },
-    'cadastrar-os': { title: 'Nova Ordem de Serviço', component: CadastrarOrdemServico },
-    'editar-os': { title: 'Editar Ordem de Serviço', component: CadastrarOrdemServico },
     sincronizacao: { title: 'Sincronização & Rede', component: SincronizacaoPage },
     equipe: { title: 'Equipe', component: ListarEquipe },
     'cadastrar-usuario': { title: 'Novo Usuário', component: CadastrarUsuario },

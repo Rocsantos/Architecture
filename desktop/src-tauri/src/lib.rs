@@ -45,22 +45,44 @@ fn greet(name: &str) -> String {
     format!("Hello, {}! You've been greeted from Rust!", name)
 }
 
+/// Troca por `_` os caracteres que o Windows não aceita num nome de pasta ou arquivo,
+/// inclusive as barras: cada segmento vira um nome só, sem subir nem descer pastas.
+fn limpar_nome(nome: &str) -> String {
+    nome.trim().replace(['/', '\\', ':', '*', '?', '"', '<', '>', '|'], "_")
+}
+
+/// Pasta de destino: <base_dir>\<subpasta_cliente>\<subpastas...> (ADR 014).
+/// Cada segmento é sanitizado; segmento vazio, "." ou ".." é recusado.
+fn pasta_de_destino(base_dir: &str, subpasta_cliente: &str, subpastas: &[String]) -> Result<PathBuf, String> {
+    let base = validar_diretorio_base(base_dir)?;
+    let mut destino = base.clone();
+    for segmento in std::iter::once(subpasta_cliente).chain(subpastas.iter().map(String::as_str)) {
+        let limpo = limpar_nome(segmento);
+        if limpo.is_empty() || limpo == "." || limpo == ".." {
+            return Err(format!("Nome de pasta inválido: '{}'.", segmento));
+        }
+        destino.push(limpo);
+    }
+    if !destino.starts_with(&base) {
+        return Err(format!("A pasta {} fica fora do diretório de documentos.", destino.display()));
+    }
+    Ok(destino)
+}
+
 /// Salva arquivos físicos (fotos, PDFs) no diretório configurado (local ou UNC):
-/// <base_dir>\<subpasta_cliente>\<nome_arquivo>
+/// <base_dir>\<subpasta_cliente>\[<subpastas>\]<nome_arquivo>.
+/// `subpastas` é opcional: os documentos da OS vão em `Servicos\<id> - <projeto>` (ADR 014).
 #[tauri::command]
 async fn salvar_documento_rede_unc(
     base_dir: String,
     subpasta_cliente: String,
+    subpastas: Option<Vec<String>>,
     nome_arquivo: String,
     bytes: Vec<u8>,
 ) -> Result<String, String> {
     tauri::async_runtime::spawn_blocking(move || {
         // Sanitiza os nomes para evitar path traversal ou caracteres ilegais
-        let pasta_limpa = subpasta_cliente
-            .trim()
-            .replace(['/', '\\', ':', '*', '?', '"', '<', '>', '|'], "_");
-        
-        let dir_destino = validar_diretorio_base(&base_dir)?.join(pasta_limpa);
+        let dir_destino = pasta_de_destino(&base_dir, &subpasta_cliente, &subpastas.unwrap_or_default())?;
 
         // Cria o diretório no compartilhamento de rede caso ainda não exista
         if let Err(err) = fs::create_dir_all(&dir_destino) {
@@ -71,10 +93,10 @@ async fn salvar_documento_rede_unc(
             ));
         }
 
-        let nome_limpo = nome_arquivo
-            .trim()
-            .replace(['/', '\\', ':', '*', '?', '"', '<', '>', '|'], "_");
-        
+        let nome_limpo = limpar_nome(&nome_arquivo);
+        if nome_limpo.is_empty() {
+            return Err("O nome do arquivo está vazio.".into());
+        }
         let caminho_final = dir_destino.join(nome_limpo);
 
         // Grava fisicamente os bytes do documento na rede
@@ -104,4 +126,56 @@ pub fn run() {
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn base() -> String {
+        std::env::temp_dir().join("arch_testes_destino").to_string_lossy().to_string()
+    }
+
+    fn segmentos(caminho: &PathBuf) -> Vec<String> {
+        caminho
+            .strip_prefix(base())
+            .unwrap()
+            .components()
+            .map(|c| c.as_os_str().to_string_lossy().to_string())
+            .collect()
+    }
+
+    #[test]
+    fn monta_a_pasta_do_projeto_dentro_da_pasta_do_cliente() {
+        let subpastas = vec!["Servicos".to_string(), "12 - Reforma da casa".to_string()];
+        let destino = pasta_de_destino(&base(), "42 - Maria", &subpastas).unwrap();
+        assert_eq!(segmentos(&destino), ["42 - Maria", "Servicos", "12 - Reforma da casa"]);
+    }
+
+    #[test]
+    fn sem_subpastas_continua_na_pasta_do_cliente() {
+        let destino = pasta_de_destino(&base(), "42 - Maria", &[]).unwrap();
+        assert_eq!(segmentos(&destino), ["42 - Maria"]);
+    }
+
+    #[test]
+    fn barras_e_caracteres_proibidos_viram_um_nome_so() {
+        let subpastas = vec!["Servicos".to_string(), r"12 - Casa\Anexo: A/B?".to_string()];
+        let destino = pasta_de_destino(&base(), "42 - Maria", &subpastas).unwrap();
+        assert_eq!(segmentos(&destino), ["42 - Maria", "Servicos", "12 - Casa_Anexo_ A_B_"]);
+    }
+
+    #[test]
+    fn recusa_segmento_vazio_ponto_ou_pasta_pai() {
+        for ruim in ["", "  ", ".", ".."] {
+            let subpastas = vec!["Servicos".to_string(), ruim.to_string()];
+            assert!(pasta_de_destino(&base(), "42 - Maria", &subpastas).is_err(), "'{}'", ruim);
+        }
+        assert!(pasta_de_destino(&base(), "..", &[]).is_err());
+    }
+
+    #[test]
+    fn recusa_base_relativa() {
+        assert!(pasta_de_destino("documentos", "42 - Maria", &[]).is_err());
+    }
 }
