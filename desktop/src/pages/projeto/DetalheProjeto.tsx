@@ -19,6 +19,7 @@ import { useCatalogosVisao } from '../ordemServico/hooks/useCatalogosVisao';
 import { FILTROS_VAZIOS, FiltrosVisao, passaNosFiltros } from '../ordemServico/os.visao';
 import { ROUTE_PATHS } from '../../routes/paths';
 import { ServicosContratados } from '../contrato/components/ServicosContratados';
+import { LinhaDoTempoProjeto } from './components/LinhaDoTempoProjeto';
 
 interface DetalheProjetoProps {
     onNavigate?: (view: string) => void;
@@ -137,8 +138,24 @@ export const DetalheProjeto: React.FC<DetalheProjetoProps> = ({ onNavigate }) =>
                 </div>
 
                 <SecaoCard
+                    titulo="🗺️ Linha do Tempo"
+                    descricao="Fluxograma do projeto, copiado dos templates na assinatura do contrato. As fases são as colunas, e cada etapa pode ter várias OS."
+                >
+                    <LinhaDoTempoProjeto
+                        projetoId={projeto.id}
+                        podeEditar={pode(user, 'PROJETO', 'editar')}
+                        podeCriarOs={pode(user, 'OS', 'criar')}
+                        onNovaOs={item => onNavigate?.(`${montarCaminho('cadastrar-os', { projetoId: projeto.id })}?linhaDoTempoId=${item.id}`)}
+                        onAbrirOs={osId => {
+                            const os = ordensDeServico.find(o => o.id === osId);
+                            if (os) setOsDetalhes(os);
+                        }}
+                    />
+                </SecaoCard>
+
+                <SecaoCard
                     titulo="📋 Ordens de Serviço"
-                    descricao="OS ativas do projeto, pelo prazo. Abra uma OS para mudar a situação ou marcar o checklist."
+                    descricao="OS ativas do projeto, pelo prazo. Abra uma OS para mudar a situação ou as tags."
                     acao={pode(user, 'OS', 'criar') && (
                         <button
                             type="button"

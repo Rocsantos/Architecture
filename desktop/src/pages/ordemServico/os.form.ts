@@ -18,6 +18,8 @@ export interface ServicoFormItem {
 export interface OsFormState {
     /** Projeto da OS. Nulo só em OS antiga, criada antes da Fase 4 */
     projetoId: number | null;
+    /** Etapa da linha do tempo do projeto (ADR 013). Nula: OS fora do fluxograma */
+    linhaDoTempoId: number | null;
     clienteId: number | null;
     imovelId: number | null;
     titulo: string;
@@ -37,8 +39,9 @@ const novaChave = () => `servico-${++sequencialChave}`;
 
 export const novoServicoItem = (): ServicoFormItem => ({ chave: novaChave(), tipoServicoId: null, observacao: '' });
 
-export const osFormInicial = (responsavelId = '', projetoId: number | null = null): OsFormState => ({
+export const osFormInicial = (responsavelId = '', projetoId: number | null = null, linhaDoTempoId: number | null = null): OsFormState => ({
     projetoId,
+    linhaDoTempoId,
     clienteId: null,
     imovelId: null,
     titulo: '',
@@ -56,6 +59,7 @@ export const osFormInicial = (responsavelId = '', projetoId: number | null = nul
 export function osParaForm(os: OrdemServicoResponse): OsFormState {
     return {
         projetoId: os.projetoId,
+        linhaDoTempoId: os.linhaDoTempo?.id ?? null,
         clienteId: os.clienteId,
         imovelId: os.imovelId,
         titulo: os.titulo,
@@ -116,7 +120,9 @@ export function validarOsForm(f: OsFormState, modoEdicao: boolean): string | nul
  */
 export function formParaPayload(f: OsFormState, modoEdicao: boolean): OrdemServicoPayload {
     return {
-        ...(f.projetoId ? { projetoId: f.projetoId } : { clienteId: f.clienteId as number, imovelId: f.imovelId }),
+        ...(f.projetoId
+            ? { projetoId: f.projetoId, linhaDoTempoId: f.linhaDoTempoId }
+            : { clienteId: f.clienteId as number, imovelId: f.imovelId }),
         ...(!modoEdicao && { situacaoId: f.situacaoId }),
         responsavelId: f.responsavelId,
         revisorId: f.revisorId,

@@ -14,6 +14,8 @@ import { ConfiguracaoController } from '../configuracao/configuracao.controller.
 import { DocumentoController } from '../projeto/documento/documento.controller.js';
 import { ImovelController } from '../projeto/imovel/imovel.controller.js';
 import { EtapaController } from '../projeto/etapa/etapa.controller.js';
+import { FaseController } from '../projeto/fase/fase.controller.js';
+import { LinhaDoTempoController } from '../projeto/linhaDoTempo/linhaDoTempo.controller.js';
 import { OrdemDeServicoController } from '../projeto/ordemDeServico/ordemDeServico.controller.js';
 import { ServicoController } from '../projeto/servico/servico.controller.js';
 import { SituacaoController } from '../projeto/situacao/situacao.controller.js';
@@ -161,8 +163,8 @@ describe('Permissão exigida por rota', () => {
         }
     });
 
-    it('os: cada verbo exige a ação correspondente; situação, checklist e tags exigem ver e a regra por registro fica na service', () => {
-        const POR_REGISTRO = ['ordemDeServicoAlterarSituacao', 'ordemDeServicoMarcarEtapa', 'ordemDeServicoAlterarTags'];
+    it('os: cada verbo exige a ação correspondente; situação e tags exigem ver e a regra por registro fica na service', () => {
+        const POR_REGISTRO = ['ordemDeServicoAlterarSituacao', 'ordemDeServicoAlterarTags'];
         const lista = rotas(OrdemDeServicoController);
         expect(lista.map(r => r.nome)).toEqual(expect.arrayContaining(POR_REGISTRO));
         for (const rota of lista) {
@@ -171,11 +173,19 @@ describe('Permissão exigida por rota', () => {
         }
     });
 
-    it('projeto: cada verbo exige a ação correspondente, e a sugestão de OS exige criar', () => {
+    it('projeto: nasce na assinatura (sem POST) e cada verbo exige a ação correspondente', () => {
         const lista = rotas(ProjetoController);
+        expect(lista.map(r => r.metodo)).not.toContain(RequestMethod.POST);
+        for (const rota of lista) {
+            expect(rota.exigida, rota.nome).toEqual({ entidade: ENTIDADE.PROJETO, acoes: [ACAO_POR_METODO[rota.metodo]] });
+        }
+    });
+
+    it('linha do tempo do projeto (ADR 013): ver exige Ver em Projetos; qualquer mudança exige Editar', () => {
+        const lista = rotas(LinhaDoTempoController);
         expect(lista.length).toBeGreaterThanOrEqual(6);
         for (const rota of lista) {
-            const esperado = rota.nome === 'projetoBuscarSugestao' ? 'criar' : ACAO_POR_METODO[rota.metodo];
+            const esperado = rota.metodo === RequestMethod.GET ? 'ver' : 'editar';
             expect(rota.exigida, rota.nome).toEqual({ entidade: ENTIDADE.PROJETO, acoes: [esperado] });
         }
     });
@@ -216,13 +226,16 @@ describe('Permissão exigida por rota', () => {
         }
     });
 
-    it('etapa: catálogo em TIPO_SERVICO e linha do tempo em OS', () => {
-        const porNome = Object.fromEntries(rotas(EtapaController).map(r => [r.nome, r.exigida]));
-        expect(porNome.etapaCadastrar).toEqual({ entidade: ENTIDADE.TIPO_SERVICO, acoes: ['criar'] });
-        expect(porNome.etapaOrdenar).toEqual({ entidade: ENTIDADE.TIPO_SERVICO, acoes: ['editar'] });
-        expect(porNome.etapaBuscarTodos).toBeUndefined();
-        expect(porNome.etapaCriarLinhaDoTempo).toEqual({ entidade: ENTIDADE.OS, acoes: ['editar'] });
-        expect(porNome.etapaBuscarLinhaDoTempoPorOS).toEqual({ entidade: ENTIDADE.OS, acoes: ['ver'] });
+    it.each([
+        ['etapa', EtapaController],
+        ['fase', FaseController],
+    ])('%s: template do fluxograma em TIPO_SERVICO, com consulta livre', (_, controller) => {
+        const lista = rotas(controller);
+        expect(lista.length).toBeGreaterThanOrEqual(5);
+        for (const rota of lista) {
+            if (rota.metodo === RequestMethod.GET) expect(rota.exigida, rota.nome).toBeUndefined();
+            else expect(rota.exigida, rota.nome).toEqual({ entidade: ENTIDADE.TIPO_SERVICO, acoes: [ACAO_POR_METODO[rota.metodo]] });
+        }
     });
 
     it('usuario: resumo aberto e o restante controlado', () => {

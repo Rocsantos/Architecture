@@ -8,7 +8,6 @@ import { pode } from '../../../services/permissoes.service';
 import { formatarCnpj, formatarCpf, formatarDataBR, formatarDataCalendario } from '../../../utils/formatters';
 import { descreverImovel } from '../clienteSelecionado';
 import { participaDaOs } from '../os.situacao';
-import { ChecklistOs } from './ChecklistOs';
 import { nomeClienteOs, PrazoBadge, SituacaoBadge } from './OsBadges';
 import { SituacaoOsPainel } from './SituacaoOsPainel';
 import { TagsOsPainel } from './TagsOsPainel';
@@ -155,14 +154,10 @@ export const OsDetalhesModal: React.FC<OsDetalhesModalProps> = ({ os, onFechar, 
                 </div>
 
                 <div className="ficha-bloco">
-                    <h4>✅ Checklist</h4>
-                    <ChecklistOs
-                        osId={detalhes.id}
-                        itens={detalhes.linhaDoTempo}
-                        podeMarcar={participa}
-                        onAlterado={alterada}
-                        onErro={setErroAcao}
-                    />
+                    <h4>📍 Etapa da Linha do Tempo</h4>
+                    <span className={detalhes.linhaDoTempo ? 'cel-texto' : 'cel-sub'}>
+                        {detalhes.linhaDoTempo?.titulo ?? 'A OS não está numa etapa do fluxograma do projeto.'}
+                    </span>
                 </div>
 
                 <div className="ficha-bloco">

@@ -1,31 +1,82 @@
+/// Etapa do template de um tipo de serviço: um card do fluxograma, na coluna da fase (ADR 013)
 model Etapa {
   id            Int     @id @default(autoincrement()) @db.Int
   tipoServicoId Int     @db.Int
+  /// Coluna do fluxograma. Vazia só nas etapas criadas antes do ADR 013; a API exige a fase
+  faseId        Int?    @db.Int
   titulo        String  @db.VarChar(100)
   descricao     String? @db.VarChar(255)
-  /// Posição no checklist da OS, dentro do tipo de serviço
+  /// Posição do card dentro da coluna da fase, de cima para baixo
   ordem         Int     @default(0) @db.Int
   ativo         Boolean @default(true) @db.TinyInt
 
-  tipoServico   TipoServico    @relation("ETAPA_TIPOSERVICO_FK", fields: [tipoServicoId], references: [id])
-  linhasDoTempo LinhaDoTempo[] @relation("LINDOTEMPO_ETAPA_FK")
+  tipoServico TipoServico @relation("ETAPA_TIPOSERVICO_FK", fields: [tipoServicoId], references: [id])
+  fase        Fase?       @relation("ETAPA_FASE_FK", fields: [faseId], references: [id])
+
+  linhasDoTempo LinhaDoTempo[] @relation("LINHADOTEMPO_ETAPA_FK")
+  saidas        EtapaConexao[] @relation("ETAPACONEXAO_ORIGEM_FK")
+  entradas      EtapaConexao[] @relation("ETAPACONEXAO_DESTINO_FK")
 
   @@map("Etapa")
 }
 
+/// Seta do template: a etapa de origem vem antes da de destino. Pode ligar etapas de tipos diferentes (pai e filho)
+model EtapaConexao {
+  origemId  Int      @db.Int
+  destinoId Int      @db.Int
+  criadoEm  DateTime @default(now())
+
+  origem  Etapa @relation("ETAPACONEXAO_ORIGEM_FK", fields: [origemId], references: [id])
+  destino Etapa @relation("ETAPACONEXAO_DESTINO_FK", fields: [destinoId], references: [id])
+
+  @@id([origemId, destinoId])
+  @@map("EtapaConexao")
+}
+
+/// Etapa da linha do tempo do projeto: cópia de uma etapa do template, feita na assinatura do contrato (ADR 013).
+/// Fica independente do template e recebe as OS do projeto (várias por etapa).
 model LinhaDoTempo {
-  id               Int       @id @default(autoincrement()) @db.Int
-  ordemDeServicoId Int       @db.Int
-  etapaId          Int       @db.Int
-  titulo           String    @db.VarChar(100)
-  descricao        String?   @db.VarChar(255)
-  dataCriacao      DateTime  @default(now())
-  dataConclusao    DateTime? // Data de negócio: gravada pela service ao concluir a etapa
+  id            Int       @id @default(autoincrement()) @db.Int
+  projetoId     Int       @db.Int
+  /// Etapa do template de onde veio. Vazia na etapa criada à mão no projeto
+  etapaId       Int?      @db.Int
+  /// Tipo de serviço de origem, mostrado no card
+  tipoServicoId Int       @db.Int
+  /// Coluna do fluxograma
+  faseId        Int?      @db.Int
+  titulo        String    @db.VarChar(100)
+  descricao     String?   @db.VarChar(255)
+  /// Posição do card dentro da coluna da fase
+  ordem         Int       @default(0) @db.Int
+  /// Data de negócio: gravada pela service ao marcar a etapa como concluída
+  dataConclusao DateTime? @db.Date
+  ativo         Boolean   @default(true) @db.TinyInt
+  criadoEm      DateTime  @default(now())
+  atualizadoEm  DateTime? @updatedAt
 
-  ordemDeServico OrdemDeServico @relation("LINHADOTEMPO_OS_FK", fields: [ordemDeServicoId], references: [id])
-  etapa          Etapa          @relation("LINDOTEMPO_ETAPA_FK", fields: [etapaId], references: [id])
+  projeto     Projeto     @relation("LINHADOTEMPO_PROJETO_FK", fields: [projetoId], references: [id])
+  etapa       Etapa?      @relation("LINHADOTEMPO_ETAPA_FK", fields: [etapaId], references: [id])
+  tipoServico TipoServico @relation("LINHADOTEMPO_TIPOSERVICO_FK", fields: [tipoServicoId], references: [id])
+  fase        Fase?       @relation("LINHADOTEMPO_FASE_FK", fields: [faseId], references: [id])
 
-  /// Um item de checklist por etapa em cada OS
-  @@unique([ordemDeServicoId, etapaId])
+  ordensDeServico OrdemDeServico[]      @relation("OS_LINHADOTEMPO_FK")
+  saidas          LinhaDoTempoConexao[] @relation("LINHADOTEMPOCONEXAO_ORIGEM_FK")
+  entradas        LinhaDoTempoConexao[] @relation("LINHADOTEMPOCONEXAO_DESTINO_FK")
+
+  /// Cada etapa do template entra uma vez em cada projeto
+  @@unique([projetoId, etapaId])
   @@map("LinhaDoTempo")
+}
+
+/// Seta da linha do tempo do projeto, copiada do template e editável no projeto
+model LinhaDoTempoConexao {
+  origemId  Int      @db.Int
+  destinoId Int      @db.Int
+  criadoEm  DateTime @default(now())
+
+  origem  LinhaDoTempo @relation("LINHADOTEMPOCONEXAO_ORIGEM_FK", fields: [origemId], references: [id])
+  destino LinhaDoTempo @relation("LINHADOTEMPOCONEXAO_DESTINO_FK", fields: [destinoId], references: [id])
+
+  @@id([origemId, destinoId])
+  @@map("LinhaDoTempoConexao")
 }

@@ -1,4 +1,5 @@
 import { request, RespostaDTO } from './api';
+import type { IFase } from './fases.service';
 
 // =========================================================================
 // Catálogos usados nos formulários (usuários, situações, tipos de serviço).
@@ -96,7 +97,7 @@ function emCache<T>(chave: string, carregar: () => Promise<T[]>): Promise<T[]> {
 }
 
 /** Invalida o cache de um catálogo (ou de todos), ex.: após cadastrar uma nova situação */
-export function limparCacheCatalogos(chave?: 'usuarios' | 'situacoes' | 'tiposServico' | 'tags') {
+export function limparCacheCatalogos(chave?: 'usuarios' | 'situacoes' | 'tiposServico' | 'tags' | 'fases') {
     if (chave) cache.delete(chave);
     else cache.clear();
 }
@@ -115,6 +116,11 @@ export function situacoesListar(): Promise<ISituacao[]> {
 /** Tags ativas, pelo nome */
 export function tagsListar(): Promise<ITag[]> {
     return emCache('tags', () => buscarTodasPaginasDTO<ITag>('/tag'));
+}
+
+/** Fases ativas na ordem das colunas do fluxograma (ADR 013) */
+export function fasesListar(): Promise<IFase[]> {
+    return emCache('fases', () => buscarTodasPaginasDTO<IFase>('/fase'));
 }
 
 export function tiposServicoListar(): Promise<ITipoServicoResumo[]> {

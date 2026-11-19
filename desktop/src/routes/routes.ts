@@ -23,6 +23,7 @@ import ListarProjeto from '../pages/projeto/ListarProjeto';
 import CadastrarProjeto from '../pages/projeto/CadastrarProjeto';
 import DetalheProjeto from '../pages/projeto/DetalheProjeto';
 import ListarEtapa from '../pages/etapa/ListarEtapa';
+import ListarFase from '../pages/fase/ListarFase';
 import ListarTag from '../pages/tag/ListarTag';
 import LinhaDoTempoOs from '../pages/ordemServico/LinhaDoTempoOs';
 import KanbanOs from '../pages/ordemServico/KanbanOs';
@@ -71,10 +72,10 @@ const ROUTE_CONFIG: Record<AppRouteKey, RouteConfig> = {
     'cadastrar-modelo-contrato': { title: 'Novo Modelo de Contrato', component: CadastrarModeloContrato },
     'editar-modelo-contrato': { title: 'Editar Modelo de Contrato', component: CadastrarModeloContrato },
     projetos: { title: 'Projetos', component: ListarProjeto },
-    'cadastrar-projeto': { title: 'Criar Projeto', component: CadastrarProjeto },
     'detalhe-projeto': { title: 'Projeto', component: DetalheProjeto },
     'editar-projeto': { title: 'Editar Projeto', component: CadastrarProjeto },
-    etapas: { title: 'Etapas dos Serviços', component: ListarEtapa },
+    etapas: { title: 'Fluxos dos Serviços', component: ListarEtapa },
+    fases: { title: 'Fases dos Serviços', component: ListarFase },
     tags: { title: 'Tags das OS', component: ListarTag },
     'linha-do-tempo': { title: 'Linha do Tempo', component: LinhaDoTempoOs },
     'kanban-os': { title: 'Kanban das OS', component: KanbanOs },

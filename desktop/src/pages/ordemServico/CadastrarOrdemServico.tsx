@@ -1,5 +1,5 @@
 import React from 'react';
-import { useLocation, useNavigate, useParams } from 'react-router-dom';
+import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import MainLayout from '../../components/layouts/MainLayout';
 import { Alert } from '../../components/ui/Alert';
 import { montarCaminho } from '../../routes/paths';
@@ -22,6 +22,9 @@ export const CadastrarOrdemServico: React.FC<CadastrarOrdemServicoProps> = ({ on
     const { id, projetoId: projetoParam } = useParams<{ id: string; projetoId: string }>();
     const navigate = useNavigate();
     const location = useLocation();
+    // Nova OS aberta num card da linha do tempo: /projetos/:projetoId/os/cadastrar?linhaDoTempoId=
+    const [busca] = useSearchParams();
+    const linhaDoTempoId = Number(busca.get('linhaDoTempoId')) || null;
     const { user } = useAuth();
 
     // /os/cadastrar → null; /os/:id/editar → id numérico (NaN se inválido)
@@ -31,11 +34,12 @@ export const CadastrarOrdemServico: React.FC<CadastrarOrdemServicoProps> = ({ on
     const idInvalido = !valido(osId) || !valido(projetoId);
 
     const {
-        form, handleChange, osAtual, modoEdicao, projeto, cliente, selecionarCliente, catalogos, usuarioLogadoId,
+        form, handleChange, osAtual, modoEdicao, projeto, etapas, cliente, selecionarCliente, catalogos, usuarioLogadoId,
         carregando, erroCarregamento, recarregar, salvando, status, fecharStatus,
         adicionarServico, alterarServico, removerServico, submit, limpar,
     } = useOsForm(idInvalido ? null : osId, idInvalido ? null : projetoId, {
         mensagemInicial: (location.state as EstadoRotaOs | null)?.mensagem,
+        linhaDoTempoId,
         onCriado: os => {
             const estado: EstadoRotaOs = { mensagem: `Ordem de Serviço #${os.id} cadastrada com sucesso!` };
             navigate(montarCaminho('editar-os', { id: os.id }), { replace: true, state: estado });
@@ -80,7 +84,7 @@ export const CadastrarOrdemServico: React.FC<CadastrarOrdemServicoProps> = ({ on
         return (
             <form onSubmit={submit} className="cliente-form">
                 {projeto
-                    ? <SecaoProjetoOs projeto={projeto} />
+                    ? <SecaoProjetoOs projeto={projeto} etapas={etapas} form={form} onChange={handleChange} />
                     : <SecaoClienteOs form={form} onChange={handleChange} cliente={cliente} onSelecionarCliente={selecionarCliente} />}
                 <SecaoDadosOs form={form} onChange={handleChange} catalogos={catalogos} usuarioLogadoId={usuarioLogadoId} modoEdicao={modoEdicao} />
                 <SecaoPrazosOs form={form} onChange={handleChange} modoEdicao={modoEdicao} />

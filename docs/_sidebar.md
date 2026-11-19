@@ -13,5 +13,6 @@
   * [010 — Cliente PF ou PJ, Empresas e Leads](architecture/010-clientes-empresas-e-leads.md)
   * [011 — Imóveis, Proprietário e Vínculo N:N](architecture/011-imoveis.md)
   * [012 — Retrato do Contrato e Tipos em Árvore](architecture/012-contrato-retrato-e-arvore-de-tipos.md)
+  * [013 — Fases, Fluxograma e Linha do Tempo](architecture/013-fases-fluxograma-e-linha-do-tempo.md)
 * Inspiração
   * [Lume (Lumehaus3D)](inspiracao/lumehaus3d.md)

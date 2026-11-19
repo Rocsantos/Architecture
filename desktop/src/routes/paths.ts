@@ -31,10 +31,11 @@ export const ROUTE_PATHS = {
     'cadastrar-modelo-contrato': '/contratos/modelos/cadastrar',
     'editar-modelo-contrato': '/contratos/modelos/:id/editar',
     projetos: '/projetos',
-    'cadastrar-projeto': '/contratos/:contratoId/projeto',
     'detalhe-projeto': '/projetos/:id',
     'editar-projeto': '/projetos/:id/editar',
+    // Templates do fluxograma e catálogo das fases (ADR 013)
     etapas: '/servicos/etapas',
+    fases: '/servicos/fases',
     tags: '/servicos/tags',
     // Visões da linha do tempo (ADR 009)
     'linha-do-tempo': '/os/linha-do-tempo',

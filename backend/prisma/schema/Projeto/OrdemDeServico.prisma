@@ -1,15 +1,17 @@
 model OrdemDeServico {
-  id            Int     @id @default(autoincrement()) @db.Int
+  id             Int     @id @default(autoincrement()) @db.Int
   /// Opcional só para OS antigas: desde a Fase 4, toda OS nova nasce num projeto (ADR 008)
-  projetoId     Int?    @db.Int
-  clienteId     Int     @db.Int
-  imovelId      Int?    @db.Int
-  responsavelId String  @db.VarChar(36)
-  revisorId     String  @db.VarChar(36)
-  situacaoId    Int?    @db.Int
-  titulo        String  @db.VarChar(100)
-  descricao     String? @db.VarChar(255)
-  ativo         Boolean @default(true) @db.TinyInt
+  projetoId      Int?    @db.Int
+  clienteId      Int     @db.Int
+  imovelId       Int?    @db.Int
+  responsavelId  String  @db.VarChar(36)
+  revisorId      String  @db.VarChar(36)
+  situacaoId     Int?    @db.Int
+  /// Etapa da linha do tempo do projeto em que a OS trabalha. Uma etapa pode ter várias OS (ADR 013)
+  linhaDoTempoId Int?    @db.Int
+  titulo         String  @db.VarChar(100)
+  descricao      String? @db.VarChar(255)
+  ativo          Boolean @default(true) @db.TinyInt
 
   dataCriacao     DateTime  @default(now())
   /// Datas de negócio preenchidas à mão (regra 5)
@@ -18,17 +20,17 @@ model OrdemDeServico {
   dataFinalizacao DateTime?
   dataPrazo       DateTime  @db.Date
 
-  cliente     Cliente   @relation("OS_CLIENTE_FK", fields: [clienteId], references: [id])
-  imovel      Imovel?   @relation("OS_IMOVEL_FK", fields: [imovelId], references: [id])
-  responsavel Usuario   @relation("OS_RESPONSAVEL_FK", fields: [responsavelId], references: [id])
-  revisor     Usuario   @relation("OS_REVISOR_FK", fields: [revisorId], references: [id])
-  situacao    Situacao? @relation("OS_SITUACAO_FK", fields: [situacaoId], references: [id])
-  projeto     Projeto?  @relation("OS_PROJETO_FK", fields: [projetoId], references: [id])
+  cliente      Cliente       @relation("OS_CLIENTE_FK", fields: [clienteId], references: [id])
+  imovel       Imovel?       @relation("OS_IMOVEL_FK", fields: [imovelId], references: [id])
+  responsavel  Usuario       @relation("OS_RESPONSAVEL_FK", fields: [responsavelId], references: [id])
+  revisor      Usuario       @relation("OS_REVISOR_FK", fields: [revisorId], references: [id])
+  situacao     Situacao?     @relation("OS_SITUACAO_FK", fields: [situacaoId], references: [id])
+  projeto      Projeto?      @relation("OS_PROJETO_FK", fields: [projetoId], references: [id])
+  linhaDoTempo LinhaDoTempo? @relation("OS_LINHADOTEMPO_FK", fields: [linhaDoTempoId], references: [id])
 
   tags              OSTag[]               @relation("OS_TAG_FK")
   documentos        DocumentoOS[]         @relation("OS_DOC_FK")
   servicos          Servico[]             @relation("SERVICO_OS_FK")
-  linhaDoTempo      LinhaDoTempo[]        @relation("LINHADOTEMPO_OS_FK")
   historicoSituacao HistoricoSituacaoOS[] @relation("HISTORICOSITUACAO_OS_FK")
 
   @@map("OrdemDeServico")

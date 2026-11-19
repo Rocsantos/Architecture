@@ -114,7 +114,7 @@ export const CadastrarContrato: React.FC<CadastrarContratoProps> = ({ onNavigate
 
                 <SecaoCard
                     titulo="🧩 Serviços Contratados"
-                    descricao="Marcar um serviço marca os serviços abaixo dele; desmarque os que não forem contratados. O projeto sugere uma OS para cada serviço filho marcado."
+                    descricao="Marcar um serviço marca os serviços abaixo dele; desmarque os que não forem contratados. Na assinatura, as etapas dos serviços marcados viram a linha do tempo do projeto."
                 >
                     {tipos.length === 0 ? (
                         <p className="cel-sub">Nenhum tipo de serviço cadastrado.</p>

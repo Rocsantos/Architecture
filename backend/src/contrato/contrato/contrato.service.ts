@@ -5,6 +5,7 @@ import { ArrayNotEmpty, IsArray, IsDateString, IsInt, IsNotEmpty, IsOptional, Is
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { hashDoTexto, mesclar, valoresMesclagem } from '../mesclagem.js';
 import { retratoDoContrato } from '../retrato.js';
+import { criarProjetoDoContrato } from '../../projeto/linhaDoTempo/copiaTemplates.js';
 import { TAMANHO_MAXIMO_TEXTO, validarCampos } from '../modeloContrato/modeloContrato.service.js';
 import { CLIENTE_RESUMO } from '../../pessoas/cliente/cliente.service.js';
 import { IMOVEL_RESUMO, validarImovelDoCliente } from '../../projeto/imovel/imovel.service.js';
@@ -358,7 +359,10 @@ export class ContratoService {
         }
     }
 
-    /** Liga o PDF assinado à última versão e marca o contrato como assinado (regra 9). */
+    /**
+     * Liga o PDF assinado à última versão e marca o contrato como assinado (regra 9).
+     * Na mesma transação nasce o projeto, com a linha do tempo copiada dos templates (regra 2, ADR 013).
+     */
     async contratoAssinarVersao(id: number, versaoId: number, data: IAssinaturaContrato) {
         try {
             const contrato = await this.contratoBuscarPorId(id);
@@ -380,6 +384,13 @@ export class ContratoService {
                     where: { id },
                     data: { situacaoContratoId: await this.situacaoId(tx, SITUACAO_CONTRATO.ASSINADO) },
                 });
+                if (!contrato.projeto) {
+                    await criarProjetoDoContrato(tx, {
+                        id,
+                        titulo: contrato.titulo,
+                        tipoServicoIds: contrato.tiposServico.map(t => t.tipoServicoId),
+                    });
+                }
                 return tx.versaoContrato.update({
                     where: { id: versaoId },
                     data: { documentoAssinadoId, assinadaEm: new Date(data.dataAssinatura) },

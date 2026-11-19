@@ -12,7 +12,6 @@ import {
     osAlterarSituacao,
     osBuscarParaVisao,
     OrdemServicoResponse,
-    progressoChecklist,
 } from '../../services/ordensServico.service';
 import { pode } from '../../services/permissoes.service';
 import { projetoBuscarTodos } from '../../services/projetos.service';
@@ -156,7 +155,6 @@ export const KanbanOs: React.FC<KanbanOsProps> = ({ onNavigate }) => {
 
     const renderCartao = (os: OrdemServicoResponse) => {
         const movel = participaDaOs(os, user?.id, podeEditarOs);
-        const { feitos, total: totalItens } = progressoChecklist(os);
         const classes = ['kanban-cartao', movel && 'is-movel', vencidaAberta(os) && 'is-vencida', arrastando?.id === os.id && 'is-arrastando']
             .filter(Boolean).join(' ');
         return (
@@ -178,7 +176,7 @@ export const KanbanOs: React.FC<KanbanOsProps> = ({ onNavigate }) => {
                 <TagsOs tags={os.tags} />
                 <div className="kanban-cartao-rodape">
                     <PrazoBadge os={os} />
-                    {totalItens > 0 && <span className="cel-sub">✅ {feitos}/{totalItens}</span>}
+                    {os.linhaDoTempo && <span className="cel-sub" title="Etapa da linha do tempo">📍 {os.linhaDoTempo.titulo}</span>}
                 </div>
                 <div className="cel-sub">Resp: {os.responsavel.username} · Rev: {os.revisor.username}</div>
             </li>

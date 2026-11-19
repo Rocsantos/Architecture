@@ -2,6 +2,8 @@ import React from 'react';
 import { useAuth } from '../../services/auth.context';
 import { ThemeToggle } from '../../components/ui/ThemeToggle';
 import MainLayout from '../../components/layouts/MainLayout';
+import { pode } from '../../services/permissoes.service';
+import { PainelFluxoProjeto } from './components/PainelFluxoProjeto';
 import { PainelPrazos } from './components/PainelPrazos';
 
 interface DashboardProps {
@@ -50,6 +52,9 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate }) => {
 
                 {/* Prazos das OS (ADR 009) */}
                 <PainelPrazos onNavigate={onNavigate} />
+
+                {/* Fluxograma de um projeto, só para consulta (ADR 013) */}
+                {pode(user, 'PROJETO', 'ver') && <PainelFluxoProjeto onNavigate={onNavigate} />}
 
                 {/* Ações Rápidas */}
                 <section className="quick-actions-section">

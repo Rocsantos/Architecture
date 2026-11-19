@@ -22,7 +22,12 @@ export default function SideBarServico({ onNavigate, autoCollapse, onToggleAutoC
         { rota: 'cadastrar-tipo-servico', rotulo: 'Cadastrar Tipo de Serviço', visivel: pode(user, 'TIPO_SERVICO', 'criar') },
         {
             rota: 'etapas',
-            rotulo: 'Etapas dos Serviços',
+            rotulo: 'Fluxos dos Serviços',
+            visivel: pode(user, 'TIPO_SERVICO', 'criar') || pode(user, 'TIPO_SERVICO', 'editar'),
+        },
+        {
+            rota: 'fases',
+            rotulo: 'Fases dos Serviços',
             visivel: pode(user, 'TIPO_SERVICO', 'criar') || pode(user, 'TIPO_SERVICO', 'editar'),
         },
         {

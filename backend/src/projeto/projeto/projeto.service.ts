@@ -1,48 +1,27 @@
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
-import { ApiProperty, ApiPropertyOptional, OmitType, PartialType, PickType } from '@nestjs/swagger';
+import { ApiPropertyOptional } from '@nestjs/swagger';
 import { Prisma } from '@prisma/client';
-import { Type } from 'class-transformer';
-import { IsArray, IsInt, IsNotEmpty, IsOptional, IsString, MaxLength, ValidateNested } from 'class-validator';
-import { SITUACAO_CONTRATO } from '../../contrato/contrato/contrato.service.js';
+import { IsNotEmpty, IsOptional, IsString, MaxLength } from 'class-validator';
 import { PrismaService } from '../../prisma/prisma.service.js';
-import { INCLUDE_OS, IOrdemDeServico, OrdemDeServicoService } from '../ordemDeServico/ordemDeServico.service.js';
+import { INCLUDE_OS } from '../ordemDeServico/ordemDeServico.service.js';
 import { CLIENTE_RESUMO } from '../../pessoas/cliente/cliente.service.js';
 import { IMOVEL_RESUMO } from '../imovel/imovel.service.js';
-import { agruparTiposMarcados, tiposQueViramOs } from '../tipoServico/arvoreTipos.js';
 
-/** OS confirmada na criação do projeto. Projeto, cliente e imóvel vêm do contrato. */
-export class IOrdemDoProjeto extends OmitType(IOrdemDeServico, [
-    'projetoId', 'clienteId', 'imovelId', 'ativo', 'dataRecebido', 'dataFinalizacao',
-] as const) { }
-
-export class IProjeto {
-    @ApiProperty({ description: 'ID do contrato assinado de onde o projeto nasce', example: 7 })
-    @IsInt()
-    contratoId!: number;
-
-    @ApiProperty({ description: 'Título do projeto', example: 'Reforma da residência' })
+/** O projeto nasce na assinatura do contrato (ADR 013): só título e observação mudam depois. */
+export class IProjetoParcial {
+    @ApiPropertyOptional({ description: 'Título do projeto', example: 'Reforma da residência' })
+    @IsOptional()
     @IsString()
     @IsNotEmpty()
     @MaxLength(100)
-    titulo!: string;
+    titulo?: string;
 
     @ApiPropertyOptional({ description: 'Observação interna', example: 'Cliente pediu prioridade na aprovação', nullable: true })
     @IsOptional()
     @IsString()
     @MaxLength(255)
     observacao?: string | null;
-
-    @ApiProperty({
-        description: 'OS confirmadas pelo usuário, em geral a partir de GET /projeto/sugestao/:contratoId. Pode ser vazia',
-        type: () => [IOrdemDoProjeto],
-    })
-    @IsArray()
-    @ValidateNested({ each: true })
-    @Type(() => IOrdemDoProjeto)
-    ordens!: IOrdemDoProjeto[];
 }
-
-export class IProjetoParcial extends PartialType(PickType(IProjeto, ['titulo', 'observacao'] as const)) { }
 
 export interface IProjetoFiltro {
     clienteId?: number;
@@ -50,14 +29,6 @@ export interface IProjetoFiltro {
     /** Projetos com alguma OS ativa em que o usuário é responsável ou revisor */
     usuarioId?: string;
     tipoServicoId?: number;
-}
-
-/** OS sugerida: uma por tipo filho de cada tipo do contrato; tipo sem filhos sugere ele mesmo */
-export interface OrdemSugerida {
-    titulo: string;
-    tipoServicoId: number;
-    /** Tipo do contrato que originou a sugestão, quando ela vem de um tipo filho */
-    tipoPai: { id: number; titulo: string } | null;
 }
 
 const INCLUDE_PROJETO_LISTA = {
@@ -80,14 +51,9 @@ const INCLUDE_PROJETO = {
     ordensDeServico: { where: { ativo: true }, include: INCLUDE_OS, orderBy: { dataPrazo: 'asc' } },
 } satisfies Prisma.ProjetoInclude;
 
-const SO_ASSINADO = 'O projeto só nasce de contrato assinado.';
-
 @Injectable()
 export class ProjetoService {
-    constructor(
-        private readonly prisma: PrismaService,
-        private readonly ordemDeServicoService: OrdemDeServicoService,
-    ) { }
+    constructor(private readonly prisma: PrismaService) { }
 
     async projetoBuscarTodos(pagina: number = 1, tamanho: number = 10, filtros: IProjetoFiltro = {}) {
         try {
@@ -134,76 +100,6 @@ export class ProjetoService {
         }
     }
 
-    /**
-     * OS sugeridas para o contrato (regra 3): uma por tipo filho marcado no checklist em árvore (ADR 012).
-     * Tipo marcado sem filho marcado sugere uma OS dele mesmo. Um filho com dois pais marcados aparece uma vez.
-     * Nada é gravado aqui: o usuário ajusta e confirma no POST /projeto.
-     */
-    async projetoBuscarSugestao(contratoId: number) {
-        try {
-            const contrato = await this.prisma.contrato.findFirst({
-                where: { id: contratoId, ativo: true },
-                include: {
-                    situacao: true,
-                    projeto: { select: { id: true } },
-                    tiposServico: {
-                        include: { tipoServico: { include: { referentes: { select: { servicoPaiId: true } } } } },
-                    },
-                },
-            });
-            if (!contrato) {
-                throw new NotFoundException(`Contrato com ID ${contratoId} não encontrado.`);
-            }
-            this.exigirContratoLivre(contrato);
-
-            const arvore = agruparTiposMarcados(contrato.tiposServico.map(({ tipoServico: t }) => ({
-                id: t.id,
-                titulo: t.titulo,
-                paisIds: t.referentes.map(r => r.servicoPaiId),
-            })));
-            const ordens: OrdemSugerida[] = tiposQueViramOs(arvore).map(({ tipo, pai }) => ({
-                titulo: tipo.titulo,
-                tipoServicoId: tipo.id,
-                tipoPai: pai && { id: pai.id, titulo: pai.titulo },
-            }));
-            return { contratoId, titulo: contrato.titulo, ordens };
-        } catch (erro) {
-            throw erro;
-        }
-    }
-
-    /** Cria o projeto do contrato assinado e as OS confirmadas, numa transação (regras 2 e 3). */
-    async projetoCadastrar(data: IProjeto) {
-        try {
-            const contrato = await this.prisma.contrato.findFirst({
-                where: { id: data.contratoId, ativo: true },
-                select: { clienteId: true, imovelId: true, situacao: true, projeto: { select: { id: true } } },
-            });
-            if (!contrato) {
-                throw new NotFoundException(`Contrato com ID ${data.contratoId} não encontrado.`);
-            }
-            this.exigirContratoLivre(contrato);
-
-            return await this.prisma.$transaction(async (tx) => {
-                const projeto = await tx.projeto.create({
-                    data: { contratoId: data.contratoId, titulo: data.titulo, observacao: data.observacao },
-                    select: { id: true },
-                });
-                const projetoDaOS = { id: projeto.id, contrato: { clienteId: contrato.clienteId, imovelId: contrato.imovelId } };
-                for (const ordem of data.ordens) {
-                    await this.ordemDeServicoService.ordemDeServicoCriarNoProjeto(tx, projetoDaOS, ordem);
-                }
-                return this.projetoBuscarPorId(projeto.id, tx);
-            });
-        } catch (erro) {
-            // Dois cadastros ao mesmo tempo: o contratoId único recusa o segundo
-            if (erro instanceof Prisma.PrismaClientKnownRequestError && erro.code === 'P2002') {
-                throw new ConflictException('Este contrato já tem projeto.');
-            }
-            throw erro;
-        }
-    }
-
     async projetoAtualizar(id: number, data: IProjetoParcial) {
         try {
             await this.projetoBuscarPorId(id);
@@ -234,13 +130,4 @@ export class ProjetoService {
         }
     }
 
-    /** Regra 2: só contrato assinado, e no máximo um projeto por contrato. */
-    private exigirContratoLivre(contrato: { situacao: { codigo: string }; projeto: { id: number } | null }) {
-        if (contrato.situacao.codigo !== SITUACAO_CONTRATO.ASSINADO) {
-            throw new ConflictException(SO_ASSINADO);
-        }
-        if (contrato.projeto) {
-            throw new ConflictException(`O contrato já tem o projeto nº ${contrato.projeto.id}.`);
-        }
-    }
 }

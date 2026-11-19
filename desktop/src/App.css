@@ -2648,44 +2648,6 @@ select {
     border-radius: var(--radius-sm);
 }
 
-.lista-etapas {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    display: flex;
-    flex-direction: column;
-}
-
-.lista-etapas li {
-    display: flex;
-    align-items: center;
-    gap: 0.9rem;
-    padding: 0.75rem 1rem;
-    border-bottom: 1px solid var(--border-color);
-}
-
-.lista-etapas li:last-child {
-    border-bottom: none;
-}
-
-.lista-etapas-numero {
-    flex: 0 0 1.8rem;
-    height: 1.8rem;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    border-radius: 9999px;
-    background: color-mix(in srgb, var(--primary) 12%, transparent);
-    color: var(--primary);
-    font-weight: 700;
-    font-size: 0.85rem;
-}
-
-.lista-etapas-texto {
-    flex: 1;
-    min-width: 0;
-}
-
 /* ==========================================================================
    Tags e visões da linha do tempo: filtros, Gantt, Kanban e painel de prazos (ADR 009)
    As cores vindas do banco (situação, tag) chegam por variável CSS e só pintam fundo,
@@ -3085,13 +3047,6 @@ select {
     white-space: nowrap;
 }
 
-.gantt-barra-progresso {
-    position: absolute;
-    left: 0;
-    bottom: 0;
-    height: 3px;
-    background: var(--barra-cor);
-}
 
 .gantt-hoje {
     position: absolute;
@@ -3691,4 +3646,140 @@ select {
     margin: 0.2rem 0 0 1rem;
     padding-left: 0.75rem;
     border-left: 2px solid var(--border-color);
+}
+
+/* ==========================================================================
+   Fluxograma: fases em colunas e etapas em cards (ADR 013)
+   ========================================================================== */
+.fluxograma {
+    width: 100%;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    background: var(--bg-body);
+    overflow: hidden;
+}
+
+.fluxograma .react-flow {
+    --xy-background-color: var(--bg-body);
+    --xy-edge-stroke: var(--text-muted);
+    --xy-edge-stroke-selected: var(--primary);
+    --xy-controls-button-background-color: var(--bg-surface);
+    --xy-controls-button-color: var(--text-primary);
+    --xy-controls-button-border-color: var(--border-color);
+}
+
+.fluxograma .react-flow__node-coluna,
+.fluxograma .react-flow__node-card {
+    padding: 0;
+    border: none;
+    background: transparent;
+    box-shadow: none;
+}
+
+.fluxo-coluna {
+    border: 1px dashed var(--border-color);
+    border-radius: var(--radius-md);
+    background: var(--bg-surface);
+}
+
+.fluxo-coluna-titulo {
+    padding: 0.85rem 1rem;
+    border-bottom: 1px solid var(--border-color);
+    font-size: 0.85rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    color: var(--text-secondary);
+}
+
+.fluxo-card {
+    position: relative;
+    height: 100%;
+    padding: 0.6rem 0.75rem;
+    border: 1px solid var(--border-color);
+    border-left: 4px solid var(--primary);
+    border-radius: var(--radius-md);
+    background: var(--bg-surface-elevated);
+    color: var(--text-primary);
+    font-size: 0.82rem;
+    overflow: hidden;
+    cursor: pointer;
+}
+
+.react-flow__node-card.selected .fluxo-card {
+    border-color: var(--primary);
+}
+
+.fluxo-card.is-concluido {
+    border-left-color: var(--accent-emerald);
+    opacity: 0.8;
+}
+
+.fluxo-card-titulo {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    font-weight: 600;
+    line-height: 1.25;
+}
+
+.fluxo-card-tipo {
+    display: inline-block;
+    max-width: 100%;
+    margin-top: 0.35rem;
+    padding: 0.05rem 0.45rem;
+    border: 1px solid var(--border-color);
+    border-radius: 9999px;
+    color: var(--text-secondary);
+    font-size: 0.7rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.fluxo-card-rodape {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin-top: 0.35rem;
+    color: var(--text-muted);
+    font-size: 0.72rem;
+}
+
+.fluxograma .fluxo-ponto {
+    width: 9px;
+    height: 9px;
+    border: 2px solid var(--bg-surface-elevated);
+    background: var(--primary);
+}
+
+.fluxo-barra {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin-bottom: 0.75rem;
+}
+
+.fluxo-barra-acoes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.fluxo-dica {
+    margin: 0.5rem 0 0;
+}
+
+.painel-fluxo {
+    margin-bottom: 1.5rem;
+}
+
+.painel-fluxo .vital-input {
+    width: auto;
+    max-width: 320px;
+    padding-top: 0.45rem;
+    padding-bottom: 0.45rem;
 }

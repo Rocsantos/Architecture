@@ -46,6 +46,7 @@ Versões e aditivos selados antes deste ADR ficam **sem retrato**: o cadastro at
 **Regras**
 - `agruparTiposMarcados` (`backend/src/projeto/tipoServico/arvoreTipos.ts`) ordena os tipos marcados como no checklist: cada tipo sem pai marcado, seguido dos filhos marcados. Um filho com vários pais marcados fica sob o primeiro pelo título.
 - **Regra 3**: o projeto sugere uma OS para cada tipo marcado, menos os pais que têm algum filho marcado, que só agrupam. Pai marcado sem filho marcado e filho marcado sem o pai sugerem eles mesmos (`tiposQueViramOs`).
+  > Substituída pelo [ADR 013](architecture/013-fases-fluxograma-e-linha-do-tempo.md): o projeto nasce na assinatura com a linha do tempo dos templates, sem OS sugeridas.
 - Ao selar versão ou aditivo, a service grava o retrato na mesma transação (`backend/src/contrato/retrato.ts`). O retrato não muda depois.
 - O campo de mesclagem `{{contrato.servicos}}` agrupa os filhos: "Arquitetura Residencial (Projeto Básico e 3D) e Projeto Elétrico".
 

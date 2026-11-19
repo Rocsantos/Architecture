@@ -43,13 +43,3 @@ export function agruparTiposMarcados<T extends TipoMarcado>(tipos: T[]): TipoNaA
     for (const tipo of [...tipos].sort(porTitulo)) incluir(tipo, paiDe(tipo));
     return resultado;
 }
-
-/**
- * Tipos que viram OS (regra 3): os marcados, menos os pais com algum filho marcado, que só agrupam.
- * Vale também para o pai cujo filho marcado aparece na árvore sob outro pai.
- */
-export function tiposQueViramOs<T extends TipoMarcado>(arvore: TipoNaArvore<T>[]): TipoNaArvore<T>[] {
-    const marcados = new Set(arvore.map(n => n.tipo.id));
-    const paisComFilhoMarcado = new Set(arvore.flatMap(n => n.tipo.paisIds.filter(id => marcados.has(id) && id !== n.tipo.id)));
-    return arvore.filter(n => !paisComFilhoMarcado.has(n.tipo.id));
-}

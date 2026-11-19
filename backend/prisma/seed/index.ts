@@ -7,16 +7,16 @@ const prisma = new PrismaClient()
 const PERMISSOES = [
     { entidade: 'CLIENTE', nome: 'Clientes', descricao: 'Pessoa física, jurídica e imóveis' },
     { entidade: 'LEAD', nome: 'Leads', descricao: 'Interessados que ainda não são clientes. Para converter em cliente, marque também Criar em Clientes' },
-    { entidade: 'OS', nome: 'Ordens de Serviço', descricao: 'Serviços, checklist e situação. A OS nasce num projeto: para criar, marque também Ver em Projetos. Responsável e revisor mudam a situação e o checklist da própria OS mesmo sem Editar' },
+    { entidade: 'OS', nome: 'Ordens de Serviço', descricao: 'Serviços, etapa da linha do tempo e situação. A OS nasce num projeto: para criar, marque também Ver em Projetos. Responsável e revisor mudam a situação da própria OS mesmo sem Editar' },
     { entidade: 'DOCUMENTO', nome: 'Documentos', descricao: 'Documentos de clientes e de OS' },
-    { entidade: 'TIPO_SERVICO', nome: 'Tipos de Serviço', descricao: 'Associações e etapas. Consulta aberta a quem está logado' },
+    { entidade: 'TIPO_SERVICO', nome: 'Tipos de Serviço', descricao: 'Associações, fases e etapas: os templates do fluxograma. Consulta aberta a quem está logado' },
     { entidade: 'SITUACAO', nome: 'Situações', descricao: 'Consulta aberta a quem está logado' },
     { entidade: 'USUARIO', nome: 'Usuários', descricao: 'Tela Equipe. Quem edita pode trocar o cargo dos usuários' },
     { entidade: 'CARGO', nome: 'Cargos', descricao: 'Quem edita pode ampliar as próprias permissões' },
     { entidade: 'CONFIGURACAO', nome: 'Configurações', descricao: 'Consulta aberta a quem está logado' },
     { entidade: 'CONTRATO', nome: 'Contratos', descricao: 'Versões, aditivos e PDF assinado. Gerar versão e enviar o PDF assinado exigem Editar. Para criar, marque também Ver em Clientes' },
     { entidade: 'MODELO_CONTRATO', nome: 'Modelos de Contrato', descricao: 'Consulta aberta a quem está logado' },
-    { entidade: 'PROJETO', nome: 'Projetos', descricao: 'Nasce de contrato assinado. Criar o projeto também cria as OS confirmadas' },
+    { entidade: 'PROJETO', nome: 'Projetos', descricao: 'Nasce na assinatura do contrato, com a linha do tempo copiada dos templates. Editar inclui o fluxograma do projeto' },
     { entidade: 'TAG', nome: 'Tags', descricao: 'Catálogo de tags das OS. Consulta aberta a quem está logado. Marcar tags numa OS segue a regra da OS: responsável, revisor ou quem edita OS' },
 ]
 

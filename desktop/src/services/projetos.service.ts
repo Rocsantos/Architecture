@@ -2,9 +2,12 @@ import { request, RespostaDTO } from './api';
 import { nomeDoCliente } from './clientes.service';
 import type { TipoDoContrato } from './contratos.service';
 import type { IImovel } from './imoveis.service';
-import type { IClienteResumoOS, OrdemServicoResponse, ServicoOSPayload } from './ordensServico.service';
+import type { ISituacao } from './catalogos.service';
+import type { ConexaoFluxo, PosicaoFluxo } from './etapas.service';
+import type { IFase } from './fases.service';
+import type { IClienteResumoOS, OrdemServicoResponse } from './ordensServico.service';
 
-// Projeto: nasce do contrato assinado (regra 2), com as OS confirmadas pelo usuário (regra 3).
+// Projeto: nasce na assinatura do contrato, com a linha do tempo copiada dos templates (regra 2, ADR 013).
 
 export interface ProjetoResumo {
     id: number;
@@ -31,36 +34,49 @@ export interface ProjetoResponse extends ProjetoResumo {
     ordensDeServico: OrdemServicoResponse[];
 }
 
-export interface OrdemSugerida {
+// =========================================================================
+// Linha do tempo do projeto: o fluxograma copiado dos templates na assinatura (ADR 013)
+// =========================================================================
+
+/** OS de uma etapa da linha do tempo, como aparece no card */
+export interface OsDaEtapa {
+    id: number;
     titulo: string;
+    dataPrazo: string;
+    responsavel: { id: string; username: string };
+    situacao: ISituacao | null;
+}
+
+/** Etapa (card) da linha do tempo do projeto */
+export interface ItemLinhaDoTempo {
+    id: number;
+    projetoId: number;
+    /** Etapa do template de onde veio. Nula: criada à mão no projeto */
+    etapaId: number | null;
     tipoServicoId: number;
-    /** Tipo do contrato que originou a sugestão; nulo quando o próprio tipo não tem filhos */
-    tipoPai: { id: number; titulo: string } | null;
-}
-
-export interface SugestaoProjeto {
-    contratoId: number;
-    titulo: string;
-    ordens: OrdemSugerida[];
-}
-
-/** OS confirmada na criação do projeto. Cliente e imóvel vêm do contrato */
-export interface OrdemDoProjetoPayload {
+    faseId: number | null;
     titulo: string;
     descricao: string | null;
-    responsavelId: string;
-    revisorId: string;
-    situacaoId: number | null;
-    dataInicio: string | null;
-    dataPrazo: string;
-    servicos: ServicoOSPayload[];
+    ordem: number;
+    /** Data em que a etapa foi marcada como concluída */
+    dataConclusao: string | null;
+    tipoServico: { id: number; titulo: string };
+    fase: IFase | null;
+    ordensDeServico: OsDaEtapa[];
 }
 
-export interface ProjetoPayload {
-    contratoId: number;
+export interface LinhaDoTempoProjeto {
+    projetoId: number;
+    fases: IFase[];
+    itens: ItemLinhaDoTempo[];
+    conexoes: ConexaoFluxo[];
+}
+
+export interface ItemLinhaDoTempoPayload {
+    tipoServicoId: number;
+    faseId: number;
     titulo: string;
-    observacao: string | null;
-    ordens: OrdemDoProjetoPayload[];
+    descricao: string | null;
 }
 
 export interface ProjetoFiltro {
@@ -95,20 +111,6 @@ export async function projetoBuscarPorId(id: number): Promise<ProjetoResponse> {
     return resposta.data;
 }
 
-/** OS sugeridas a partir dos tipos do contrato. Nada é gravado aqui */
-export async function projetoBuscarSugestao(contratoId: number): Promise<SugestaoProjeto> {
-    const resposta = await request<RespostaDTO<SugestaoProjeto>>(`/projeto/sugestao/${contratoId}`);
-    return resposta.data;
-}
-
-export async function projetoCadastrar(data: ProjetoPayload): Promise<ProjetoResponse> {
-    const resposta = await request<RespostaDTO<ProjetoResponse>>('/projeto', {
-        method: 'POST',
-        body: JSON.stringify(data),
-    });
-    return resposta.data;
-}
-
 export async function projetoAtualizar(id: number, data: { titulo: string; observacao: string | null }): Promise<ProjetoResponse> {
     const resposta = await request<RespostaDTO<ProjetoResponse>>(`/projeto/${id}`, {
         method: 'PUT',
@@ -119,4 +121,49 @@ export async function projetoAtualizar(id: number, data: { titulo: string; obser
 
 export async function projetoDeletar(id: number): Promise<void> {
     await request(`/projeto/${id}`, { method: 'DELETE' });
+}
+
+export async function linhaDoTempoBuscar(projetoId: number): Promise<LinhaDoTempoProjeto> {
+    const resposta = await request<RespostaDTO<LinhaDoTempoProjeto>>(`/projeto/${projetoId}/linha-do-tempo`);
+    return resposta.data;
+}
+
+/** Grava fases, posições e setas dos cards; devolve a linha do tempo atualizada */
+export async function linhaDoTempoSalvarFluxo(projetoId: number, posicoes: PosicaoFluxo[], conexoes: ConexaoFluxo[]): Promise<LinhaDoTempoProjeto> {
+    const resposta = await request<RespostaDTO<LinhaDoTempoProjeto>>(`/projeto/${projetoId}/linha-do-tempo/fluxo`, {
+        method: 'PUT',
+        body: JSON.stringify({ posicoes, conexoes }),
+    });
+    return resposta.data;
+}
+
+/** Traz as etapas dos templates dos tipos do contrato que ainda não estão no projeto */
+export async function linhaDoTempoCopiarTemplates(projetoId: number): Promise<LinhaDoTempoProjeto & { copiadas: number }> {
+    const resposta = await request<RespostaDTO<LinhaDoTempoProjeto & { copiadas: number }>>(`/projeto/${projetoId}/linha-do-tempo/templates`, {
+        method: 'POST',
+    });
+    return resposta.data;
+}
+
+export async function linhaDoTempoCadastrar(projetoId: number, data: ItemLinhaDoTempoPayload): Promise<ItemLinhaDoTempo> {
+    const resposta = await request<RespostaDTO<ItemLinhaDoTempo>>(`/projeto/${projetoId}/linha-do-tempo`, {
+        method: 'POST',
+        body: JSON.stringify(data),
+    });
+    return resposta.data;
+}
+
+export async function linhaDoTempoAtualizar(
+    projetoId: number, itemId: number, data: Partial<Omit<ItemLinhaDoTempoPayload, 'faseId'>> & { concluida?: boolean },
+): Promise<ItemLinhaDoTempo> {
+    const resposta = await request<RespostaDTO<ItemLinhaDoTempo>>(`/projeto/${projetoId}/linha-do-tempo/${itemId}`, {
+        method: 'PUT',
+        body: JSON.stringify(data),
+    });
+    return resposta.data;
+}
+
+/** Tira a etapa do fluxograma. Etapa com OS ativa não sai */
+export async function linhaDoTempoDeletar(projetoId: number, itemId: number): Promise<void> {
+    await request(`/projeto/${projetoId}/linha-do-tempo/${itemId}`, { method: 'DELETE' });
 }

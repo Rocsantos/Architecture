@@ -21,6 +21,8 @@ import { TipoServicoAssociadoModule } from './projeto/tipoServicoAssociado/tipoS
 import { DocumentoModule } from './projeto/documento/documento.module.js';
 import { ImovelModule } from './projeto/imovel/imovel.module.js';
 import { EtapaModule } from './projeto/etapa/etapa.module.js';
+import { FaseModule } from './projeto/fase/fase.module.js';
+import { LinhaDoTempoModule } from './projeto/linhaDoTempo/linhaDoTempo.module.js';
 import { ProjetoModule } from './projeto/projeto/projeto.module.js';
 import { TagModule } from './projeto/tag/tag.module.js';
 import { ConfiguracaoModule } from './configuracao/configuracao.module.js';
@@ -55,6 +57,8 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
         DocumentoModule,
         ImovelModule,
         EtapaModule,
+        FaseModule,
+        LinhaDoTempoModule,
         ConfiguracaoModule,
         ModeloContratoModule,
         ContratoModule,

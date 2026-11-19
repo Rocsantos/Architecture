@@ -79,6 +79,10 @@ const criarPrisma = (contrato: unknown = contratoCom()) => {
             update: vi.fn().mockResolvedValue({ id: 50 }),
         },
         retratoContrato: { create: vi.fn().mockResolvedValue({ id: 80 }) },
+        // Projeto que nasce na assinatura (ADR 013): sem etapas no template, a linha do tempo fica vazia
+        projeto: { create: vi.fn().mockResolvedValue({ id: 12 }) },
+        etapa: { findMany: vi.fn().mockResolvedValue([]) },
+        linhaDoTempo: { findMany: vi.fn().mockResolvedValue([]) },
         documento: {
             create: vi.fn().mockResolvedValue({ id: 99 }),
             update: vi.fn().mockResolvedValue({ id: 98 }),
@@ -329,6 +333,14 @@ describe('ContratoService', () => {
                 data: { documentoAssinadoId: 99, assinadaEm: new Date('2026-11-09') },
             }));
             expect(prisma.contrato.update).toHaveBeenCalledWith({ where: { id: 7 }, data: { situacaoContratoId: ID_SITUACAO.ASSINADO } });
+        });
+
+        it('regra 2 (ADR 013): a assinatura cria o projeto com o título do contrato e os templates dos tipos marcados', async () => {
+            const prisma = criarPrisma(contratoCom('AGUARDANDO_ASSINATURA', { versoes: [versao(31, 2)], projeto: null }));
+            await servico(prisma).contratoAssinarVersao(7, 31, ASSINATURA);
+
+            expect(prisma.projeto.create).toHaveBeenCalledWith({ data: { contratoId: 7, titulo: 'Reforma' }, select: { id: true } });
+            expect(prisma.etapa.findMany.mock.calls[0][0].where.tipoServicoId).toEqual({ in: [2, 1] });
         });
 
         it('só a última versão pode ser assinada', async () => {

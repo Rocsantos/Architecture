@@ -1,13 +1,14 @@
-import { Body, Controller, DefaultValuePipe, Delete, Get, HttpStatus, Param, ParseIntPipe, Post, Put, Query, UseGuards } from '@nestjs/common';
+import { Body, Controller, DefaultValuePipe, Delete, Get, HttpStatus, Param, ParseBoolPipe, ParseIntPipe, Post, Put, Query, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiBody, ApiOperation, ApiParam, ApiQuery, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../../auth/jwt-auth.guard.js';
 import { ENTIDADE, RequerPermissao } from '../../auth/permissao.guard.js';
 import { responder } from '../../utils/responder.js';
 import ResponseDTO from '../../utils/responseDTO.js';
-import { EtapaService, IEtapa, IEtapaOrdem, IEtapaParcial, ILinhaDoTempo } from './etapa.service.js';
+import { IFluxo } from '../fase/fluxo.js';
+import { EtapaService, IEtapa, IEtapaParcial } from './etapa.service.js';
 
-/** A consulta do catálogo de etapas é aberta a quem está logado. A escrita pertence a TIPO_SERVICO. */
-@ApiTags('Etapas e Linha do Tempo')
+/** Etapas são os cards do template de cada tipo de serviço (ADR 013). A consulta é aberta a quem está logado. */
+@ApiTags('Etapas e Templates')
 @ApiBearerAuth()
 @ApiResponse({ status: 401, description: 'Token ausente, inválido ou expirado' })
 @UseGuards(JwtAuthGuard)
@@ -15,7 +16,7 @@ import { EtapaService, IEtapa, IEtapaOrdem, IEtapaParcial, ILinhaDoTempo } from 
 export class EtapaController {
     constructor(private readonly etapaService: EtapaService) { }
 
-    @ApiOperation({ summary: 'Busca as etapas ativas na ordem do checklist, com paginação' })
+    @ApiOperation({ summary: 'Busca as etapas ativas por tipo, na ordem das fases e dos cards, com paginação' })
     @ApiQuery({ name: 'pagina', required: false, type: Number, example: 1 })
     @ApiQuery({ name: 'tamanho', required: false, type: Number, example: 10 })
     @ApiQuery({ name: 'tipoServicoId', required: false, type: Number, example: 1 })
@@ -34,13 +35,28 @@ export class EtapaController {
         });
     }
 
-    @ApiOperation({ summary: 'Busca os itens do checklist de uma OS, na ordem das etapas' })
-    @ApiParam({ name: 'osId', description: 'ID da Ordem de Serviço' })
-    @ApiResponse({ status: 200, description: 'Itens do checklist' })
-    @RequerPermissao(ENTIDADE.OS, 'ver')
-    @Get('os/:osId')
-    async etapaBuscarLinhaDoTempoPorOS(@Param('osId', ParseIntPipe) osId: number) {
-        return responder(HttpStatus.OK, 'Checklist da OS.', () => this.etapaService.etapaBuscarLinhaDoTempoPorOS(osId));
+    @ApiOperation({ summary: 'Template do tipo de serviço: fases (colunas), etapas (cards) e setas' })
+    @ApiQuery({ name: 'tipoServicoId', required: true, type: Number, example: 1 })
+    @ApiQuery({ name: 'comAssociados', required: false, type: Boolean, description: 'Inclui as etapas dos tipos filhos', example: true })
+    @ApiResponse({ status: 200, description: 'Template do tipo' })
+    @ApiResponse({ status: 404, description: 'Tipo de serviço não encontrado' })
+    @Get('fluxo')
+    async etapaBuscarFluxo(
+        @Query('tipoServicoId', ParseIntPipe) tipoServicoId: number,
+        @Query('comAssociados', new DefaultValuePipe(false), ParseBoolPipe) comAssociados: boolean,
+    ) {
+        return responder(HttpStatus.OK, 'Template encontrado.', () => this.etapaService.etapaBuscarFluxo(tipoServicoId, comAssociados));
+    }
+
+    @ApiOperation({ summary: 'Grava o template montado no editor: fase e posição das etapas e as setas entre elas' })
+    @ApiBody({ type: IFluxo })
+    @ApiResponse({ status: 200, description: 'Template gravado' })
+    @ApiResponse({ status: 400, description: 'Card repetido, seta inválida ou fase inativa' })
+    @ApiResponse({ status: 404, description: 'Etapa inexistente ou desativada' })
+    @RequerPermissao(ENTIDADE.TIPO_SERVICO, 'editar')
+    @Put('fluxo')
+    async etapaSalvarFluxo(@Body() data: IFluxo) {
+        return responder(HttpStatus.OK, 'Template gravado.', () => this.etapaService.etapaSalvarFluxo(data));
     }
 
     @ApiOperation({ summary: 'Busca uma etapa por ID' })
@@ -52,9 +68,10 @@ export class EtapaController {
         return responder(HttpStatus.OK, 'Etapa encontrada.', () => this.etapaService.etapaBuscarPorId(id));
     }
 
-    @ApiOperation({ summary: 'Cadastra uma etapa no fim do checklist do tipo de serviço' })
+    @ApiOperation({ summary: 'Cadastra uma etapa no fim da coluna da fase' })
     @ApiBody({ type: IEtapa })
     @ApiResponse({ status: 201, description: 'Etapa cadastrada' })
+    @ApiResponse({ status: 400, description: 'Fase inexistente ou inativa' })
     @ApiResponse({ status: 404, description: 'Tipo de serviço não encontrado' })
     @RequerPermissao(ENTIDADE.TIPO_SERVICO, 'criar')
     @Post()
@@ -62,27 +79,7 @@ export class EtapaController {
         return responder(HttpStatus.CREATED, 'Etapa cadastrada.', () => this.etapaService.etapaCadastrar(data));
     }
 
-    @ApiOperation({ summary: 'Registra um item no checklist de uma OS. O checklist já nasce das etapas do tipo de serviço' })
-    @ApiBody({ type: ILinhaDoTempo })
-    @ApiResponse({ status: 201, description: 'Item registrado' })
-    @ApiResponse({ status: 409, description: 'A etapa já está no checklist da OS' })
-    @RequerPermissao(ENTIDADE.OS, 'editar')
-    @Post('linha-do-tempo')
-    async etapaCriarLinhaDoTempo(@Body() data: ILinhaDoTempo) {
-        return responder(HttpStatus.CREATED, 'Item registrado.', () => this.etapaService.etapaCriarLinhaDoTempo(data));
-    }
-
-    @ApiOperation({ summary: 'Regrava a ordem das etapas de um tipo de serviço' })
-    @ApiBody({ type: IEtapaOrdem })
-    @ApiResponse({ status: 200, description: 'Etapas na ordem nova' })
-    @ApiResponse({ status: 400, description: 'A lista não tem todas as etapas ativas do tipo' })
-    @RequerPermissao(ENTIDADE.TIPO_SERVICO, 'editar')
-    @Put('ordenar')
-    async etapaOrdenar(@Body() data: IEtapaOrdem) {
-        return responder(HttpStatus.OK, 'Ordem das etapas atualizada.', () => this.etapaService.etapaOrdenar(data));
-    }
-
-    @ApiOperation({ summary: 'Atualiza uma etapa. Trocar o tipo de serviço leva a etapa ao fim do checklist do tipo novo' })
+    @ApiOperation({ summary: 'Atualiza uma etapa. Trocar a fase leva a etapa ao fim da coluna nova' })
     @ApiParam({ name: 'id', description: 'ID da etapa' })
     @ApiBody({ type: IEtapaParcial })
     @ApiResponse({ status: 200, description: 'Etapa atualizada' })
@@ -93,7 +90,7 @@ export class EtapaController {
         return responder(HttpStatus.OK, 'Etapa atualizada.', () => this.etapaService.etapaAtualizar(id, data));
     }
 
-    @ApiOperation({ summary: 'Desativa uma etapa. Itens já criados nos checklists continuam' })
+    @ApiOperation({ summary: 'Desativa uma etapa e tira as setas dela. Linhas do tempo já copiadas para projetos continuam' })
     @ApiParam({ name: 'id', description: 'ID da etapa' })
     @ApiResponse({ status: 200, description: 'Etapa desativada' })
     @ApiResponse({ status: 404, description: 'Etapa não encontrada' })

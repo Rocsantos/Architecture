@@ -59,6 +59,15 @@ export class IOrdemDeServico {
     @IsInt()
     situacaoId?: number | null;
 
+    @ApiPropertyOptional({
+        description: 'Etapa da linha do tempo do projeto em que a OS trabalha. Uma etapa pode ter várias OS. `null` tira a OS da etapa',
+        example: 12,
+        nullable: true,
+    })
+    @IsOptional()
+    @IsInt()
+    linhaDoTempoId?: number | null;
+
     @ApiProperty({ description: 'Título da ordem de serviço', example: 'Projeto residencial - Casa Silva' })
     @IsString()
     @IsNotEmpty()
@@ -185,12 +194,6 @@ export class ISituacaoOS {
     ressalva?: string;
 }
 
-export class IEtapaChecklist {
-    @ApiProperty({ description: 'Marca (true) ou desmarca (false) o item do checklist', example: true })
-    @IsBoolean()
-    concluida!: boolean;
-}
-
 /** Projeto com o cliente e o imóvel do contrato, de onde a OS herda os dois */
 export interface ProjetoDaOS {
     id: number;
@@ -210,10 +213,8 @@ export const INCLUDE_OS = {
     // Tag desativada some da OS; o vínculo fica e volta se a tag for reativada
     tags: { where: { tag: { ativo: true } }, include: { tag: true }, orderBy: { tag: { nome: 'asc' } } },
     servicos: { where: { ativo: true }, include: { tipoServico: true } },
-    linhaDoTempo: {
-        include: { etapa: true },
-        orderBy: [{ etapa: { tipoServicoId: 'asc' } }, { etapa: { ordem: 'asc' } }, { id: 'asc' }],
-    },
+    // Etapa da linha do tempo do projeto (ADR 013)
+    linhaDoTempo: { select: { id: true, titulo: true, faseId: true, tipoServicoId: true } },
 } satisfies Prisma.OrdemDeServicoInclude;
 
 const INCLUDE_OS_COMPLETA = {
@@ -341,7 +342,7 @@ export class OrdemDeServicoService {
     }
 
     /**
-     * Cria a OS no projeto e o checklist dela. Usada também pela criação do projeto, na mesma transação.
+     * Cria a OS no projeto, opcionalmente numa etapa da linha do tempo (ADR 013).
      * Cliente e imóvel vêm do contrato. A situação inicial não pode ser da categoria Concluída (regra 7).
      */
     async ordemDeServicoCriarNoProjeto(
@@ -361,6 +362,7 @@ export class OrdemDeServicoService {
             const servicos = data.servicos ?? [];
             this.validarServicosDuplicados(servicos);
             await this.validarTiposServico(tx, servicos);
+            if (data.linhaDoTempoId) await this.validarEtapaDoProjeto(tx, projeto.id, data.linhaDoTempoId);
 
             const os = await tx.ordemDeServico.create({
                 data: {
@@ -370,6 +372,7 @@ export class OrdemDeServicoService {
                     responsavelId: data.responsavelId,
                     revisorId: data.revisorId,
                     situacaoId: data.situacaoId ?? null,
+                    linhaDoTempoId: data.linhaDoTempoId ?? null,
                     titulo: data.titulo,
                     descricao: data.descricao,
                     ativo: data.ativo ?? true,
@@ -383,7 +386,6 @@ export class OrdemDeServicoService {
                 },
                 select: { id: true },
             });
-            await this.sincronizarChecklist(tx, os.id);
             return os.id;
         } catch (erro) {
             throw erro;
@@ -430,6 +432,13 @@ export class OrdemDeServicoService {
                 if (data.servicos !== undefined) {
                     await this.sincronizarServicos(tx, id, data.servicos);
                 }
+                const projetoDaOs = vinculo.projetoId ?? atual.projetoId;
+                if (data.linhaDoTempoId) {
+                    if (!projetoDaOs) {
+                        throw new BadRequestException('Só a OS de projeto fica numa etapa da linha do tempo.');
+                    }
+                    await this.validarEtapaDoProjeto(tx, projetoDaOs, data.linhaDoTempoId);
+                }
 
                 await tx.ordemDeServico.update({
                     where: { id },
@@ -440,13 +449,13 @@ export class OrdemDeServicoService {
                         ...(data.titulo && { titulo: data.titulo }),
                         ...(data.descricao !== undefined && { descricao: data.descricao }),
                         ...(data.ativo !== undefined && { ativo: data.ativo }),
+                        ...(data.linhaDoTempoId !== undefined && { linhaDoTempoId: data.linhaDoTempoId }),
                         ...(data.dataPrazo && { dataPrazo: new Date(data.dataPrazo) }),
                         ...(data.dataInicio !== undefined && { dataInicio: paraData(data.dataInicio) }),
                         ...(data.dataRecebido !== undefined && { dataRecebido: paraData(data.dataRecebido) }),
                         ...(data.dataFinalizacao !== undefined && { dataFinalizacao: paraData(data.dataFinalizacao) }),
                     },
                 });
-                await this.sincronizarChecklist(tx, id);
 
                 return this.ordemDeServicoBuscarPorId(id, tx);
             });
@@ -526,24 +535,6 @@ export class OrdemDeServicoService {
         }
     }
 
-    /** Marca ou desmarca um item do checklist (regra 4). Responsável, revisor ou quem tem Editar em OS. */
-    async ordemDeServicoMarcarEtapa(id: number, itemId: number, data: IEtapaChecklist, usuarioId: string) {
-        try {
-            const os = await this.ordemDeServicoBuscarPorId(id);
-            await this.exigirParticipacao(os, usuarioId);
-            if (!os.linhaDoTempo.some(item => item.id === itemId)) {
-                throw new NotFoundException(`Item ${itemId} não pertence ao checklist da OS ${id}.`);
-            }
-            return await this.prisma.linhaDoTempo.update({
-                where: { id: itemId },
-                data: { dataConclusao: data.concluida ? new Date() : null },
-                include: { etapa: true },
-            });
-        } catch (erro) {
-            throw erro;
-        }
-    }
-
     /**
      * Substitui as tags da OS pela lista enviada. Responsável, revisor ou quem tem Editar em OS.
      * Os vínculos com tags desativadas não são tocados: voltam a aparecer se a tag for reativada.
@@ -603,25 +594,14 @@ export class OrdemDeServicoService {
         return situacao;
     }
 
-    /**
-     * Cria no checklist um item para cada etapa ativa dos tipos de serviço da OS que ainda não está lá.
-     * Não apaga itens: os de um serviço removido ou de uma etapa desativada continuam no histórico.
-     */
-    private async sincronizarChecklist(tx: Prisma.TransactionClient, ordemDeServicoId: number) {
-        const servicos = await tx.servico.findMany({ where: { ordemDeServicoId, ativo: true }, select: { tipoServicoId: true } });
-        if (!servicos.length) return;
-        const etapas = await tx.etapa.findMany({
-            where: { ativo: true, tipoServicoId: { in: servicos.map(s => s.tipoServicoId) } },
-            orderBy: [{ tipoServicoId: 'asc' }, { ordem: 'asc' }, { id: 'asc' }],
-            select: { id: true, titulo: true, descricao: true },
-        });
-        const existentes = await tx.linhaDoTempo.findMany({ where: { ordemDeServicoId }, select: { etapaId: true } });
-        const jaNoChecklist = new Set(existentes.map(item => item.etapaId));
-        const novas = etapas.filter(etapa => !jaNoChecklist.has(etapa.id));
-        if (novas.length) {
-            await tx.linhaDoTempo.createMany({
-                data: novas.map(etapa => ({ ordemDeServicoId, etapaId: etapa.id, titulo: etapa.titulo, descricao: etapa.descricao })),
-            });
+    /** A etapa da linha do tempo precisa ser do mesmo projeto da OS e estar ativa (ADR 013) */
+    private async validarEtapaDoProjeto(tx: Prisma.TransactionClient, projetoId: number, linhaDoTempoId: number) {
+        const etapa = await tx.linhaDoTempo.findFirst({ where: { id: linhaDoTempoId, ativo: true }, select: { projetoId: true } });
+        if (!etapa) {
+            throw new NotFoundException(`Etapa ${linhaDoTempoId} não encontrada na linha do tempo.`);
+        }
+        if (etapa.projetoId !== projetoId) {
+            throw new BadRequestException('A etapa é de outro projeto.');
         }
     }
 

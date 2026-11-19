@@ -47,8 +47,10 @@ Classificação das situações, decidida pelo usuário: A fazer (EM NEGOCIAÇÃ
 - `POST /projeto` só aceita contrato `ASSINADO` e sem projeto (409). Projeto e OS confirmadas nascem numa transação.
 - Sugestão: uma OS por tipo filho ativo de cada tipo do contrato. **Tipo sem filhos sugere uma OS dele mesmo**, por decisão do usuário. Um filho comum a dois tipos aparece uma vez.
   > Alterada pelo [ADR 012](architecture/012-contrato-retrato-e-arvore-de-tipos.md): o contrato passou a guardar os filhos marcados, e a sugestão sai deles.
+  > Substituída pelo [ADR 013](architecture/013-fases-fluxograma-e-linha-do-tempo.md): o projeto nasce na assinatura, sem OS sugeridas.
 - `POST /os` exige `projetoId`. Cliente e imóvel vêm do contrato e não mudam na edição. Uma OS antiga, sem projeto, pode entrar num projeto pelo `PUT /os/:id`.
 - O checklist é criado das etapas ativas dos tipos de serviço da OS, no cadastro e a cada edição. Itens não são apagados: o de um serviço removido fica no histórico.
+  > Substituído pelo [ADR 013](architecture/013-fases-fluxograma-e-linha-do-tempo.md): `LinhaDoTempo` passou a ser a linha do tempo do projeto, e a OS fica numa etapa dela.
 - `PUT /os/:id` recusa mudar a situação (400). A mudança passa por `PUT /os/:id/situacao`:
   - responsável, revisor ou quem tem Editar em OS pode mudar;
   - só o revisor leva para Concluída, e só a partir de Em revisão. Nem o ADMIN conclui no lugar dele;

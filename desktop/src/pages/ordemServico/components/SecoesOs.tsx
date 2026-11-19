@@ -2,7 +2,7 @@ import React from 'react';
 import { CampoSelect, CampoTextarea, CampoTexto } from '../../../components/ui/form/Campos';
 import { SecaoCard } from '../../../components/ui/form/SecaoCard';
 import type { ITipoServicoResumo } from '../../../services/catalogos.service';
-import type { CatalogosOs, ProjetoDaOs } from '../hooks/useOsForm';
+import type { CatalogosOs, EtapaParaOs, ProjetoDaOs } from '../hooks/useOsForm';
 import { LIMITE_DESCRICAO, LIMITE_OBSERVACAO, LIMITE_TITULO, OsFormState, ServicoFormItem } from '../os.form';
 import { ClienteSelecionado, descreverImovel } from '../clienteSelecionado';
 import { hojeInputDate } from '../../../utils/formatters';
@@ -19,12 +19,31 @@ interface SecaoFormOsProps {
 // Projeto (OS nova e OS de projeto): cliente e imóvel vêm do contrato
 // -------------------------------------------------------------------------
 
-export const SecaoProjetoOs: React.FC<{ projeto: ProjetoDaOs }> = ({ projeto }) => (
+interface SecaoProjetoOsProps extends SecaoFormOsProps {
+    projeto: ProjetoDaOs;
+    /** Etapas da linha do tempo do projeto (ADR 013) */
+    etapas: EtapaParaOs[];
+}
+
+export const SecaoProjetoOs: React.FC<SecaoProjetoOsProps> = ({ projeto, etapas, form, onChange }) => (
     <SecaoCard titulo="🏗️ Projeto" descricao="A OS pertence ao projeto. Cliente e imóvel vêm do contrato e não mudam aqui.">
         <div className="ficha-grid contrato-dados">
             <div className="form-span-2"><strong>Projeto:</strong> nº {projeto.id} — {projeto.titulo}</div>
             <div className="form-span-2"><strong>Cliente:</strong> {projeto.cliente}</div>
             <div className="form-span-2"><strong>Imóvel:</strong> {projeto.imovel}</div>
+        </div>
+        <div className="form-grid" style={{ marginTop: '1rem' }}>
+            <CampoSelect
+                label="Etapa da linha do tempo"
+                largo
+                name="linhaDoTempoId"
+                value={form.linhaDoTempoId ?? ''}
+                onChange={onChange}
+                opcoes={[
+                    { value: '', label: etapas.length ? 'Fora do fluxograma' : 'O projeto ainda não tem etapas' },
+                    ...etapas.map(e => ({ value: e.id, label: `${e.fase} · ${e.titulo}` })),
+                ]}
+            />
         </div>
     </SecaoCard>
 );

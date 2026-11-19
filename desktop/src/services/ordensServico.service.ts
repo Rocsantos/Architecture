@@ -24,25 +24,12 @@ export interface IServicoOS {
     tipoServico: ITipoServicoResumo;
 }
 
-export interface IEtapa {
+/** Etapa da linha do tempo do projeto em que a OS trabalha (ADR 013) */
+export interface IEtapaDaOs {
     id: number;
+    titulo: string;
+    faseId: number | null;
     tipoServicoId: number;
-    titulo: string;
-    descricao: string | null;
-    ordem: number;
-    ativo?: boolean;
-}
-
-/** Item do checklist da OS, criado a partir de uma etapa do tipo de serviço */
-export interface ILinhaDoTempo {
-    id: number;
-    ordemDeServicoId: number;
-    etapaId: number;
-    titulo: string;
-    descricao: string | null;
-    dataCriacao: string;
-    dataConclusao: string | null;
-    etapa: IEtapa;
 }
 
 /** Vínculo da OS com uma tag ativa (`OSTag`) */
@@ -90,7 +77,8 @@ export interface OrdemServicoResponse {
     /** Só as tags ativas, pelo nome */
     tags: IOSTag[];
     servicos: IServicoOS[];
-    linhaDoTempo: ILinhaDoTempo[];
+    /** Etapa da linha do tempo do projeto. Nula: OS fora do fluxograma */
+    linhaDoTempo: IEtapaDaOs | null;
     /** Presentes apenas em GET /os/:id */
     documentos?: { documento: DocumentoRegistrado }[];
     historicoSituacao?: IHistoricoSituacao[];
@@ -118,6 +106,8 @@ export interface OrdemServicoPayload {
     revisorId: string;
     /** Só no cadastro. Depois, a situação muda por `osAlterarSituacao` */
     situacaoId?: number | null;
+    /** Etapa da linha do tempo do projeto. `null` tira a OS da etapa */
+    linhaDoTempoId?: number | null;
     titulo: string;
     descricao: string | null;
     /** ISO 8601 */
@@ -173,12 +163,6 @@ export interface PainelPrazos {
 /** Categoria da situação atual da OS, ou nula se a OS está sem situação */
 export const categoriaDaOs = (os: Pick<OrdemServicoResponse, 'situacao'>): CodigoCategoria | null =>
     os.situacao?.categoria.codigo ?? null;
-
-/** Itens do checklist marcados e total */
-export const progressoChecklist = (os: Pick<OrdemServicoResponse, 'linhaDoTempo'>) => ({
-    feitos: os.linhaDoTempo.filter(item => item.dataConclusao).length,
-    total: os.linhaDoTempo.length,
-});
 
 function paramsDosFiltros(filtros: OrdensServicoFiltros): URLSearchParams {
     const params = new URLSearchParams();
@@ -247,13 +231,13 @@ export async function osAlterarTags(id: number, tagIds: number[]): Promise<Ordem
     return resposta.data;
 }
 
-/** OS com checklist, documentos e histórico de situação */
+/** OS com a etapa da linha do tempo, documentos e histórico de situação */
 export async function osBuscarPorId(id: number): Promise<OrdemServicoResponse> {
     const resposta = await request<RespostaDTO<OrdemServicoResponse>>(`/os/${id}`);
     return resposta.data;
 }
 
-/** Cadastra a OS no projeto. O backend cria os serviços e o checklist na mesma transação */
+/** Cadastra a OS no projeto, opcionalmente numa etapa da linha do tempo */
 export async function osCadastrar(data: OrdemServicoPayload): Promise<OrdemServicoResponse> {
     const resposta = await request<RespostaDTO<OrdemServicoResponse>>('/os', {
         method: 'POST',
@@ -287,11 +271,3 @@ export async function osAlterarSituacao(id: number, situacaoId: number, ressalva
     return resposta.data;
 }
 
-/** Marca ou desmarca um item do checklist */
-export async function osMarcarEtapa(id: number, itemId: number, concluida: boolean): Promise<ILinhaDoTempo> {
-    const resposta = await request<RespostaDTO<ILinhaDoTempo>>(`/os/${id}/checklist/${itemId}`, {
-        method: 'PUT',
-        body: JSON.stringify({ concluida }),
-    });
-    return resposta.data;
-}

@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { OrdemServicoResponse, progressoChecklist, categoriaDaOs } from '../../../services/ordensServico.service';
+import { OrdemServicoResponse, categoriaDaOs } from '../../../services/ordensServico.service';
 import { diasEntre, formatarDataCalendario, hojeInputDate } from '../../../utils/formatters';
 import {
     alinharInicio,
@@ -48,14 +48,13 @@ function agrupar(ordens: OrdemServicoResponse[], porProjeto: boolean): GrupoGant
 }
 
 const descreverOs = (os: OrdemServicoResponse) => {
-    const { feitos, total } = progressoChecklist(os);
     const inicio = os.dataInicio ? formatarDataCalendario(os.dataInicio) : 'sem início';
     return [
         `#${os.id} ${os.titulo}`,
         `Situação: ${os.situacao?.nome ?? 'sem situação'}`,
         `Início: ${inicio} · Prazo: ${formatarDataCalendario(os.dataPrazo)}`,
         `Responsável: ${os.responsavel.username} · Revisor: ${os.revisor.username}`,
-        total ? `Checklist: ${feitos} de ${total}` : 'Sem checklist',
+        os.linhaDoTempo ? `Etapa: ${os.linhaDoTempo.titulo}` : 'Fora da linha do tempo',
     ].join('\n');
 };
 
@@ -136,7 +135,6 @@ export const GanttOs: React.FC<GanttOsProps> = ({ ordens, agruparPorProjeto = fa
                             {grupo.ordens.map(os => {
                                 const faixa = faixaDaOs(os);
                                 const posicao = posicaoDaBarra(faixa, inicio, totalDias, px);
-                                const { feitos, total } = progressoChecklist(os);
                                 const classes = [
                                     'gantt-barra',
                                     faixa.marco && 'is-marco',
@@ -167,9 +165,6 @@ export const GanttOs: React.FC<GanttOsProps> = ({ ordens, agruparPorProjeto = fa
                                                     aria-label={`OS #${os.id} ${os.titulo}`}
                                                 >
                                                     {!faixa.marco && <span className="gantt-barra-texto">{os.titulo}</span>}
-                                                    {!faixa.marco && total > 0 && (
-                                                        <span className="gantt-barra-progresso" style={{ width: `${(feitos / total) * 100}%` }} />
-                                                    )}
                                                 </button>
                                             )}
                                         </div>

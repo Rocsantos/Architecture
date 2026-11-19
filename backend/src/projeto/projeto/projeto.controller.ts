@@ -8,7 +8,6 @@ import {
     Param,
     ParseIntPipe,
     ParseUUIDPipe,
-    Post,
     Put,
     Query,
     UseGuards,
@@ -18,7 +17,7 @@ import { JwtAuthGuard } from '../../auth/jwt-auth.guard.js';
 import { ENTIDADE, RequerPermissao } from '../../auth/permissao.guard.js';
 import { responder } from '../../utils/responder.js';
 import ResponseDTO from '../../utils/responseDTO.js';
-import { IProjeto, IProjetoParcial, ProjetoService } from './projeto.service.js';
+import { IProjetoParcial, ProjetoService } from './projeto.service.js';
 
 @ApiTags('Projetos')
 @ApiBearerAuth()
@@ -52,17 +51,6 @@ export class ProjetoController {
         });
     }
 
-    @ApiOperation({ summary: 'Sugere as OS do projeto a partir dos tipos filhos dos serviços do contrato, sem gravar' })
-    @ApiParam({ name: 'contratoId', description: 'ID do contrato assinado' })
-    @ApiResponse({ status: 200, description: 'OS sugeridas' })
-    @ApiResponse({ status: 404, description: 'Contrato não encontrado' })
-    @ApiResponse({ status: 409, description: 'Contrato não assinado ou que já tem projeto' })
-    @RequerPermissao(ENTIDADE.PROJETO, 'criar')
-    @Get('sugestao/:contratoId')
-    async projetoBuscarSugestao(@Param('contratoId', ParseIntPipe) contratoId: number) {
-        return responder(HttpStatus.OK, 'OS sugeridas.', () => this.projetoService.projetoBuscarSugestao(contratoId));
-    }
-
     @ApiOperation({ summary: 'Busca um projeto com o contrato e as OS ativas' })
     @ApiParam({ name: 'id', description: 'ID do projeto' })
     @ApiResponse({ status: 200, description: 'Projeto encontrado' })
@@ -71,18 +59,6 @@ export class ProjetoController {
     @Get(':id')
     async projetoBuscarPorId(@Param('id', ParseIntPipe) id: number) {
         return responder(HttpStatus.OK, 'Projeto encontrado.', () => this.projetoService.projetoBuscarPorId(id));
-    }
-
-    @ApiOperation({ summary: 'Cria o projeto de um contrato assinado com as OS confirmadas' })
-    @ApiBody({ type: IProjeto })
-    @ApiResponse({ status: 201, description: 'Projeto e OS cadastrados' })
-    @ApiResponse({ status: 400, description: 'OS inválida (situação concluída, início depois do prazo)' })
-    @ApiResponse({ status: 404, description: 'Contrato, usuário, situação ou tipo de serviço não encontrado' })
-    @ApiResponse({ status: 409, description: 'Contrato não assinado ou que já tem projeto' })
-    @RequerPermissao(ENTIDADE.PROJETO, 'criar')
-    @Post()
-    async projetoCadastrar(@Body() data: IProjeto) {
-        return responder(HttpStatus.CREATED, 'Projeto cadastrado.', () => this.projetoService.projetoCadastrar(data));
     }
 
     @ApiOperation({ summary: 'Atualiza título e observação do projeto' })

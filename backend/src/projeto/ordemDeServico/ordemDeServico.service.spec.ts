@@ -22,7 +22,7 @@ const osCom = (situacaoId: number | null, extra: object = {}) => ({
     dataPrazo: new Date('2026-12-31'),
     dataInicio: null,
     dataFinalizacao: null,
-    linhaDoTempo: [{ id: 70 }],
+    linhaDoTempo: null,
     ...extra,
 });
 
@@ -59,11 +59,9 @@ const criarPrisma = (os: unknown = osCom(ID.EM_ANDAMENTO), podeEditar = false) =
             update: vi.fn(),
             createMany: vi.fn(),
         },
-        etapa: { findMany: vi.fn().mockResolvedValue([{ id: 40, titulo: 'Estudo', descricao: null }, { id: 41, titulo: 'Anteprojeto', descricao: 'x' }]) },
+        // Etapa 12 da linha do tempo: do projeto 1
         linhaDoTempo: {
-            findMany: vi.fn().mockResolvedValue([{ etapaId: 40 }]),
-            createMany: vi.fn(),
-            update: vi.fn().mockResolvedValue({ id: 70 }),
+            findFirst: vi.fn().mockImplementation(({ where }) => Promise.resolve(where.id === 12 ? { projetoId: 1 } : where.id === 13 ? { projetoId: 2 } : null)),
         },
         historicoSituacaoOS: { create: vi.fn() },
         cliente: { findUnique: vi.fn().mockResolvedValue({ id: 1, ativo: true }) },
@@ -91,15 +89,25 @@ const nova = {
 
 describe('OrdemDeServicoService', () => {
     describe('cadastro no projeto', () => {
-        it('cliente e imóvel vêm do contrato do projeto, e o checklist nasce das etapas que faltam', async () => {
+        it('cliente e imóvel vêm do contrato do projeto', async () => {
             const prisma = criarPrisma();
             await servico(prisma).ordemDeServicoCadastrar({ ...nova, dataInicio: '2026-11-10' });
 
             const { data } = prisma.ordemDeServico.create.mock.calls[0][0];
-            expect(data).toMatchObject({ projetoId: 1, clienteId: 1, imovelId: 10, dataInicio: new Date('2026-11-10') });
-            expect(prisma.linhaDoTempo.createMany).toHaveBeenCalledWith({
-                data: [{ ordemDeServicoId: 5, etapaId: 41, titulo: 'Anteprojeto', descricao: 'x' }],
-            });
+            expect(data).toMatchObject({ projetoId: 1, clienteId: 1, imovelId: 10, linhaDoTempoId: null, dataInicio: new Date('2026-11-10') });
+        });
+
+        it('ADR 013: a OS nasce numa etapa da linha do tempo do mesmo projeto', async () => {
+            const prisma = criarPrisma();
+            await servico(prisma).ordemDeServicoCadastrar({ ...nova, linhaDoTempoId: 12 });
+            expect(prisma.ordemDeServico.create.mock.calls[0][0].data.linhaDoTempoId).toBe(12);
+        });
+
+        it('ADR 013: recusa etapa de outro projeto ou inexistente', async () => {
+            const prisma = criarPrisma();
+            await expect(servico(prisma).ordemDeServicoCadastrar({ ...nova, linhaDoTempoId: 13 })).rejects.toBeInstanceOf(BadRequestException);
+            await expect(servico(prisma).ordemDeServicoCadastrar({ ...nova, linhaDoTempoId: 99 })).rejects.toBeInstanceOf(NotFoundException);
+            expect(prisma.ordemDeServico.create).not.toHaveBeenCalled();
         });
 
         it('recusa projeto inexistente ou inativo', async () => {
@@ -140,11 +148,23 @@ describe('OrdemDeServicoService', () => {
             await expect(servico(prisma).ordemDeServicoAtualizar(5, { imovelId: 11 })).rejects.toBeInstanceOf(BadRequestException);
         });
 
-        it('o formulário completo, com os mesmos vínculos, é aceito e sincroniza o checklist', async () => {
+        it('o formulário completo, com os mesmos vínculos, é aceito', async () => {
             const prisma = criarPrisma();
             await servico(prisma).ordemDeServicoAtualizar(5, { ...nova, clienteId: 1, imovelId: 10, situacaoId: ID.EM_ANDAMENTO, titulo: 'Novo' });
             expect(prisma.ordemDeServico.update).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ titulo: 'Novo' }) }));
-            expect(prisma.linhaDoTempo.createMany).toHaveBeenCalled();
+        });
+
+        it('ADR 013: muda a OS de etapa e tira a OS da etapa com null', async () => {
+            const prisma = criarPrisma();
+            await servico(prisma).ordemDeServicoAtualizar(5, { linhaDoTempoId: 12 });
+            expect(prisma.ordemDeServico.update.mock.calls[0][0].data.linhaDoTempoId).toBe(12);
+            await servico(prisma).ordemDeServicoAtualizar(5, { linhaDoTempoId: null });
+            expect(prisma.ordemDeServico.update.mock.calls[1][0].data.linhaDoTempoId).toBeNull();
+        });
+
+        it('ADR 013: OS antiga, sem projeto, não fica numa etapa', async () => {
+            const prisma = criarPrisma(osCom(null, { projetoId: null, clienteId: 9, imovelId: null }));
+            await expect(servico(prisma).ordemDeServicoAtualizar(5, { linhaDoTempoId: 12 })).rejects.toBeInstanceOf(BadRequestException);
         });
 
         it('OS antiga, sem projeto, entra num projeto e herda cliente e imóvel do contrato', async () => {
@@ -229,29 +249,6 @@ describe('OrdemDeServicoService', () => {
             const prisma = criarPrisma(osCom(ID.EM_ANDAMENTO));
             await expect(servico(prisma).ordemDeServicoAlterarSituacao(5, { situacaoId: ID.EM_ANDAMENTO }, RESPONSAVEL))
                 .rejects.toBeInstanceOf(ConflictException);
-        });
-    });
-
-    describe('checklist (regra 4)', () => {
-        it('o revisor marca e desmarca um item', async () => {
-            const prisma = criarPrisma();
-            await servico(prisma).ordemDeServicoMarcarEtapa(5, 70, { concluida: true }, REVISOR);
-            expect(prisma.linhaDoTempo.update.mock.calls[0][0].data.dataConclusao).toBeInstanceOf(Date);
-
-            await servico(prisma).ordemDeServicoMarcarEtapa(5, 70, { concluida: false }, REVISOR);
-            expect(prisma.linhaDoTempo.update.mock.calls[1][0].data).toEqual({ dataConclusao: null });
-        });
-
-        it('item de outra OS não é encontrado', async () => {
-            const prisma = criarPrisma();
-            await expect(servico(prisma).ordemDeServicoMarcarEtapa(5, 99, { concluida: true }, REVISOR))
-                .rejects.toBeInstanceOf(NotFoundException);
-        });
-
-        it('quem está fora da OS e não tem Editar em OS é recusado', async () => {
-            const prisma = criarPrisma();
-            await expect(servico(prisma).ordemDeServicoMarcarEtapa(5, 70, { concluida: true }, OUTRO))
-                .rejects.toBeInstanceOf(ForbiddenException);
         });
     });
 

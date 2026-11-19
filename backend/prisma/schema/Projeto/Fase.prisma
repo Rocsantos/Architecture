@@ -1,0 +1,16 @@
+/// Fase do trabalho, catálogo único do escritório (ADR 013). Cada fase é uma coluna do fluxograma,
+/// no template do tipo de serviço e na linha do tempo do projeto. As etapas de pai e filhos se juntam pela fase.
+model Fase {
+  id           Int       @id @default(autoincrement()) @db.Int
+  nome         String    @unique @db.VarChar(63)
+  /// Posição da coluna no fluxograma, da esquerda para a direita
+  ordem        Int       @db.Int
+  ativo        Boolean   @default(true) @db.TinyInt
+  criadoEm     DateTime  @default(now())
+  atualizadoEm DateTime? @updatedAt
+
+  etapas        Etapa[]        @relation("ETAPA_FASE_FK")
+  linhasDoTempo LinhaDoTempo[] @relation("LINHADOTEMPO_FASE_FK")
+
+  @@map("Fase")
+}

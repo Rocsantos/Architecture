@@ -17,10 +17,10 @@ export const ENTIDADE = {
     CLIENTE: 'CLIENTE',
     /** Interessados que ainda não são clientes. Converter em cliente exige criar em CLIENTE */
     LEAD: 'LEAD',
-    /** Inclui serviço da OS e linha do tempo */
+    /** Inclui o serviço da OS */
     OS: 'OS',
     DOCUMENTO: 'DOCUMENTO',
-    /** Inclui associações e etapas */
+    /** Inclui associações, fases e etapas (os templates do fluxograma) */
     TIPO_SERVICO: 'TIPO_SERVICO',
     SITUACAO: 'SITUACAO',
     USUARIO: 'USUARIO',
@@ -29,6 +29,7 @@ export const ENTIDADE = {
     /** Inclui versões, aditivos e o PDF assinado */
     CONTRATO: 'CONTRATO',
     MODELO_CONTRATO: 'MODELO_CONTRATO',
+    /** Inclui a linha do tempo (fluxograma) do projeto */
     PROJETO: 'PROJETO',
     /** Catálogo de tags. Marcar tags numa OS segue a regra por registro da OS */
     TAG: 'TAG',

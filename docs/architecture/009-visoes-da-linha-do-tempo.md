@@ -66,7 +66,7 @@ As listas e as datas passam pelos pipes de `backend/src/utils/consulta.ts`. A or
 | **Tags das OS** (menu Serviços) | Lista com busca pelo nome, cadastro com seletor de cor e desativação com confirmação. |
 | **Ficha da OS** | Bloco de tags, editável por quem participa da OS. A tabela de OS mostra as tags, e a lista ganhou o filtro de tag. |
 
-- **Gantt** (`GanttOs.tsx` e `gantt.ts`): escalas de dias, semanas e meses. A barra vai do início ao prazo, na cor da situação, com o progresso do checklist embaixo. A OS sem início vira um marco (◆). O prazo vencido de uma OS aberta ganha contorno vermelho, e uma linha vermelha marca hoje. É só leitura: clicar abre a ficha.
+- **Gantt** (`GanttOs.tsx` e `gantt.ts`): escalas de dias, semanas e meses. A barra vai do início ao prazo, na cor da situação, com o progresso do checklist embaixo (o checklist saiu no [ADR 013](architecture/013-fases-fluxograma-e-linha-do-tempo.md)). A OS sem início vira um marco (◆). O prazo vencido de uma OS aberta ganha contorno vermelho, e uma linha vermelha marca hoje. É só leitura: clicar abre a ficha.
 - As cores do banco (situação e tag) entram por variável CSS e só pintam fundo, borda e marcador. O texto usa a cor do tema e fica legível em qualquer cor cadastrada.
 - As visões buscam todas as páginas de `GET /os` em lotes de 100, até 500 OS (`osBuscarParaVisao`). Acima disso, a tela avisa e pede filtros mais estreitos.
 - `tauri.conf.json`: `dragDropEnabled: false` na janela. No Windows, o arrastar de arquivos do Tauri bloqueia o arrastar e soltar do HTML5 usado no Kanban. Nenhuma tela usa o soltar de arquivos do Tauri.

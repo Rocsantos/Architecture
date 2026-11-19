@@ -16,7 +16,7 @@ import {
     osCadastrar,
     OrdemServicoResponse,
 } from '../../../services/ordensServico.service';
-import { nomeClienteProjeto, projetoBuscarPorId } from '../../../services/projetos.service';
+import { linhaDoTempoBuscar, nomeClienteProjeto, projetoBuscarPorId } from '../../../services/projetos.service';
 import {
     novoServicoItem,
     osFormInicial,
@@ -48,26 +48,50 @@ export interface ProjetoDaOs {
     imovel: string;
 }
 
+/** Etapa da linha do tempo do projeto que a OS pode escolher (ADR 013) */
+export interface EtapaParaOs {
+    id: number;
+    titulo: string;
+    fase: string;
+    tipoServicoId: number;
+}
+
 interface UseOsFormOpcoes {
     /** Chamado após o cadastro (não na edição), ex.: para navegar até a rota de edição */
     onCriado: (os: OrdemServicoResponse) => void;
     /** Mensagem a exibir ao abrir o formulário (ex.: sucesso vindo do cadastro) */
     mensagemInicial?: string;
+    /** OS nova criada a partir de um card da linha do tempo (`?linhaDoTempoId=`) */
+    linhaDoTempoId?: number | null;
+}
+
+/** Etapas ativas da linha do tempo, pela fase. Sem acesso à linha do tempo, a lista fica vazia */
+async function etapasDoProjeto(projetoId: number): Promise<EtapaParaOs[]> {
+    try {
+        const { itens, fases } = await linhaDoTempoBuscar(projetoId);
+        const ordemDaFase = new Map(fases.map((f, i) => [f.id, i]));
+        return [...itens]
+            .sort((a, b) => (ordemDaFase.get(a.faseId ?? -1) ?? -1) - (ordemDaFase.get(b.faseId ?? -1) ?? -1) || a.ordem - b.ordem)
+            .map(i => ({ id: i.id, titulo: i.titulo, fase: i.fase?.nome ?? 'Sem fase', tipoServicoId: i.tipoServicoId }));
+    } catch {
+        return [];
+    }
 }
 
 const mensagemDe = (err: unknown) => (err instanceof Error ? err.message : String(err));
 
 /** Campos escalares editáveis por inputs/selects com `name` */
 type CampoSimples = Exclude<keyof OsFormState, 'servicos' | 'clienteId' | 'projetoId'>;
-const CAMPOS_NUMERICOS: CampoSimples[] = ['situacaoId', 'imovelId'];
+const CAMPOS_NUMERICOS: CampoSimples[] = ['situacaoId', 'imovelId', 'linhaDoTempoId'];
 
 /**
  * Estado do formulário de OS.
  * Cadastro: `osId` nulo e `projetoId` da rota. Edição: `osId` da rota.
  */
-export function useOsForm(osId: number | null, projetoId: number | null, { onCriado, mensagemInicial }: UseOsFormOpcoes) {
+export function useOsForm(osId: number | null, projetoId: number | null, { onCriado, mensagemInicial, linhaDoTempoId = null }: UseOsFormOpcoes) {
     const { user } = useAuth();
-    const [form, setForm] = useState<OsFormState>(() => osFormInicial(user?.id, projetoId));
+    const [form, setForm] = useState<OsFormState>(() => osFormInicial(user?.id, projetoId, linhaDoTempoId));
+    const [etapas, setEtapas] = useState<EtapaParaOs[]>([]);
     const [osAtual, setOsAtual] = useState<OrdemServicoResponse | null>(null);
     const [projeto, setProjeto] = useState<ProjetoDaOs | null>(null);
     const [cliente, setCliente] = useState<ClienteSelecionado | null>(null);
@@ -99,14 +123,20 @@ export function useOsForm(osId: number | null, projetoId: number | null, { onCri
                         setErroCarregamento('A Ordem de Serviço nasce num projeto. Abra o projeto e use "+ Nova OS".');
                         return;
                     }
-                    const p = await projetoBuscarPorId(projetoId);
+                    const [p, etapasProjeto] = await Promise.all([projetoBuscarPorId(projetoId), etapasDoProjeto(projetoId)]);
                     if (!ativo) return;
+                    setEtapas(etapasProjeto);
                     // A OS não nasce concluída: só o revisor conclui, a partir da revisão
                     setCatalogos({ usuarios, situacoes: situacoes.filter(s => s.categoria.codigo !== 'CONCLUIDA'), tiposServico });
                     setProjeto({ id: p.id, titulo: p.titulo, cliente: nomeClienteProjeto(p), imovel: descreverImovel(p.contrato.imovel) });
                     setOsAtual(null);
                     setCliente(null);
-                    setForm(osFormInicial(user?.id, p.id));
+                    // Criada a partir de um card: já vem com a etapa, o título e o tipo de serviço dela
+                    const etapa = etapasProjeto.find(e => e.id === linhaDoTempoId);
+                    const inicial = osFormInicial(user?.id, p.id, etapa?.id ?? null);
+                    setForm(etapa
+                        ? { ...inicial, titulo: etapa.titulo, servicos: [{ ...inicial.servicos[0], tipoServicoId: etapa.tipoServicoId }] }
+                        : inicial);
                     return;
                 }
 
@@ -116,6 +146,8 @@ export function useOsForm(osId: number | null, projetoId: number | null, { onCri
                 setOsAtual(os);
                 setForm(osParaForm(os));
                 if (os.projeto) {
+                    setEtapas(await etapasDoProjeto(os.projeto.id));
+                    if (!ativo) return;
                     setProjeto({
                         id: os.projeto.id,
                         titulo: os.projeto.titulo,
@@ -141,7 +173,7 @@ export function useOsForm(osId: number | null, projetoId: number | null, { onCri
         })();
 
         return () => { ativo = false; };
-    }, [osId, projetoId, tentativa]);
+    }, [osId, projetoId, linhaDoTempoId, tentativa]);
 
     const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
         const name = e.target.name as CampoSimples;
@@ -177,7 +209,7 @@ export function useOsForm(osId: number | null, projetoId: number | null, { onCri
     };
 
     const limpar = () => {
-        setForm(osFormInicial(user?.id, projeto?.id ?? projetoId));
+        setForm(osFormInicial(user?.id, projeto?.id ?? projetoId, linhaDoTempoId));
         setStatus(null);
     };
 
@@ -217,6 +249,7 @@ export function useOsForm(osId: number | null, projetoId: number | null, { onCri
         osAtual,
         modoEdicao: Boolean(osAtual),
         projeto,
+        etapas,
         cliente,
         selecionarCliente,
         catalogos,

@@ -1,4 +1,5 @@
-/// Nasce de um contrato assinado, na relação 1:1 (regra 2). Cliente e imóvel vêm do contrato.
+/// Nasce na assinatura do contrato, na relação 1:1, com a linha do tempo copiada dos templates (regra 2, ADR 013).
+/// Cliente e imóvel vêm do contrato.
 model Projeto {
   id           Int       @id @default(autoincrement()) @db.Int
   contratoId   Int       @unique @db.Int
@@ -11,6 +12,7 @@ model Projeto {
   contrato Contrato @relation("PROJETO_CONTRATO_FK", fields: [contratoId], references: [id])
 
   ordensDeServico OrdemDeServico[] @relation("OS_PROJETO_FK")
+  linhaDoTempo    LinhaDoTempo[]   @relation("LINHADOTEMPO_PROJETO_FK")
 
   @@map("Projeto")
 }

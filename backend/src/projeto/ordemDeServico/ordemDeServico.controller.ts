@@ -25,7 +25,6 @@ import { responder } from '../../utils/responder.js';
 import ResponseDTO from '../../utils/responseDTO.js';
 import { CATEGORIA_SITUACAO } from '../situacao/situacao.service.js';
 import {
-    IEtapaChecklist,
     IOrdemDeServico,
     IOrdemDeServicoParcial,
     ISituacaoOS,
@@ -111,7 +110,7 @@ export class OrdemDeServicoController {
         }));
     }
 
-    @ApiOperation({ summary: 'Busca uma ordem de serviço com checklist, documentos e histórico de situação' })
+    @ApiOperation({ summary: 'Busca uma ordem de serviço com a etapa da linha do tempo, documentos e histórico de situação' })
     @ApiParam({ name: 'id', description: 'ID da ordem de serviço' })
     @ApiResponse({ status: 200, description: 'Ordem de serviço encontrada' })
     @ApiResponse({ status: 404, description: 'Ordem de serviço não encontrada' })
@@ -121,7 +120,7 @@ export class OrdemDeServicoController {
         return responder(HttpStatus.OK, 'Ordem de serviço encontrada.', () => this.ordemDeServicoService.ordemDeServicoBuscarPorId(id));
     }
 
-    @ApiOperation({ summary: 'Cadastra uma OS num projeto. Cliente e imóvel vêm do contrato, e o checklist nasce das etapas' })
+    @ApiOperation({ summary: 'Cadastra uma OS num projeto, opcionalmente numa etapa da linha do tempo. Cliente e imóvel vêm do contrato' })
     @ApiBody({ type: IOrdemDeServico })
     @ApiResponse({ status: 201, description: 'Ordem de serviço cadastrada' })
     @ApiResponse({ status: 400, description: 'Situação inicial concluída ou início depois do prazo' })
@@ -161,24 +160,6 @@ export class OrdemDeServicoController {
         @Req() req: RequisicaoAutenticada,
     ) {
         return responder(HttpStatus.OK, 'Situação alterada.', () => this.ordemDeServicoService.ordemDeServicoAlterarSituacao(id, data, req.user.id));
-    }
-
-    @ApiOperation({ summary: 'Marca ou desmarca um item do checklist. Responsável, revisor ou quem edita OS' })
-    @ApiParam({ name: 'id', description: 'ID da ordem de serviço' })
-    @ApiParam({ name: 'itemId', description: 'ID do item do checklist (LinhaDoTempo)' })
-    @ApiBody({ type: IEtapaChecklist })
-    @ApiResponse({ status: 200, description: 'Item atualizado' })
-    @ApiResponse({ status: 403, description: 'Usuário fora da OS' })
-    @ApiResponse({ status: 404, description: 'OS ou item não encontrado' })
-    @RequerPermissao(ENTIDADE.OS, 'ver')
-    @Put(':id/checklist/:itemId')
-    async ordemDeServicoMarcarEtapa(
-        @Param('id', ParseIntPipe) id: number,
-        @Param('itemId', ParseIntPipe) itemId: number,
-        @Body() data: IEtapaChecklist,
-        @Req() req: RequisicaoAutenticada,
-    ) {
-        return responder(HttpStatus.OK, 'Checklist atualizado.', () => this.ordemDeServicoService.ordemDeServicoMarcarEtapa(id, itemId, data, req.user.id));
     }
 
     @ApiOperation({ summary: 'Substitui as tags da OS. Responsável, revisor ou quem edita OS' })

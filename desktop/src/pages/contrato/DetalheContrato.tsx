@@ -254,7 +254,7 @@ export const DetalheContrato: React.FC<DetalheContratoProps> = ({ onNavigate }) 
                         contrato={contrato}
                         selado={paraAssinar}
                         onFechar={() => setParaAssinar(null)}
-                        onEnviado={() => concluir(`Assinatura registrada: ${rotuloSelado(paraAssinar)}.`)}
+                        onEnviado={() => concluir(`Assinatura registrada: ${rotuloSelado(paraAssinar)}.${paraAssinar.tipo === 'versao' ? ' O projeto foi criado com a linha do tempo dos templates.' : ''}`)}
                     />
                 )}
                 {textoAberto && <TextoSeladoModal selado={textoAberto} onFechar={() => setTextoAberto(null)} />}
@@ -310,15 +310,6 @@ export const DetalheContrato: React.FC<DetalheContratoProps> = ({ onNavigate }) 
                                 onClick={() => onNavigate?.(montarCaminho('detalhe-projeto', { id: contrato.projeto!.id }))}
                             >
                                 🏗️ Abrir projeto nº {contrato.projeto.id}
-                            </button>
-                        )}
-                        {contrato?.situacao.codigo === 'ASSINADO' && !contrato.projeto && pode(user, 'PROJETO', 'criar') && (
-                            <button
-                                type="button"
-                                className="vital-btn vital-btn-primary"
-                                onClick={() => onNavigate?.(montarCaminho('cadastrar-projeto', { contratoId: contrato.id }))}
-                            >
-                                🏗️ Criar projeto
                             </button>
                         )}
                         {contrato && podeEditar && (
