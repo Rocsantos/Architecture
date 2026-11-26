@@ -27,9 +27,13 @@ interface LinhaDoTempoProjetoProps {
 
 const mensagemDe = (err: unknown) => (err instanceof Error ? err.message : String(err));
 
+/** Filtro do quadro por imóvel (ADR 016): todos, um imóvel do contrato ou as etapas do projeto todo */
+type FiltroImovel = 'todos' | 'geral' | number;
+
 /**
- * Linha do tempo do projeto (ADRs 013 e 015): o fluxograma copiado dos templates na assinatura,
- * com as fases em colunas e as OS de cada etapa no card. A etapa feita à mão nasce no próprio quadro.
+ * Linha do tempo do projeto (ADRs 013, 015 e 016): o fluxograma copiado dos templates na assinatura, uma vez
+ * por imóvel do contrato, com as fases em colunas e as OS de cada etapa no card. A etapa feita à mão nasce no
+ * próprio quadro, no imóvel escolhido no filtro.
  */
 export const LinhaDoTempoProjeto: React.FC<LinhaDoTempoProjetoProps> = ({
     projetoId, podeEditar, podeCriarOs, onNovaOs, onAbrirOs, detalhavel = true, altura = 520,
@@ -44,6 +48,7 @@ export const LinhaDoTempoProjeto: React.FC<LinhaDoTempoProjetoProps> = ({
     const [erro, setErro] = useState<string | null>(null);
     const [aviso, setAviso] = useState<{ type: 'success' | 'error' | 'info'; message: string } | null>(null);
     const [aberto, setAberto] = useState<ItemLinhaDoTempo | null>(null);
+    const [filtro, setFiltro] = useState<FiltroImovel>('todos');
 
     const aplicar = (linha: LinhaDoTempo) => {
         setDados(linha);
@@ -72,11 +77,22 @@ export const LinhaDoTempoProjeto: React.FC<LinhaDoTempoProjetoProps> = ({
         if (podeEditar) tiposServicoListar().then(setTipos).catch(() => setTipos([]));
     }, [podeEditar]);
 
+    // Com o filtro, o quadro mostra só parte das etapas; as mudanças voltam para a lista inteira
+    const visiveis = itens.filter(i => filtro === 'todos' || (filtro === 'geral' ? i.imovelId === null : i.imovelId === filtro));
+    const idsVisiveis = new Set(visiveis.map(i => i.id));
+    const conexoesVisiveis = conexoes.filter(c => idsVisiveis.has(c.origemId) && idsVisiveis.has(c.destinoId));
+
     const mudar = (novos: ItemLinhaDoTempo[], novasConexoes: ConexaoFluxo[]) => {
-        setItens(novos);
-        setConexoes(novasConexoes);
+        const porId = new Map(novos.map(i => [i.id, i]));
+        setItens(atuais => atuais.map(i => porId.get(i.id) ?? i));
+        setConexoes(atuais => [...atuais.filter(c => !(idsVisiveis.has(c.origemId) && idsVisiveis.has(c.destinoId))), ...novasConexoes]);
         setAlterado(true);
     };
+
+    /** Imóvel 1, 2... na ordem do contrato, para o card e o filtro */
+    const imoveis = dados?.imoveis ?? [];
+    const variosImoveis = imoveis.length > 1;
+    const numeroDoImovel = (imovelId: number | null) => imoveis.find(i => i.imovel.id === imovelId)?.ordem;
 
     const salvar = async () => {
         setSalvando(true);
@@ -101,7 +117,9 @@ export const LinhaDoTempoProjeto: React.FC<LinhaDoTempoProjetoProps> = ({
     const novoCard = async (faseId: number, texto: TextoCard) => {
         const tipoServicoId = texto.tipoServicoId ?? tiposDoQuadro[0]?.id;
         if (!tipoServicoId) throw new Error('Nenhum tipo de serviço disponível para a etapa.');
-        const novo = await linhaDoTempoCadastrar(projetoId, { tipoServicoId, faseId, titulo: texto.titulo, descricao: texto.descricao });
+        // No filtro de um imóvel, a etapa é dele; senão, do projeto todo (com um imóvel só, desse imóvel)
+        const imovelId = typeof filtro === 'number' ? filtro : filtro === 'todos' && imoveis.length === 1 ? imoveis[0].imovel.id : null;
+        const novo = await linhaDoTempoCadastrar(projetoId, { tipoServicoId, faseId, imovelId, titulo: texto.titulo, descricao: texto.descricao });
         setItens(atuais => {
             const ultima = Math.max(0, ...atuais.filter(i => i.faseId === faseId).map(i => i.ordem));
             return [...atuais, { ...novo, ordensDeServico: novo.ordensDeServico ?? [], ordem: ultima + 1 }];
@@ -174,6 +192,24 @@ export const LinhaDoTempoProjeto: React.FC<LinhaDoTempoProjetoProps> = ({
                 </div>
             )}
 
+            {variosImoveis && (
+                <div className="fluxo-filtro">
+                    <select
+                        className="vital-input sem-icone"
+                        value={String(filtro)}
+                        onChange={e => setFiltro(e.target.value === 'todos' || e.target.value === 'geral' ? e.target.value : Number(e.target.value))}
+                        aria-label="Imóvel"
+                    >
+                        <option value="todos">Todos os imóveis</option>
+                        {imoveis.map(({ ordem, imovel }) => (
+                            <option key={imovel.id} value={imovel.id}>Imóvel {ordem}: {imovel.logradouro}, {imovel.numero} — {imovel.cidade}</option>
+                        ))}
+                        <option value="geral">Etapas do projeto todo</option>
+                    </select>
+                    {podeEditar && filtro === 'todos' && <span className="cel-sub">Escolha um imóvel para criar a etapa nele.</span>}
+                </div>
+            )}
+
             {itens.length === 0 && (
                 <p className="cel-sub">
                     O projeto ainda não tem etapas. Elas vêm dos templates dos tipos de serviço do contrato
@@ -183,8 +219,8 @@ export const LinhaDoTempoProjeto: React.FC<LinhaDoTempoProjetoProps> = ({
             {(itens.length > 0 || podeEditar) && (
                 <Fluxograma
                     fases={dados.fases}
-                    cards={itens}
-                    conexoes={conexoes}
+                    cards={visiveis}
+                    conexoes={conexoesVisiveis}
                     editavel={podeEditar}
                     onMudar={mudar}
                     edicao={edicao}
@@ -194,7 +230,9 @@ export const LinhaDoTempoProjeto: React.FC<LinhaDoTempoProjetoProps> = ({
                     renderCard={item => (
                         <>
                             <div className="fluxo-card-titulo" title={item.descricao ?? undefined}>{item.titulo}</div>
-                            <span className="fluxo-card-tipo">{item.tipoServico.titulo}</span>
+                            <span className="fluxo-card-tipo">
+                                {variosImoveis && `🏠 ${numeroDoImovel(item.imovelId) ?? 'Geral'} · `}{item.tipoServico.titulo}
+                            </span>
                             <div className="fluxo-card-rodape">
                                 <span>{item.ordensDeServico.length ? `📋 ${item.ordensDeServico.length} OS` : 'Sem OS'}</span>
                                 {item.dataConclusao && <span>✓ concluída</span>}

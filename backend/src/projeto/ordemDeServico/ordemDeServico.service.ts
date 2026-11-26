@@ -238,11 +238,15 @@ export class ISituacaoOS {
     ressalva?: string;
 }
 
-/** Projeto com o cliente e o imóvel do contrato, de onde a OS herda os dois */
+/** Projeto com o cliente e os imóveis do contrato, de onde a OS herda o cliente e o imóvel (ADR 016) */
 export interface ProjetoDaOS {
     id: number;
-    contrato: { clienteId: number; imovelId: number };
+    contrato: { clienteId: number; imoveis: { imovelId: number }[] };
 }
+
+/** Imóvel da OS de projeto: o da etapa da linha do tempo ou, se o contrato tem um só, esse. Senão, nenhum */
+const imovelDoProjeto = (projeto: ProjetoDaOS, etapa?: { imovelId: number | null } | null) =>
+    etapa?.imovelId ?? (projeto.contrato.imoveis.length === 1 ? projeto.contrato.imoveis[0].imovelId : null);
 
 const USUARIO_RESUMO = { select: { id: true, username: true, email: true } } as const;
 const SITUACAO_COM_CATEGORIA = { include: { categoria: true } } as const;
@@ -258,7 +262,7 @@ export const INCLUDE_OS = {
     tags: { where: { tag: { ativo: true } }, include: { tag: true }, orderBy: { tag: { nome: 'asc' } } },
     servicos: { where: { ativo: true }, include: { tipoServico: true } },
     // Etapa da linha do tempo do projeto (ADR 013)
-    linhaDoTempo: { select: { id: true, titulo: true, faseId: true, tipoServicoId: true } },
+    linhaDoTempo: { select: { id: true, titulo: true, faseId: true, tipoServicoId: true, imovelId: true } },
 } satisfies Prisma.OrdemDeServicoInclude;
 
 const INCLUDE_OS_COMPLETA = {
@@ -409,13 +413,13 @@ export class OrdemDeServicoService {
             const servicos = data.servicos ?? [];
             this.validarServicosDuplicados(servicos);
             await this.validarTiposServico(tx, servicos);
-            if (data.linhaDoTempoId) await this.validarEtapaDoProjeto(tx, projeto.id, data.linhaDoTempoId);
+            const etapa = data.linhaDoTempoId ? await this.validarEtapaDoProjeto(tx, projeto.id, data.linhaDoTempoId) : null;
 
             const os = await tx.ordemDeServico.create({
                 data: {
                     projetoId: projeto.id,
                     clienteId: projeto.contrato.clienteId,
-                    imovelId: projeto.contrato.imovelId,
+                    imovelId: imovelDoProjeto(projeto, etapa),
                     responsavelId: data.responsavelId,
                     revisorId: data.revisorId,
                     situacaoId: data.situacaoId ?? null,
@@ -463,7 +467,7 @@ export class OrdemDeServicoService {
                     }
                 } else if (data.projetoId !== undefined) {
                     const projeto = await this.buscarProjeto(tx, data.projetoId);
-                    vinculo = { projetoId: projeto.id, clienteId: projeto.contrato.clienteId, imovelId: projeto.contrato.imovelId };
+                    vinculo = { projetoId: projeto.id, clienteId: projeto.contrato.clienteId, imovelId: imovelDoProjeto(projeto) };
                 } else {
                     const clienteId = data.clienteId ?? atual.clienteId;
                     // Trocar o cliente sem informar o imóvel desvincula o imóvel do cliente anterior
@@ -488,7 +492,9 @@ export class OrdemDeServicoService {
                     if (!projetoDaOs) {
                         throw new BadRequestException('Só a OS de projeto fica numa etapa da linha do tempo.');
                     }
-                    await this.validarEtapaDoProjeto(tx, projetoDaOs, data.linhaDoTempoId);
+                    const etapa = await this.validarEtapaDoProjeto(tx, projetoDaOs, data.linhaDoTempoId);
+                    // A OS segue o imóvel da etapa nova (ADR 016)
+                    if (etapa.imovelId) vinculo = { ...vinculo, imovelId: etapa.imovelId };
                 }
 
                 await tx.ordemDeServico.update({
@@ -707,7 +713,7 @@ export class OrdemDeServicoService {
     private async buscarProjeto(client: Prisma.TransactionClient, projetoId: number): Promise<ProjetoDaOS> {
         const projeto = await client.projeto.findFirst({
             where: { id: projetoId, ativo: true },
-            select: { id: true, contrato: { select: { clienteId: true, imovelId: true } } },
+            select: { id: true, contrato: { select: { clienteId: true, imoveis: { orderBy: { ordem: 'asc' }, select: { imovelId: true } } } } },
         });
         if (!projeto) {
             throw new NotFoundException(`Projeto com ID ${projetoId} não encontrado.`);
@@ -723,15 +729,16 @@ export class OrdemDeServicoService {
         return situacao;
     }
 
-    /** A etapa da linha do tempo precisa ser do mesmo projeto da OS e estar ativa (ADR 013) */
+    /** A etapa da linha do tempo precisa ser do mesmo projeto da OS e estar ativa (ADR 013). Devolve o imóvel dela */
     private async validarEtapaDoProjeto(tx: Prisma.TransactionClient, projetoId: number, linhaDoTempoId: number) {
-        const etapa = await tx.linhaDoTempo.findFirst({ where: { id: linhaDoTempoId, ativo: true }, select: { projetoId: true } });
+        const etapa = await tx.linhaDoTempo.findFirst({ where: { id: linhaDoTempoId, ativo: true }, select: { projetoId: true, imovelId: true } });
         if (!etapa) {
             throw new NotFoundException(`Etapa ${linhaDoTempoId} não encontrada na linha do tempo.`);
         }
         if (etapa.projetoId !== projetoId) {
             throw new BadRequestException('A etapa é de outro projeto.');
         }
+        return etapa;
     }
 
     /** Só para OS antiga, sem projeto: cliente ativo e imóvel vinculado ao próprio cliente (ADR 011). */

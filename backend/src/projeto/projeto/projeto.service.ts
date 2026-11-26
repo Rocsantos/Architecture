@@ -38,9 +38,14 @@ const INCLUDE_PROJETO_LISTA = {
             titulo: true,
             cliente: CLIENTE_RESUMO,
             pj: { select: { id: true, razaoSocial: true, cnpj: true } },
-            imovel: IMOVEL_RESUMO,
-            // Os pais de cada tipo, para a tela agrupar os filhos marcados (ADR 012)
-            tiposServico: { include: { tipoServico: { select: { id: true, titulo: true, referentes: { select: { servicoPaiId: true } } } } } },
+            // Cada imóvel com os tipos marcados e os pais de cada tipo, para a tela agrupar os filhos (ADRs 012 e 016)
+            imoveis: {
+                orderBy: { ordem: 'asc' },
+                include: {
+                    imovel: IMOVEL_RESUMO,
+                    tiposServico: { include: { tipoServico: { select: { id: true, titulo: true, referentes: { select: { servicoPaiId: true } } } } } },
+                },
+            },
         },
     },
     _count: { select: { ordensDeServico: { where: { ativo: true } } } },

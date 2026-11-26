@@ -5,35 +5,45 @@ import type { ClienteSelecionado } from '../ordemServico/clienteSelecionado';
 export const LIMITE_TITULO = 100;
 export const LIMITE_OBSERVACAO = 255;
 
+/** Imóvel marcado no contrato, com os pais e filhos marcados no checklist dele (ADRs 012 e 016) */
+export interface ImovelDoForm {
+    imovelId: number;
+    /** Na ordem em que foram marcados: o primeiro define o modelo sugerido */
+    tiposServicoIds: number[];
+}
+
 export interface ContratoForm {
     titulo: string;
-    /** Valores dos selects: vazios até escolher */
-    imovelId: string;
+    /** Na ordem em que foram marcados: o primeiro é o dos campos {{imovel.*}} */
+    imoveis: ImovelDoForm[];
     /** Empresa contratante. Vazio: em nome da pessoa física do cliente (ADR 010) */
     pjId: string;
     modeloContratoId: string;
-    /** Pais e filhos marcados no checklist (ADR 012), na ordem em que foram marcados: o primeiro define o modelo sugerido */
-    tiposServicoIds: number[];
+    /** Briefing de onde o contrato nasce (ADR 016) */
+    briefingId: number | null;
     observacao: string;
 }
 
 export const formInicial = (): ContratoForm => ({
     titulo: '',
-    imovelId: '',
+    imoveis: [],
     pjId: '',
     modeloContratoId: '',
-    tiposServicoIds: [],
+    briefingId: null,
     observacao: '',
 });
 
 export const formDoContrato = (contrato: ContratoResponse): ContratoForm => ({
     titulo: contrato.titulo,
-    imovelId: String(contrato.imovelId),
+    imoveis: contrato.imoveis.map(i => ({ imovelId: i.imovelId, tiposServicoIds: i.tiposServico.map(t => t.tipoServicoId) })),
     pjId: contrato.pjId ? String(contrato.pjId) : '',
     modeloContratoId: String(contrato.modeloContratoId),
-    tiposServicoIds: contrato.tiposServico.map(t => t.tipoServicoId),
+    briefingId: contrato.briefingId,
     observacao: contrato.observacao ?? '',
 });
+
+/** Tipos marcados em todos os imóveis, na ordem: o primeiro imóvel primeiro */
+export const tiposMarcados = (form: Pick<ContratoForm, 'imoveis'>) => [...new Set(form.imoveis.flatMap(i => i.tiposServicoIds))];
 
 /** Modelo padrão do primeiro tipo marcado que tem um. Sem padrão, o primeiro modelo de algum tipo marcado. */
 export function sugerirModelo(tiposServicoIds: number[], modelos: ModeloContratoResumo[]): ModeloContratoResumo | null {
@@ -46,9 +56,9 @@ export function sugerirModelo(tiposServicoIds: number[], modelos: ModeloContrato
 
 export function validarContrato(form: ContratoForm, cliente: ClienteSelecionado | null): string | null {
     if (!cliente) return 'Escolha o cliente do contrato.';
-    if (!form.imovelId) {
+    if (form.imoveis.length === 0) {
         return cliente.imoveis.length
-            ? 'Escolha o imóvel do contrato.'
+            ? 'Marque ao menos um imóvel do contrato.'
             : 'O cliente não tem imóvel cadastrado. Use "+ Novo imóvel" para cadastrar.';
     }
     if (!form.pjId && !cliente.pessoaFisica) return 'O cliente não tem pessoa física: escolha a empresa contratante.';
@@ -56,7 +66,8 @@ export function validarContrato(form: ContratoForm, cliente: ClienteSelecionado 
     if (empresa?.representante === null) {
         return `A empresa ${empresa.razaoSocial} não tem representante legal. Cadastre-o na ficha do cliente para emitir o contrato em nome dela.`;
     }
-    if (form.tiposServicoIds.length === 0) return 'Marque ao menos um tipo de serviço.';
+    const semServico = form.imoveis.findIndex(i => i.tiposServicoIds.length === 0);
+    if (semServico >= 0) return `Marque ao menos um tipo de serviço para o imóvel ${semServico + 1}.`;
     if (!form.modeloContratoId) return 'Escolha o modelo de contrato.';
     if (!form.titulo.trim()) return 'Informe o título do contrato.';
     return null;
@@ -66,8 +77,8 @@ export const paraPayload = (form: ContratoForm, cliente: ClienteSelecionado): Co
     titulo: form.titulo.trim(),
     clienteId: cliente.id,
     pjId: form.pjId ? Number(form.pjId) : null,
-    imovelId: Number(form.imovelId),
+    imoveis: form.imoveis,
     modeloContratoId: Number(form.modeloContratoId),
-    tiposServicoIds: form.tiposServicoIds,
+    briefingId: form.briefingId,
     observacao: form.observacao.trim() || null,
 });

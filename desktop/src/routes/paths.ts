@@ -27,6 +27,12 @@ export const ROUTE_PATHS = {
     'modelos-contrato': '/contratos/modelos',
     'cadastrar-modelo-contrato': '/contratos/modelos/cadastrar',
     'editar-modelo-contrato': '/contratos/modelos/:id/editar',
+    // Briefing de cliente ou lead e os modelos dele (ADR 016)
+    briefings: '/contratos/briefings',
+    'detalhe-briefing': '/contratos/briefings/:id',
+    'modelos-briefing': '/contratos/briefings/modelos',
+    'cadastrar-modelo-briefing': '/contratos/briefings/modelos/cadastrar',
+    'editar-modelo-briefing': '/contratos/briefings/modelos/:id/editar',
     projetos: '/projetos',
     'detalhe-projeto': '/projetos/:id',
     'editar-projeto': '/projetos/:id/editar',

@@ -14,7 +14,7 @@ const contratoCom = (codigo: Codigo = 'RASCUNHO', extra: object = {}) => ({
     titulo: 'Reforma',
     clienteId: 1,
     pjId: null,
-    imovelId: 10,
+    briefingId: null,
     modeloContratoId: 3,
     ativo: true,
     situacao: { id: ID_SITUACAO[codigo], codigo, nome: codigo },
@@ -25,18 +25,23 @@ const contratoCom = (codigo: Codigo = 'RASCUNHO', extra: object = {}) => ({
         pf: { nome: 'Maria da Silva', cpf: '12345678900', rg: null, estadocivil: null },
     },
     pj: null,
-    imovel: {
-        logradouro: 'Rua A', numero: '1', complemento: null, bairro: 'Centro', cidade: 'Santos', estado: 'SP', cep: '11000000',
-        areaTotal: null, areaUtil: null, tipo: { nome: 'Casa' },
-        proprietarioPf: null, proprietarioPj: { razaoSocial: 'Imob Ltda', cnpj: '11222333000144' },
-        proprietarioMeioContato: { nome: 'WhatsApp' }, proprietarioContato: '13999990000',
-    },
+    // Um imóvel, com os tipos marcados para ele (ADR 016)
+    imoveis: [{
+        imovelId: 10,
+        ordem: 1,
+        imovel: {
+            logradouro: 'Rua A', numero: '1', complemento: null, bairro: 'Centro', cidade: 'Santos', estado: 'SP', cep: '11000000',
+            areaTotal: null, areaUtil: null, tipo: { nome: 'Casa' },
+            proprietarioPf: null, proprietarioPj: { razaoSocial: 'Imob Ltda', cnpj: '11222333000144' },
+            proprietarioMeioContato: { nome: 'WhatsApp' }, proprietarioContato: '13999990000',
+        },
+        // Elétrico é filho de Projeto no catálogo (ADR 012)
+        tiposServico: [
+            { tipoServicoId: 2, tipoServico: { id: 2, titulo: 'Elétrico', descricao: 'Instalações', referentes: [{ servicoPaiId: 1 }] } },
+            { tipoServicoId: 1, tipoServico: { id: 1, titulo: 'Projeto', descricao: 'Arquitetura', referentes: [] } },
+        ],
+    }],
     modelo: { id: 3, texto: 'Contratante: {{cliente.nome}}' },
-    // Elétrico é filho de Projeto no catálogo (ADR 012)
-    tiposServico: [
-        { tipoServicoId: 2, tipoServico: { id: 2, titulo: 'Elétrico', descricao: 'Instalações', referentes: [{ servicoPaiId: 1 }] } },
-        { tipoServicoId: 1, tipoServico: { id: 1, titulo: 'Projeto', descricao: 'Arquitetura', referentes: [] } },
-    ],
     versoes: [],
     ...extra,
 });
@@ -47,6 +52,7 @@ const criarPrisma = (contrato: unknown = contratoCom()) => {
             count: vi.fn().mockResolvedValue(1),
             findMany: vi.fn().mockResolvedValue([]),
             findFirst: vi.fn().mockResolvedValue(contrato),
+            findUniqueOrThrow: vi.fn().mockResolvedValue(contrato),
             create: vi.fn().mockResolvedValue({ id: 7 }),
             update: vi.fn().mockResolvedValue({ id: 7 }),
         },
@@ -66,6 +72,8 @@ const criarPrisma = (contrato: unknown = contratoCom()) => {
             findUnique: vi.fn().mockImplementation(({ where }) => Promise.resolve({ id: ID_SITUACAO[where.codigo as Codigo] })),
         },
         contratoTipoServico: { deleteMany: vi.fn(), createMany: vi.fn() },
+        contratoImovel: { deleteMany: vi.fn(), create: vi.fn() },
+        briefing: { findFirst: vi.fn().mockResolvedValue({ clienteId: 1 }) },
         versaoContrato: {
             aggregate: vi.fn().mockResolvedValue({ _max: { numero: 2 } }),
             create: vi.fn().mockResolvedValue({ id: 30 }),
@@ -95,7 +103,7 @@ const criarPrisma = (contrato: unknown = contratoCom()) => {
 
 const servico = (prisma: ReturnType<typeof criarPrisma>) => new ContratoService(prisma as never);
 
-const novo = { titulo: 'Reforma', clienteId: 1, imovelId: 10, modeloContratoId: 3, tiposServicoIds: [2, 1, 2] };
+const novo = { titulo: 'Reforma', clienteId: 1, imoveis: [{ imovelId: 10, tiposServicoIds: [2, 1, 2] }], modeloContratoId: 3 };
 
 /** Empresa contratante já carregada para a mesclagem */
 const empresa = (representante: object | null) => ({
@@ -145,13 +153,39 @@ describe('ContratoService', () => {
             await expect(servico(prisma).contratoCadastrar(novo)).rejects.toBeInstanceOf(NotFoundException);
         });
 
-        it('cria em rascunho, com cada tipo de serviço uma vez', async () => {
+        it('cria em rascunho, com cada tipo de serviço uma vez no imóvel', async () => {
             const prisma = criarPrisma();
             await servico(prisma).contratoCadastrar(novo);
 
             const { data } = prisma.contrato.create.mock.calls[0][0];
             expect(data.situacaoContratoId).toBe(ID_SITUACAO.RASCUNHO);
-            expect(data.tiposServico.create).toEqual([{ tipoServicoId: 2 }, { tipoServicoId: 1 }]);
+            expect(data.imoveis.create).toEqual([{ imovelId: 10, ordem: 1 }]);
+            expect(prisma.contratoTipoServico.createMany).toHaveBeenCalledWith({
+                data: [{ contratoId: 7, imovelId: 10, tipoServicoId: 2 }, { contratoId: 7, imovelId: 10, tipoServicoId: 1 }],
+            });
+        });
+
+        it('ADR 016: vários imóveis, cada um com os seus tipos, na ordem enviada', async () => {
+            const prisma = criarPrisma();
+            await servico(prisma).contratoCadastrar({ ...novo, imoveis: [{ imovelId: 10, tiposServicoIds: [1] }, { imovelId: 11, tiposServicoIds: [2] }] });
+
+            expect(prisma.contrato.create.mock.calls[0][0].data.imoveis.create).toEqual([{ imovelId: 10, ordem: 1 }, { imovelId: 11, ordem: 2 }]);
+            expect(prisma.contratoTipoServico.createMany).toHaveBeenCalledWith({
+                data: [{ contratoId: 7, imovelId: 10, tipoServicoId: 1 }, { contratoId: 7, imovelId: 11, tipoServicoId: 2 }],
+            });
+        });
+
+        it('ADR 016: recusa o mesmo imóvel duas vezes', async () => {
+            const prisma = criarPrisma();
+            await expect(servico(prisma).contratoCadastrar({ ...novo, imoveis: [{ imovelId: 10, tiposServicoIds: [1] }, { imovelId: 10, tiposServicoIds: [2] }] }))
+                .rejects.toThrow('Cada imóvel entra uma vez no contrato.');
+        });
+
+        it('ADR 016: recusa briefing de outro cliente', async () => {
+            const prisma = criarPrisma();
+            prisma.briefing.findFirst.mockResolvedValue({ clienteId: 2 });
+            await expect(servico(prisma).contratoCadastrar({ ...novo, briefingId: 4 })).rejects.toThrow('O briefing não é do cliente do contrato.');
+            expect(prisma.contrato.create).not.toHaveBeenCalled();
         });
 
         it('sem o seed das situações, explica o que fazer', async () => {
@@ -162,24 +196,27 @@ describe('ContratoService', () => {
 
         it('contrato assinado: recusa trocar o imóvel', async () => {
             const prisma = criarPrisma(contratoCom('ASSINADO'));
-            await expect(servico(prisma).contratoAtualizar(7, { imovelId: 11 })).rejects.toBeInstanceOf(ConflictException);
+            await expect(servico(prisma).contratoAtualizar(7, { imoveis: [{ imovelId: 11, tiposServicoIds: [1, 2] }] }))
+                .rejects.toBeInstanceOf(ConflictException);
             expect(prisma.contrato.update).not.toHaveBeenCalled();
         });
 
         it('contrato assinado: aceita o formulário completo quando só o título muda', async () => {
             const prisma = criarPrisma(contratoCom('ASSINADO'));
-            await servico(prisma).contratoAtualizar(7, { ...novo, titulo: 'Novo título', tiposServicoIds: [2, 1] });
+            await servico(prisma).contratoAtualizar(7, { ...novo, titulo: 'Novo título', imoveis: [{ imovelId: 10, tiposServicoIds: [1, 2] }] });
 
             expect(prisma.contrato.update).toHaveBeenCalledWith(expect.objectContaining({ data: { titulo: 'Novo título' } }));
             expect(prisma.contratoTipoServico.deleteMany).not.toHaveBeenCalled();
         });
 
-        it('rascunho: trocar os tipos substitui a lista', async () => {
+        it('rascunho: trocar os tipos do imóvel substitui a lista', async () => {
             const prisma = criarPrisma();
-            await servico(prisma).contratoAtualizar(7, { tiposServicoIds: [4] });
+            await servico(prisma).contratoAtualizar(7, { imoveis: [{ imovelId: 10, tiposServicoIds: [4] }] });
 
             expect(prisma.contratoTipoServico.deleteMany).toHaveBeenCalledWith({ where: { contratoId: 7 } });
-            expect(prisma.contratoTipoServico.createMany).toHaveBeenCalledWith({ data: [{ contratoId: 7, tipoServicoId: 4 }] });
+            expect(prisma.contratoImovel.deleteMany).toHaveBeenCalledWith({ where: { contratoId: 7 } });
+            expect(prisma.contratoImovel.create).toHaveBeenCalledWith({ data: { contratoId: 7, imovelId: 10, ordem: 1 } });
+            expect(prisma.contratoTipoServico.createMany).toHaveBeenCalledWith({ data: [{ contratoId: 7, imovelId: 10, tipoServicoId: 4 }] });
         });
 
         it('ADR 010: grava a empresa contratante do cliente', async () => {
@@ -243,7 +280,7 @@ describe('ContratoService', () => {
             });
         });
 
-        it('ADR 012: o retrato guarda contratante, imóvel, proprietário e os tipos na ordem da árvore', async () => {
+        it('ADRs 012 e 016: o retrato guarda contratante e cada imóvel com proprietário e os tipos na ordem da árvore', async () => {
             const prisma = criarPrisma();
             await servico(prisma).contratoCadastrarVersao(7, {}, USUARIO);
 
@@ -253,13 +290,18 @@ describe('ContratoService', () => {
                 contratanteDocumento: '12345678900',
                 contratanteEmail: 'maria@email.com',
                 representanteNome: null,
-                imovelLogradouro: 'Rua A',
-                imovelTipo: 'Casa',
+            });
+            const [imovel] = data.imoveis.create;
+            expect(imovel).toMatchObject({
+                imovel: { connect: { id: 10 } },
+                ordem: 1,
+                logradouro: 'Rua A',
+                tipo: 'Casa',
                 proprietarioNome: 'Imob Ltda',
                 proprietarioDocumento: '11222333000144',
                 proprietarioMeioContato: 'WhatsApp',
             });
-            expect(data.tiposServico.create).toEqual([
+            expect(imovel.tiposServico.create).toEqual([
                 { tipoServico: { connect: { id: 1 } }, titulo: 'Projeto', descricao: 'Arquitetura', grupo: null, ordem: 0 },
                 { tipoServico: { connect: { id: 2 } }, titulo: 'Elétrico', descricao: 'Instalações', grupo: 'Projeto', ordem: 1 },
             ]);

@@ -41,6 +41,30 @@ interface ITextoSelado {
     retrato: IRetratoContrato | null;
 }
 
+/** Imóvel do contrato no selo, com o proprietário e os tipos marcados para ele (ADR 016) */
+export interface IRetratoImovel {
+    id: number;
+    imovelId: number;
+    ordem: number;
+    cep: string;
+    estado: string;
+    cidade: string;
+    bairro: string;
+    logradouro: string;
+    numero: string;
+    complemento: string | null;
+    tipo: string | null;
+    /** Decimal do banco, em texto (m²) */
+    areaTotal: string | null;
+    areaUtil: string | null;
+    proprietarioNome: string | null;
+    proprietarioDocumento: string | null;
+    proprietarioMeioContato: string | null;
+    proprietarioContato: string | null;
+    /** Na ordem da árvore: cada pai seguido dos filhos (`grupo` é o título do pai) */
+    tiposServico: { id: number; tipoServicoId: number; titulo: string; descricao: string; grupo: string | null; ordem: number }[];
+}
+
 /** Retrato do cadastro gravado no selo: não muda se o cliente, o imóvel ou o tipo mudarem */
 export interface IRetratoContrato {
     id: number;
@@ -55,24 +79,9 @@ export interface IRetratoContrato {
     representanteCpf: string | null;
     representanteRg: string | null;
     representanteCargo: string | null;
-    imovelCep: string;
-    imovelEstado: string;
-    imovelCidade: string;
-    imovelBairro: string;
-    imovelLogradouro: string;
-    imovelNumero: string;
-    imovelComplemento: string | null;
-    imovelTipo: string | null;
-    /** Decimal do banco, em texto (m²) */
-    imovelAreaTotal: string | null;
-    imovelAreaUtil: string | null;
-    proprietarioNome: string | null;
-    proprietarioDocumento: string | null;
-    proprietarioMeioContato: string | null;
-    proprietarioContato: string | null;
     criadoEm: string;
-    /** Na ordem da árvore: cada pai seguido dos filhos (`grupo` é o título do pai) */
-    tiposServico: { id: number; tipoServicoId: number; titulo: string; descricao: string; grupo: string | null; ordem: number }[];
+    /** Na ordem do contrato */
+    imoveis: IRetratoImovel[];
 }
 
 export interface IVersaoContrato extends ITextoSelado {
@@ -91,19 +100,33 @@ export interface ContratoResumo {
     clienteId: number;
     /** Empresa contratante. Nula: contrato em nome da pessoa física (ADR 010) */
     pjId: number | null;
-    imovelId: number;
+    /** Briefing de onde o contrato nasceu (ADR 016) */
+    briefingId: number | null;
     modeloContratoId: number;
     ativo: boolean;
     criadoEm: string;
     atualizadoEm: string | null;
     cliente: IClienteResumoOS;
     pj: { id: number; razaoSocial: string; cnpj: string; representante: { id: number; nome: string } | null } | null;
-    imovel: IImovel;
+    /** Na ordem do contrato: o primeiro é o dos campos {{imovel.*}} (ADR 016) */
+    imoveis: ImovelDoContrato[];
     modelo: { id: number; titulo: string; tipoServicoId: number };
     situacao: ISituacaoContrato;
-    tiposServico: TipoDoContrato[];
+    briefing: { id: number; titulo: string } | null;
     _count: { versoes: number; aditivos: number };
 }
+
+/** Imóvel do contrato com os tipos marcados para ele (ADR 016) */
+export interface ImovelDoContrato {
+    imovelId: number;
+    ordem: number;
+    imovel: IImovel;
+    tiposServico: TipoDoContrato[];
+}
+
+/** Tipos de todos os imóveis do contrato, cada um uma vez, para as listas */
+export const tiposDoContrato = (contrato: { imoveis: ImovelDoContrato[] }): TipoDoContrato[] =>
+    [...new Map(contrato.imoveis.flatMap(i => i.tiposServico).map(t => [t.tipoServicoId, t])).values()];
 
 /** GET /contrato/:id traz as versões e os aditivos, do mais novo para o mais antigo */
 export interface ContratoResponse extends ContratoResumo {
@@ -118,9 +141,11 @@ export interface ContratoPayload {
     clienteId: number;
     /** Empresa do cliente, com representante legal. `null`: em nome da pessoa física */
     pjId: number | null;
-    imovelId: number;
+    /** Imóveis do cliente na ordem do contrato, cada um com os tipos marcados (ADR 016) */
+    imoveis: { imovelId: number; tiposServicoIds: number[] }[];
     modeloContratoId: number;
-    tiposServicoIds: number[];
+    /** Briefing do mesmo cliente de onde o contrato nasce */
+    briefingId: number | null;
     observacao: string | null;
 }
 

@@ -1,5 +1,6 @@
 import React from 'react';
-import { ContratoResumo, nomeClienteContrato } from '../../../services/contratos.service';
+import { ContratoResumo, nomeClienteContrato, tiposDoContrato } from '../../../services/contratos.service';
+import { ImoveisDoContrato } from './ImoveisDoContrato';
 import { formatarDataBR } from '../../../utils/formatters';
 import { SituacaoContratoBadge } from './SituacaoContratoBadge';
 import { ServicosContratados } from './ServicosContratados';
@@ -34,11 +35,11 @@ export const ContratoTabela: React.FC<ContratoTabelaProps> = ({ contratos, onAbr
                         <td>
                             <div className="cel-texto">{nomeClienteContrato(contrato)}</div>
                             <div className="cel-sub texto-truncado">
-                                {contrato.imovel.logradouro}, {contrato.imovel.numero} — {contrato.imovel.cidade}/{contrato.imovel.estado}
+                                <ImoveisDoContrato imoveis={contrato.imoveis} />
                             </div>
                         </td>
                         <td>
-                            <ServicosContratados tipos={contrato.tiposServico} />
+                            <ServicosContratados tipos={tiposDoContrato(contrato)} />
                         </td>
                         <td>
                             <SituacaoContratoBadge situacao={contrato.situacao} />

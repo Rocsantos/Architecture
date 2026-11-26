@@ -1,32 +1,50 @@
 /// Retrato do cadastro no momento em que uma versão ou um aditivo é selado (ADR 012).
 /// Não muda depois de criado: guarda o contrato mesmo que cliente, imóvel ou tipo de serviço mudem ou sejam desativados.
+/// Os imóveis, com proprietário e tipos de serviço, ficam em `RetratoImovel` (ADR 016).
 model RetratoContrato {
-  id                      Int      @id @default(autoincrement()) @db.Int
+  id                     Int      @id @default(autoincrement()) @db.Int
   /// Empresa contratante ou, sem ela, a pessoa física do cliente
-  contratanteNome         String   @db.VarChar(255)
+  contratanteNome        String   @db.VarChar(255)
   /// CNPJ ou CPF, só dígitos
-  contratanteDocumento    String   @db.VarChar(14)
+  contratanteDocumento   String   @db.VarChar(14)
   /// RG com órgão e UF. Vazio no contrato em nome de empresa
-  contratanteRg           String?  @db.VarChar(40)
-  contratanteEstadoCivil  String?  @db.VarChar(20)
-  contratanteEmail        String?  @db.VarChar(255)
-  contratanteTelefone     String?  @db.VarChar(16)
+  contratanteRg          String?  @db.VarChar(40)
+  contratanteEstadoCivil String?  @db.VarChar(20)
+  contratanteEmail       String?  @db.VarChar(255)
+  contratanteTelefone    String?  @db.VarChar(16)
   /// Representante legal, só no contrato em nome de empresa
-  representanteNome       String?  @db.VarChar(255)
-  representanteCpf        String?  @db.VarChar(14)
-  representanteRg         String?  @db.VarChar(40)
-  representanteCargo      String?  @db.VarChar(100)
-  imovelCep               String   @db.Char(8)
-  imovelEstado            String   @db.Char(2)
-  imovelCidade            String   @db.VarChar(255)
-  imovelBairro            String   @db.VarChar(255)
-  imovelLogradouro        String   @db.VarChar(255)
-  imovelNumero            String   @db.VarChar(10)
-  imovelComplemento       String?  @db.VarChar(255)
-  imovelTipo              String?  @db.VarChar(31)
+  representanteNome      String?  @db.VarChar(255)
+  representanteCpf       String?  @db.VarChar(14)
+  representanteRg        String?  @db.VarChar(40)
+  representanteCargo     String?  @db.VarChar(100)
+  criadoEm               DateTime @default(now())
+
+  imoveis RetratoImovel[]  @relation("RETRATOIMOVEL_RETRATO_FK")
+  versao  VersaoContrato?  @relation("VERSAOCONTRATO_RETRATO_FK")
+  aditivo AditivoContrato? @relation("ADITIVOCONTRATO_RETRATO_FK")
+
+  @@map("RetratoContrato")
+}
+
+/// Imóvel do contrato como estava ao selar, com o proprietário (ADR 016)
+model RetratoImovel {
+  id                      Int      @id @default(autoincrement()) @db.Int
+  retratoContratoId       Int      @db.Int
+  /// Imóvel do cadastro de onde veio a cópia
+  imovelId                Int      @db.Int
+  /// Posição do imóvel no contrato, a partir de 1
+  ordem                   Int      @db.Int
+  cep                     String   @db.Char(8)
+  estado                  String   @db.Char(2)
+  cidade                  String   @db.VarChar(255)
+  bairro                  String   @db.VarChar(255)
+  logradouro              String   @db.VarChar(255)
+  numero                  String   @db.VarChar(10)
+  complemento             String?  @db.VarChar(255)
+  tipo                    String?  @db.VarChar(31)
   /// Em m²
-  imovelAreaTotal         Decimal? @db.Decimal(10, 2)
-  imovelAreaUtil          Decimal? @db.Decimal(10, 2)
+  areaTotal               Decimal? @db.Decimal(10, 2)
+  areaUtil                Decimal? @db.Decimal(10, 2)
   /// Nome ou razão social do proprietário do imóvel
   proprietarioNome        String?  @db.VarChar(255)
   /// CPF ou CNPJ do proprietário, só dígitos
@@ -34,31 +52,31 @@ model RetratoContrato {
   /// Nome do canal (MeioContato) no momento do selo
   proprietarioMeioContato String?  @db.VarChar(31)
   proprietarioContato     String?  @db.VarChar(255)
-  criadoEm                DateTime @default(now())
 
-  tiposServico RetratoTipoServico[] @relation("RETRATOTIPOSERVICO_RETRATO_FK")
-  versao       VersaoContrato?      @relation("VERSAOCONTRATO_RETRATO_FK")
-  aditivo      AditivoContrato?     @relation("ADITIVOCONTRATO_RETRATO_FK")
+  retrato      RetratoContrato      @relation("RETRATOIMOVEL_RETRATO_FK", fields: [retratoContratoId], references: [id])
+  imovel       Imovel               @relation("RETRATOIMOVEL_IMOVEL_FK", fields: [imovelId], references: [id])
+  tiposServico RetratoTipoServico[] @relation("RETRATOTIPOSERVICO_RETRATOIMOVEL_FK")
 
-  @@map("RetratoContrato")
+  @@unique([retratoContratoId, imovelId])
+  @@map("RetratoImovel")
 }
 
-/// Tipo de serviço contratado como estava ao selar, na ordem da árvore do checklist
+/// Tipo de serviço contratado para um imóvel como estava ao selar, na ordem da árvore do checklist
 model RetratoTipoServico {
-  id                Int     @id @default(autoincrement()) @db.Int
-  retratoContratoId Int     @db.Int
+  id              Int     @id @default(autoincrement()) @db.Int
+  retratoImovelId Int     @db.Int
   /// Tipo do catálogo de onde veio a cópia
-  tipoServicoId     Int     @db.Int
-  titulo            String  @db.VarChar(100)
-  descricao         String  @db.VarChar(255)
+  tipoServicoId   Int     @db.Int
+  titulo          String  @db.VarChar(100)
+  descricao       String  @db.VarChar(255)
   /// Título do tipo pai marcado no contrato. Vazio: tipo pai ou sem pai marcado
-  grupo             String? @db.VarChar(100)
+  grupo           String? @db.VarChar(100)
   /// Posição na árvore: cada pai seguido dos filhos marcados
-  ordem             Int     @db.Int
+  ordem           Int     @db.Int
 
-  retrato     RetratoContrato @relation("RETRATOTIPOSERVICO_RETRATO_FK", fields: [retratoContratoId], references: [id])
-  tipoServico TipoServico     @relation("RETRATOTIPOSERVICO_TIPOSERVICO_FK", fields: [tipoServicoId], references: [id])
+  retratoImovel RetratoImovel @relation("RETRATOTIPOSERVICO_RETRATOIMOVEL_FK", fields: [retratoImovelId], references: [id])
+  tipoServico   TipoServico   @relation("RETRATOTIPOSERVICO_TIPOSERVICO_FK", fields: [tipoServicoId], references: [id])
 
-  @@unique([retratoContratoId, tipoServicoId])
+  @@unique([retratoImovelId, tipoServicoId])
   @@map("RetratoTipoServico")
 }

@@ -19,6 +19,7 @@ model Cliente {
   ordensDeServico  OrdemDeServico[]        @relation("OS_CLIENTE_FK")
   contratos        Contrato[]              @relation("CONTRATO_CLIENTE_FK")
   lead             Lead?                   @relation("LEAD_CLIENTE_FK")
+  briefings        Briefing[]              @relation("BRIEFING_CLIENTE_FK")
 
   @@map("Cliente")
 }

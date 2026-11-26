@@ -18,6 +18,11 @@ export class ILinhaDoTempo {
     @IsInt()
     faseId!: number;
 
+    @ApiPropertyOptional({ description: 'Imóvel do contrato a que a etapa se refere. Vazio: o projeto todo (ADR 016)', example: 5, nullable: true })
+    @IsOptional()
+    @IsInt()
+    imovelId?: number | null;
+
     @ApiProperty({ description: 'Título da etapa', example: 'Ajustes pedidos pela prefeitura' })
     @IsString()
     @IsNotEmpty()
@@ -37,6 +42,11 @@ export class ILinhaDoTempoParcial {
     @IsOptional()
     @IsInt()
     tipoServicoId?: number;
+
+    @ApiPropertyOptional({ description: 'Imóvel do contrato a que a etapa se refere. Nulo: o projeto todo', example: 5, nullable: true })
+    @IsOptional()
+    @IsInt()
+    imovelId?: number | null;
 
     @ApiPropertyOptional({ description: 'Título da etapa', example: 'Ajustes pedidos pela prefeitura' })
     @IsOptional()
@@ -69,11 +79,21 @@ const OS_DA_ETAPA = {
     },
 } satisfies Prisma.LinhaDoTempo$ordensDeServicoArgs;
 
+const ENDERECO = { select: { id: true, logradouro: true, numero: true, complemento: true, bairro: true, cidade: true, estado: true, cep: true } } as const;
+
 const INCLUDE_ITEM = {
     tipoServico: { select: { id: true, titulo: true } },
+    imovel: ENDERECO,
     fase: true,
     ordensDeServico: OS_DA_ETAPA,
 } satisfies Prisma.LinhaDoTempoInclude;
+
+/** A etapa só se refere a um imóvel do contrato do projeto (ADR 016) */
+function validarImovelDoProjeto(projeto: { contrato: { imoveis: { imovelId: number }[] } }, imovelId: number) {
+    if (!projeto.contrato.imoveis.some(i => i.imovelId === imovelId)) {
+        throw new BadRequestException('O imóvel não é do contrato deste projeto.');
+    }
+}
 
 @Injectable()
 export class LinhaDoTempoService {
@@ -82,10 +102,11 @@ export class LinhaDoTempoService {
     /**
      * Fluxograma do projeto: as fases (colunas), as etapas ativas com as OS de cada uma e as setas.
      * As fases desativadas que ainda têm etapa no projeto continuam como coluna.
+     * `imoveis`: os imóveis do contrato, na ordem, para filtrar e identificar os cards (ADR 016).
      */
     async linhaDoTempoBuscarPorProjeto(projetoId: number) {
         try {
-            await this.buscarProjeto(projetoId);
+            const projeto = await this.buscarProjeto(projetoId);
             const itens = await this.prisma.linhaDoTempo.findMany({
                 where: { projetoId, ativo: true },
                 orderBy: [{ ordem: 'asc' }, { id: 'asc' }],
@@ -102,7 +123,8 @@ export class LinhaDoTempoService {
                     select: { origemId: true, destinoId: true },
                 }),
             ]);
-            return { projetoId, fases, itens, conexoes };
+            const imoveis = projeto.contrato.imoveis.map(({ ordem, imovel }) => ({ ordem, imovel }));
+            return { projetoId, fases, imoveis, itens, conexoes };
         } catch (erro) {
             throw erro;
         }
@@ -111,7 +133,8 @@ export class LinhaDoTempoService {
     /** Etapa nova, feita à mão no projeto, no fim da coluna da fase */
     async linhaDoTempoCadastrar(projetoId: number, data: ILinhaDoTempo) {
         try {
-            await this.buscarProjeto(projetoId);
+            const projeto = await this.buscarProjeto(projetoId);
+            if (data.imovelId) validarImovelDoProjeto(projeto, data.imovelId);
             await this.validarTipo(data.tipoServicoId);
             await this.validarFases([data.faseId]);
             const ultima = await this.prisma.linhaDoTempo.aggregate({
@@ -121,6 +144,7 @@ export class LinhaDoTempoService {
             return await this.prisma.linhaDoTempo.create({
                 data: {
                     projetoId,
+                    imovelId: data.imovelId ?? null,
                     tipoServicoId: data.tipoServicoId,
                     faseId: data.faseId,
                     titulo: data.titulo.trim(),
@@ -140,10 +164,12 @@ export class LinhaDoTempoService {
             if (data.tipoServicoId !== undefined && data.tipoServicoId !== atual.tipoServicoId) {
                 await this.validarTipo(data.tipoServicoId);
             }
+            if (data.imovelId) validarImovelDoProjeto(await this.buscarProjeto(projetoId), data.imovelId);
             return await this.prisma.linhaDoTempo.update({
                 where: { id: itemId },
                 data: {
                     ...(data.tipoServicoId !== undefined && { tipoServicoId: data.tipoServicoId }),
+                    ...(data.imovelId !== undefined && { imovelId: data.imovelId }),
                     ...(data.titulo !== undefined && { titulo: data.titulo.trim() }),
                     ...(data.descricao !== undefined && { descricao: data.descricao?.trim() || null }),
                     ...(data.concluida !== undefined && { dataConclusao: data.concluida ? hojeNoEscritorio() : null }),
@@ -201,14 +227,17 @@ export class LinhaDoTempoService {
     }
 
     /**
-     * Traz para o projeto as etapas dos templates dos tipos do contrato que ainda não estão nele.
+     * Traz para o projeto, por imóvel do contrato, as etapas dos templates dos tipos dele que ainda não estão nele.
      * Serve aos projetos criados antes dos templates e às etapas novas do template.
      */
     async linhaDoTempoCopiarTemplates(projetoId: number) {
         try {
             const projeto = await this.buscarProjeto(projetoId);
             const copiadas = await this.prisma.$transaction(tx =>
-                copiarTemplates(tx, projetoId, projeto.contrato.tiposServico.map(t => t.tipoServicoId)),
+                copiarTemplates(tx, projetoId, projeto.contrato.imoveis.map(i => ({
+                    imovelId: i.imovelId,
+                    tipoServicoIds: i.tiposServico.map(t => t.tipoServicoId),
+                }))),
             );
             return { copiadas, ...(await this.linhaDoTempoBuscarPorProjeto(projetoId)) };
         } catch (erro) {
@@ -219,7 +248,17 @@ export class LinhaDoTempoService {
     private async buscarProjeto(projetoId: number) {
         const projeto = await this.prisma.projeto.findFirst({
             where: { id: projetoId, ativo: true },
-            select: { id: true, contrato: { select: { tiposServico: { select: { tipoServicoId: true } } } } },
+            select: {
+                id: true,
+                contrato: {
+                    select: {
+                        imoveis: {
+                            orderBy: { ordem: 'asc' },
+                            select: { imovelId: true, ordem: true, imovel: ENDERECO, tiposServico: { select: { tipoServicoId: true } } },
+                        },
+                    },
+                },
+            },
         });
         if (!projeto) {
             throw new NotFoundException(`Projeto com ID ${projetoId} não encontrado.`);

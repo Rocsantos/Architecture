@@ -52,7 +52,7 @@ const criarPrisma = (os: unknown = osCom(ID.EM_ANDAMENTO), podeEditar = false) =
             createMany: vi.fn(),
         },
         categoriaSituacao: { findMany: vi.fn().mockResolvedValue([]) },
-        projeto: { findFirst: vi.fn().mockResolvedValue({ id: 1, contrato: { clienteId: 1, imovelId: 10 } }) },
+        projeto: { findFirst: vi.fn().mockResolvedValue({ id: 1, contrato: { clienteId: 1, imoveis: [{ imovelId: 10 }] } }) },
         situacao: { findFirst: vi.fn().mockImplementation(({ where }) => Promise.resolve(situacao(where.id))) },
         // Serve à validação de usuário e ao cargoPermite (regra por registro)
         usuario: {

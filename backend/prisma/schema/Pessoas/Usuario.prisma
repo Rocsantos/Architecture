@@ -19,6 +19,7 @@ model Usuario {
   aditivosContrato    AditivoContrato[]     @relation("ADITIVOCONTRATO_USUARIO_FK")
   historicoSituacaoOS HistoricoSituacaoOS[] @relation("HISTORICOSITUACAO_USUARIO_FK")
   documentosOS        DocumentoOS[]         @relation("DOCUMENTOOS_USUARIO_FK")
+  briefings           Briefing[]            @relation("BRIEFING_USUARIO_FK")
 
   @@map("Usuario")
 }

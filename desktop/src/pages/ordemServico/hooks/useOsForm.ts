@@ -128,7 +128,7 @@ export function useOsForm(osId: number | null, projetoId: number | null, { onCri
                     setEtapas(etapasProjeto);
                     // A OS não nasce concluída: só o revisor conclui, a partir da revisão
                     setCatalogos({ usuarios, situacoes: situacoes.filter(s => s.categoria.codigo !== 'CONCLUIDA'), tiposServico });
-                    setProjeto({ id: p.id, titulo: p.titulo, cliente: nomeClienteProjeto(p), imovel: descreverImovel(p.contrato.imovel) });
+                    setProjeto({ id: p.id, titulo: p.titulo, cliente: nomeClienteProjeto(p), imovel: p.contrato.imoveis.map(i => descreverImovel(i.imovel)).join(' · ') });
                     setOsAtual(null);
                     setCliente(null);
                     // Criada a partir de um card: já vem com a etapa, o título e o tipo de serviço dela

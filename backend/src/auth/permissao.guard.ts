@@ -33,6 +33,10 @@ export const ENTIDADE = {
     PROJETO: 'PROJETO',
     /** Catálogo de tags. Marcar tags numa OS segue a regra por registro da OS */
     TAG: 'TAG',
+    /** Briefings de clientes e leads, com as respostas e o relatório (ADR 016) */
+    BRIEFING: 'BRIEFING',
+    /** Modelos de briefing: os formulários reutilizados nos briefings */
+    MODELO_BRIEFING: 'MODELO_BRIEFING',
 } as const;
 
 export type Entidade = (typeof ENTIDADE)[keyof typeof ENTIDADE];

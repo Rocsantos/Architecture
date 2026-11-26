@@ -42,6 +42,9 @@ model LinhaDoTempo {
   etapaId       Int?      @db.Int
   /// Tipo de serviço de origem, mostrado no card
   tipoServicoId Int       @db.Int
+  /// Imóvel do contrato a que a etapa se refere: o template é copiado uma vez por imóvel (ADR 016).
+  /// Vazio na etapa feita à mão para o projeto todo
+  imovelId      Int?      @db.Int
   /// Coluna do fluxograma
   faseId        Int?      @db.Int
   titulo        String    @db.VarChar(100)
@@ -57,14 +60,15 @@ model LinhaDoTempo {
   projeto     Projeto     @relation("LINHADOTEMPO_PROJETO_FK", fields: [projetoId], references: [id])
   etapa       Etapa?      @relation("LINHADOTEMPO_ETAPA_FK", fields: [etapaId], references: [id])
   tipoServico TipoServico @relation("LINHADOTEMPO_TIPOSERVICO_FK", fields: [tipoServicoId], references: [id])
+  imovel      Imovel?     @relation("LINHADOTEMPO_IMOVEL_FK", fields: [imovelId], references: [id])
   fase        Fase?       @relation("LINHADOTEMPO_FASE_FK", fields: [faseId], references: [id])
 
   ordensDeServico OrdemDeServico[]      @relation("OS_LINHADOTEMPO_FK")
   saidas          LinhaDoTempoConexao[] @relation("LINHADOTEMPOCONEXAO_ORIGEM_FK")
   entradas        LinhaDoTempoConexao[] @relation("LINHADOTEMPOCONEXAO_DESTINO_FK")
 
-  /// Cada etapa do template entra uma vez em cada projeto
-  @@unique([projetoId, etapaId])
+  /// Cada etapa do template entra uma vez por imóvel em cada projeto
+  @@unique([projetoId, imovelId, etapaId])
   @@map("LinhaDoTempo")
 }
 

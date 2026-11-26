@@ -25,16 +25,30 @@ const contratoPF: ContratoParaMesclagem = {
         },
     },
     pj: null,
-    imovel: {
-        logradouro: 'Rua das Flores',
-        numero: '123',
-        complemento: 'apto 4',
-        bairro: 'Centro',
-        cidade: 'São Paulo',
-        estado: 'SP',
-        cep: '01001000',
-    },
-    tiposServico: [{ tipoServico: { id: 1, titulo: 'Projeto Arquitetônico' } }, { tipoServico: { id: 2, titulo: 'Projeto Elétrico' } }],
+    imoveis: [{
+        imovel: {
+            logradouro: 'Rua das Flores',
+            numero: '123',
+            complemento: 'apto 4',
+            bairro: 'Centro',
+            cidade: 'São Paulo',
+            estado: 'SP',
+            cep: '01001000',
+        },
+        tiposServico: [{ tipoServico: { id: 1, titulo: 'Projeto Arquitetônico' } }, { tipoServico: { id: 2, titulo: 'Projeto Elétrico' } }],
+    }],
+};
+
+/** Dois imóveis (ADR 016): o segundo só com o elétrico */
+const contratoDoisImoveis: ContratoParaMesclagem = {
+    ...contratoPF,
+    imoveis: [
+        ...contratoPF.imoveis,
+        {
+            imovel: { logradouro: 'Rua B', numero: '9', complemento: null, bairro: 'Vila Nova', cidade: 'Santos', estado: 'SP', cep: '11000000' },
+            tiposServico: [{ tipoServico: { id: 2, titulo: 'Projeto Elétrico' } }],
+        },
+    ],
 };
 
 const contratoPJ: ContratoParaMesclagem = {
@@ -60,7 +74,8 @@ const HOJE = new Date('2026-11-09T15:00:00Z');
 describe('mesclagem', () => {
     it('todo campo do catálogo tem valor', () => {
         const valores = valoresMesclagem(contratoPF, HOJE);
-        for (const { chave } of CAMPOS_MESCLAGEM) {
+        // Os campos do briefing vêm do briefing do contrato
+        for (const { chave } of CAMPOS_MESCLAGEM.filter(c => !c.chave.startsWith('briefing.'))) {
             expect(valores, chave).toHaveProperty([chave]);
         }
     });
@@ -139,6 +154,23 @@ describe('mesclagem', () => {
 
     it('mesclar não interpreta "$" do valor como padrão de troca', () => {
         expect(mesclar('{{cliente.nome}}', { 'cliente.nome': 'A $& B' })).toBe('A $& B');
+    });
+
+    it('ADR 016: {{imovel.*}} é o primeiro imóvel, e a lista traz todos com os serviços de cada um', () => {
+        const v = valoresMesclagem(contratoDoisImoveis, HOJE);
+        expect(v['imovel.cidade']).toBe('São Paulo');
+        expect(v['imoveis.lista']).toBe(
+            '1) Rua das Flores, 123 (apto 4) - Centro, São Paulo/SP, CEP 01001-000: Projeto Arquitetônico e Projeto Elétrico\n' +
+            '2) Rua B, 9 - Vila Nova, Santos/SP, CEP 11000-000: Projeto Elétrico',
+        );
+        // O elétrico marcado nos dois imóveis aparece uma vez
+        expect(v['contrato.servicos']).toBe('Projeto Arquitetônico e Projeto Elétrico');
+    });
+
+    it('ADR 016: campo do briefing é aceito e, sem resposta, fica vazio', () => {
+        expect(camposDesconhecidos('{{briefing.quartos}} {{briefing.Quartos}}')).toEqual(['briefing.Quartos']);
+        expect(mesclar('Quartos: {{briefing.quartos}}.', {})).toBe('Quartos: .');
+        expect(mesclar('{{briefing.quartos}}', valoresMesclagem(contratoPF, HOJE, { 'briefing.quartos': 'Casa 1: 3' }))).toBe('Casa 1: 3');
     });
 
     it('camposDesconhecidos lista cada chave fora do catálogo uma vez', () => {

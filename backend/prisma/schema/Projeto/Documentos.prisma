@@ -16,6 +16,8 @@ model Documento {
   versaoContratoAssinada  VersaoContrato?  @relation("VERSAOCONTRATO_DOCASSINADO_FK")
   aditivoContrato         AditivoContrato? @relation("ADITIVOCONTRATO_DOCUMENTO_FK")
   aditivoContratoAssinado AditivoContrato? @relation("ADITIVOCONTRATO_DOCASSINADO_FK")
+  // Relatório em PDF de um briefing (ADR 016)
+  briefing                Briefing?        @relation("BRIEFING_DOCUMENTO_FK")
 
   @@map("Documento")
 }

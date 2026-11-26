@@ -18,6 +18,8 @@ model Lead {
   meioContato MeioContato @relation("LEAD_MEIOCONTATO_FK", fields: [meioContatoId], references: [id])
   cliente     Cliente?    @relation("LEAD_CLIENTE_FK", fields: [clienteId], references: [id])
 
+  briefings Briefing[] @relation("BRIEFING_LEAD_FK")
+
   @@map("Lead")
 }
 

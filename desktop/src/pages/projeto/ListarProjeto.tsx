@@ -7,7 +7,9 @@ import { ITipoServicoResumo, IUsuarioResumo, tiposServicoListar, usuariosListar 
 import { nomeClienteProjeto, projetoBuscarTodos, ProjetoResumo } from '../../services/projetos.service';
 import { ClienteSelecionado } from '../ordemServico/clienteSelecionado';
 import { SeletorCliente } from '../ordemServico/components/SeletorCliente';
+import { ImoveisDoContrato } from '../contrato/components/ImoveisDoContrato';
 import { ServicosContratados } from '../contrato/components/ServicosContratados';
+import { tiposDoContrato } from '../../services/contratos.service';
 
 interface ListarProjetoProps {
     onNavigate?: (view: string) => void;
@@ -148,11 +150,11 @@ export const ListarProjeto: React.FC<ListarProjetoProps> = ({ onNavigate }) => {
                                 <td>
                                     <div className="cel-texto">{nomeClienteProjeto(projeto)}</div>
                                     <div className="cel-sub texto-truncado">
-                                        {projeto.contrato.imovel.logradouro}, {projeto.contrato.imovel.numero} — {projeto.contrato.imovel.cidade}/{projeto.contrato.imovel.estado}
+                                        <ImoveisDoContrato imoveis={projeto.contrato.imoveis} />
                                     </div>
                                 </td>
                                 <td>
-                                    <ServicosContratados tipos={projeto.contrato.tiposServico} />
+                                    <ServicosContratados tipos={tiposDoContrato(projeto.contrato)} />
                                 </td>
                                 <td className="cel-texto">{projeto._count.ordensDeServico}</td>
                                 <td className="col-acoes">

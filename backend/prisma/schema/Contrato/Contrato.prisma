@@ -1,12 +1,13 @@
-/// Cliente + imóvel do cliente + tipos de serviço + modelo. O texto fica nas versões e nos aditivos.
-/// Com `pjId`, o contrato sai em nome de uma empresa do cliente (ADR 010).
+/// Cliente + imóveis do cliente, cada um com os seus tipos de serviço (ADR 016) + modelo. O texto fica nas versões e nos aditivos.
+/// Com `pjId`, o contrato sai em nome de uma empresa do cliente (ADR 010). Com `briefingId`, nasceu de um briefing.
 model Contrato {
   id                 Int       @id @default(autoincrement()) @db.Int
   clienteId          Int       @db.Int
   /// Empresa contratante. Vazio: contrato em nome da pessoa física do cliente
   pjId               Int?      @db.Int
-  imovelId           Int       @db.Int
   modeloContratoId   Int       @db.Int
+  /// Briefing de onde o contrato nasceu: as respostas viram os campos {{briefing.chave}}
+  briefingId         Int?      @db.Int
   situacaoContratoId Int       @db.Int
   titulo             String    @db.VarChar(100)
   observacao         String?   @db.VarChar(255)
@@ -16,10 +17,11 @@ model Contrato {
 
   cliente  Cliente          @relation("CONTRATO_CLIENTE_FK", fields: [clienteId], references: [id])
   pj       PessoaJuridica?  @relation("CONTRATO_PJ_FK", fields: [pjId], references: [id])
-  imovel   Imovel           @relation("CONTRATO_IMOVEL_FK", fields: [imovelId], references: [id])
+  briefing Briefing?        @relation("CONTRATO_BRIEFING_FK", fields: [briefingId], references: [id])
   modelo   ModeloContrato   @relation("CONTRATO_MODELOCONTRATO_FK", fields: [modeloContratoId], references: [id])
   situacao SituacaoContrato @relation("CONTRATO_SITUACAOCONTRATO_FK", fields: [situacaoContratoId], references: [id])
 
+  imoveis      ContratoImovel[]      @relation("CONTRATOIMOVEL_CONTRATO_FK")
   tiposServico ContratoTipoServico[] @relation("CONTRATOTIPOSERVICO_CONTRATO_FK")
   versoes      VersaoContrato[]      @relation("VERSAOCONTRATO_CONTRATO_FK")
   aditivos     AditivoContrato[]     @relation("ADITIVOCONTRATO_CONTRATO_FK")
@@ -28,15 +30,34 @@ model Contrato {
   @@map("Contrato")
 }
 
-/// Tipos marcados no checklist em árvore: pais e filhos (ADR 012). Um filho com vários pais é marcado uma vez.
+/// Imóvel do contrato (ADR 016). O contrato tem um ou mais imóveis do cliente, cada um com o seu checklist de tipos.
+/// O de `ordem` 1 é o imóvel dos campos {{imovel.*}}.
+model ContratoImovel {
+  contratoId Int @db.Int
+  imovelId   Int @db.Int
+  /// Posição do imóvel no contrato, a partir de 1
+  ordem      Int @db.Int
+
+  contrato     Contrato              @relation("CONTRATOIMOVEL_CONTRATO_FK", fields: [contratoId], references: [id])
+  imovel       Imovel                @relation("CONTRATOIMOVEL_IMOVEL_FK", fields: [imovelId], references: [id])
+  tiposServico ContratoTipoServico[] @relation("CONTRATOTIPOSERVICO_CONTRATOIMOVEL_FK")
+
+  @@id([contratoId, imovelId])
+  @@map("ContratoImovel")
+}
+
+/// Tipos marcados no checklist em árvore de cada imóvel do contrato: pais e filhos (ADRs 012 e 016).
+/// Um filho com vários pais é marcado uma vez por imóvel.
 model ContratoTipoServico {
   contratoId    Int @db.Int
+  imovelId      Int @db.Int
   tipoServicoId Int @db.Int
 
-  contrato    Contrato    @relation("CONTRATOTIPOSERVICO_CONTRATO_FK", fields: [contratoId], references: [id])
-  tipoServico TipoServico @relation("CONTRATOTIPOSERVICO_TIPOSERVICO_FK", fields: [tipoServicoId], references: [id])
+  contrato       Contrato       @relation("CONTRATOTIPOSERVICO_CONTRATO_FK", fields: [contratoId], references: [id])
+  contratoImovel ContratoImovel @relation("CONTRATOTIPOSERVICO_CONTRATOIMOVEL_FK", fields: [contratoId, imovelId], references: [contratoId, imovelId])
+  tipoServico    TipoServico    @relation("CONTRATOTIPOSERVICO_TIPOSERVICO_FK", fields: [tipoServicoId], references: [id])
 
-  @@id([contratoId, tipoServicoId])
+  @@id([contratoId, imovelId, tipoServicoId])
   @@map("ContratoTipoServico")
 }
 

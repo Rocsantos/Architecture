@@ -18,6 +18,10 @@ import CadastrarContrato from '../pages/contrato/CadastrarContrato';
 import DetalheContrato from '../pages/contrato/DetalheContrato';
 import ListarModeloContrato from '../pages/modeloContrato/ListarModeloContrato';
 import CadastrarModeloContrato from '../pages/modeloContrato/CadastrarModeloContrato';
+import ListarBriefing from '../pages/briefing/ListarBriefing';
+import DetalheBriefing from '../pages/briefing/DetalheBriefing';
+import ListarModeloBriefing from '../pages/modeloBriefing/ListarModeloBriefing';
+import CadastrarModeloBriefing from '../pages/modeloBriefing/CadastrarModeloBriefing';
 import ListarProjeto from '../pages/projeto/ListarProjeto';
 import CadastrarProjeto from '../pages/projeto/CadastrarProjeto';
 import DetalheProjeto from '../pages/projeto/DetalheProjeto';
@@ -68,6 +72,11 @@ const ROUTE_CONFIG: Record<AppRouteKey, RouteConfig> = {
     'modelos-contrato': { title: 'Modelos de Contrato', component: ListarModeloContrato },
     'cadastrar-modelo-contrato': { title: 'Novo Modelo de Contrato', component: CadastrarModeloContrato },
     'editar-modelo-contrato': { title: 'Editar Modelo de Contrato', component: CadastrarModeloContrato },
+    briefings: { title: 'Briefings', component: ListarBriefing },
+    'detalhe-briefing': { title: 'Briefing', component: DetalheBriefing },
+    'modelos-briefing': { title: 'Modelos de Briefing', component: ListarModeloBriefing },
+    'cadastrar-modelo-briefing': { title: 'Novo Modelo de Briefing', component: CadastrarModeloBriefing },
+    'editar-modelo-briefing': { title: 'Editar Modelo de Briefing', component: CadastrarModeloBriefing },
     projetos: { title: 'Projetos', component: ListarProjeto },
     'detalhe-projeto': { title: 'Projeto', component: DetalheProjeto },
     'editar-projeto': { title: 'Editar Projeto', component: CadastrarProjeto },

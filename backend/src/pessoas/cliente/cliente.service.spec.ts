@@ -28,6 +28,7 @@ const criarPrisma = (atual: object | null = { id: 1, pfId: 5, email: 'maria@emai
             findFirst: vi.fn().mockResolvedValue({ clienteId: null }),
             update: vi.fn(),
         },
+        briefing: { updateMany: vi.fn() },
         $transaction: vi.fn(),
     };
     prisma.$transaction.mockImplementation((fn: (tx: unknown) => unknown) => fn(prisma));
@@ -104,10 +105,11 @@ describe('ClienteService (ADR 010)', () => {
             await expect(cadastrar(prisma, { pf: PF, email: 'a@b.com', pessoasJuridicas: [EMPRESA] })).rejects.toBeInstanceOf(ConflictException);
         });
 
-        it('converte o lead: o lead passa a apontar para o cliente', async () => {
+        it('converte o lead: o lead e os briefings dele passam a apontar para o cliente', async () => {
             const prisma = criarPrisma();
             await cadastrar(prisma, { pf: PF, email: 'a@b.com', leadId: 4 });
             expect(prisma.lead.update).toHaveBeenCalledWith({ where: { id: 4 }, data: { clienteId: 1 } });
+            expect(prisma.briefing.updateMany).toHaveBeenCalledWith({ where: { leadId: 4, clienteId: null }, data: { clienteId: 1 } });
         });
 
         it('recusa lead já convertido', async () => {

@@ -20,13 +20,12 @@ import { CampoMesclagem, modeloContratoBuscarCampos } from '../../services/model
 import { nomeDoCliente } from '../../services/clientes.service';
 import { pode } from '../../services/permissoes.service';
 import { formatarCnpj, formatarCpf, formatarDataBR } from '../../utils/formatters';
-import { descreverImovel } from '../ordemServico/clienteSelecionado';
 import { EnviarAssinadoModal } from './components/EnviarAssinadoModal';
 import { NovaVersaoModal } from './components/NovaVersaoModal';
 import { NovoAditivoModal } from './components/NovoAditivoModal';
 import { PROXIMO_PASSO, SituacaoContratoBadge } from './components/SituacaoContratoBadge';
 import { TabelaSelados } from './components/TabelaSelados';
-import { ServicosContratados } from './components/ServicosContratados';
+import { ImoveisDoContrato } from './components/ImoveisDoContrato';
 import { TextoSeladoModal } from './components/TextoSeladoModal';
 
 interface DetalheContratoProps {
@@ -170,11 +169,16 @@ export const DetalheContrato: React.FC<DetalheContratoProps> = ({ onNavigate }) 
                             cliente.pf && <div><strong>CPF:</strong> {formatarCpf(cliente.pf.cpf)}</div>
                         )}
                         <div><strong>E-mail:</strong> {cliente.email || '—'}</div>
-                        <div className="form-span-2"><strong>Imóvel:</strong> {descreverImovel(contrato.imovel)}</div>
-                        <div className="form-span-2">
-                            <strong>Serviços:</strong>{' '}
-                            <ServicosContratados tipos={contrato.tiposServico} detalhado />
-                        </div>
+                        <div className="form-span-2"><ImoveisDoContrato imoveis={contrato.imoveis} detalhado /></div>
+                        {contrato.briefing && (
+                            <div className="form-span-2">
+                                <strong>Briefing:</strong>{' '}
+                                <button type="button" className="vital-btn vital-btn-sm vital-btn-ghost"
+                                    onClick={() => onNavigate?.(montarCaminho('detalhe-briefing', { id: contrato.briefing!.id }))}>
+                                    nº {contrato.briefing.id} — {contrato.briefing.titulo}
+                                </button>
+                            </div>
+                        )}
                         <div><strong>Modelo:</strong> {contrato.modelo.titulo}</div>
                         <div><strong>Criado em:</strong> {formatarDataBR(contrato.criadoEm)}</div>
                         {contrato.observacao && <div className="form-span-2"><strong>Observação:</strong> {contrato.observacao}</div>}

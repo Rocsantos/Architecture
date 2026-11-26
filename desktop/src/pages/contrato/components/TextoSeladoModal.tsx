@@ -1,6 +1,6 @@
 import React from 'react';
 import { Modal } from '../../../components/ui/Modal';
-import { DocumentoSelado, IRetratoContrato, rotuloSelado } from '../../../services/contratos.service';
+import { DocumentoSelado, IRetratoContrato, IRetratoImovel, rotuloSelado } from '../../../services/contratos.service';
 import { descreverImovel, formatarArea } from '../../../services/imoveis.service';
 import { formatarCep, formatarCnpj, formatarCpf, formatarDataBR, formatarTelefone } from '../../../utils/formatters';
 
@@ -12,12 +12,43 @@ interface TextoSeladoModalProps {
 /** CPF ou CNPJ formatado, pelo número de dígitos */
 const formatarDocumento = (doc: string) => (doc.replace(/\D/g, '').length > 11 ? formatarCnpj(doc) : formatarCpf(doc));
 
-/** Dados do cadastro gravados no selo (ADR 012), como estavam naquele momento */
-const RetratoSelado: React.FC<{ retrato: IRetratoContrato }> = ({ retrato: r }) => {
+/** Imóvel do retrato com o proprietário e os serviços contratados para ele (ADR 016) */
+const ImovelSelado: React.FC<{ imovel: IRetratoImovel; titulo: string }> = ({ imovel: i, titulo }) => {
     const areas = [
-        r.imovelAreaTotal && `${formatarArea(r.imovelAreaTotal)} total`,
-        r.imovelAreaUtil && `${formatarArea(r.imovelAreaUtil)} útil`,
+        i.areaTotal && `${formatarArea(i.areaTotal)} total`,
+        i.areaUtil && `${formatarArea(i.areaUtil)} útil`,
     ].filter(Boolean).join(' · ');
+    return (
+        <div className="ficha-bloco">
+            <h4>📍 {titulo}</h4>
+            <div className="ficha-grid">
+                <div className="form-span-2">
+                    {descreverImovel(i)}, CEP {formatarCep(i.cep)}
+                </div>
+                <div><strong>Tipo:</strong> {i.tipo ?? 'Não informado'}</div>
+                {areas && <div><strong>Área:</strong> {areas}</div>}
+                <div className="form-span-2">
+                    <strong>Proprietário:</strong>{' '}
+                    {i.proprietarioNome
+                        ? [i.proprietarioNome, i.proprietarioDocumento && formatarDocumento(i.proprietarioDocumento),
+                            [i.proprietarioMeioContato, i.proprietarioContato].filter(Boolean).join(': ')].filter(Boolean).join(' · ')
+                        : 'não informado'}
+                </div>
+            </div>
+            <div className="retrato-servicos">
+                <strong>🧩 Serviços</strong>
+                {i.tiposServico.map(t => (
+                    <div key={t.id} className={t.grupo ? 'retrato-tipo-filho' : 'retrato-tipo'}>
+                        <strong>{t.titulo}</strong> <span className="cel-sub">{t.descricao}</span>
+                    </div>
+                ))}
+            </div>
+        </div>
+    );
+};
+
+/** Dados do cadastro gravados no selo (ADRs 012 e 016), como estavam naquele momento */
+const RetratoSelado: React.FC<{ retrato: IRetratoContrato }> = ({ retrato: r }) => {
     return (
         <div className="ficha-blocos retrato-selado">
             <div className="ficha-bloco">
@@ -39,34 +70,9 @@ const RetratoSelado: React.FC<{ retrato: IRetratoContrato }> = ({ retrato: r }) 
                     )}
                 </div>
             </div>
-            <div className="ficha-bloco">
-                <h4>📍 Imóvel</h4>
-                <div className="ficha-grid">
-                    <div className="form-span-2">
-                        {descreverImovel({
-                            logradouro: r.imovelLogradouro, numero: r.imovelNumero, complemento: r.imovelComplemento,
-                            bairro: r.imovelBairro, cidade: r.imovelCidade, estado: r.imovelEstado,
-                        })}, CEP {formatarCep(r.imovelCep)}
-                    </div>
-                    <div><strong>Tipo:</strong> {r.imovelTipo ?? 'Não informado'}</div>
-                    {areas && <div><strong>Área:</strong> {areas}</div>}
-                    <div className="form-span-2">
-                        <strong>Proprietário:</strong>{' '}
-                        {r.proprietarioNome
-                            ? [r.proprietarioNome, r.proprietarioDocumento && formatarDocumento(r.proprietarioDocumento),
-                                [r.proprietarioMeioContato, r.proprietarioContato].filter(Boolean).join(': ')].filter(Boolean).join(' · ')
-                            : 'não informado'}
-                    </div>
-                </div>
-            </div>
-            <div className="ficha-bloco">
-                <h4>🧩 Serviços</h4>
-                {r.tiposServico.map(t => (
-                    <div key={t.id} className={t.grupo ? 'retrato-tipo-filho' : 'retrato-tipo'}>
-                        <strong>{t.titulo}</strong> <span className="cel-sub">{t.descricao}</span>
-                    </div>
-                ))}
-            </div>
+            {r.imoveis.map((imovel, indice) => (
+                <ImovelSelado key={imovel.id} imovel={imovel} titulo={r.imoveis.length > 1 ? `Imóvel ${indice + 1}` : 'Imóvel'} />
+            ))}
         </div>
     );
 };

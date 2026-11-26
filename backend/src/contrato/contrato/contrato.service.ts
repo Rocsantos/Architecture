@@ -1,7 +1,8 @@
 import { BadRequestException, ConflictException, Injectable, InternalServerErrorException, NotFoundException } from '@nestjs/common';
 import { ApiProperty, ApiPropertyOptional, PartialType } from '@nestjs/swagger';
 import { Prisma } from '@prisma/client';
-import { ArrayNotEmpty, IsArray, IsDateString, IsInt, IsNotEmpty, IsOptional, IsString, MaxLength } from 'class-validator';
+import { Type } from 'class-transformer';
+import { ArrayNotEmpty, IsArray, IsDateString, IsInt, IsNotEmpty, IsOptional, IsString, MaxLength, ValidateNested } from 'class-validator';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { hashDoTexto, mesclar, valoresMesclagem } from '../mesclagem.js';
 import { retratoDoContrato } from '../retrato.js';
@@ -9,6 +10,7 @@ import { criarProjetoDoContrato } from '../../projeto/linhaDoTempo/copiaTemplate
 import { TAMANHO_MAXIMO_TEXTO, validarCampos } from '../modeloContrato/modeloContrato.service.js';
 import { CLIENTE_RESUMO } from '../../pessoas/cliente/cliente.service.js';
 import { IMOVEL_RESUMO, validarImovelDoCliente } from '../../projeto/imovel/imovel.service.js';
+import { valoresDoBriefingParaContrato } from '../../briefing/briefing/briefing.service.js';
 
 /** Códigos de `SituacaoContrato`, populada no seed. Só esta service muda a situação. */
 export const SITUACAO_CONTRATO = {
@@ -18,6 +20,19 @@ export const SITUACAO_CONTRATO = {
 } as const;
 
 type CodigoSituacao = (typeof SITUACAO_CONTRATO)[keyof typeof SITUACAO_CONTRATO];
+
+/** Imóvel do contrato com os tipos marcados no checklist em árvore dele (ADR 016) */
+export class IImovelDoContrato {
+    @ApiProperty({ description: 'ID do imóvel. Precisa ser do próprio cliente', example: 1 })
+    @IsInt()
+    imovelId!: number;
+
+    @ApiProperty({ description: 'IDs dos tipos de serviço contratados para o imóvel (pais e filhos)', example: [1, 3], type: [Number] })
+    @IsArray()
+    @ArrayNotEmpty()
+    @IsInt({ each: true })
+    tiposServicoIds!: number[];
+}
 
 export class IContrato {
     @ApiProperty({ description: 'Título do contrato', example: 'Reforma da residência' })
@@ -40,19 +55,24 @@ export class IContrato {
     @IsInt()
     pjId?: number | null;
 
-    @ApiProperty({ description: 'ID do imóvel. Precisa ser do próprio cliente', example: 1 })
-    @IsInt()
-    imovelId!: number;
+    @ApiProperty({
+        description: 'Imóveis do cliente, na ordem do contrato, cada um com os seus tipos de serviço. O primeiro é o de {{imovel.*}}',
+        type: [IImovelDoContrato],
+    })
+    @IsArray()
+    @ArrayNotEmpty()
+    @ValidateNested({ each: true })
+    @Type(() => IImovelDoContrato)
+    imoveis!: IImovelDoContrato[];
 
     @ApiProperty({ description: 'ID do modelo de contrato', example: 1 })
     @IsInt()
     modeloContratoId!: number;
 
-    @ApiProperty({ description: 'IDs dos tipos de serviço contratados', example: [1, 3], type: [Number] })
-    @IsArray()
-    @ArrayNotEmpty()
-    @IsInt({ each: true })
-    tiposServicoIds!: number[];
+    @ApiPropertyOptional({ description: 'Briefing do mesmo cliente de onde o contrato nasce: as respostas viram {{briefing.chave}}', example: 4, nullable: true })
+    @IsOptional()
+    @IsInt()
+    briefingId?: number | null;
 
     @ApiPropertyOptional({ description: 'Observação interna, fora do texto do contrato', example: 'Cliente prefere assinar presencialmente' })
     @IsOptional()
@@ -118,16 +138,24 @@ const AUTOR = { select: { id: true, username: true } } as const;
 const INCLUDE_LISTA = {
     cliente: CLIENTE_RESUMO,
     pj: { select: { id: true, razaoSocial: true, cnpj: true, representante: { select: { id: true, nome: true } } } },
-    imovel: IMOVEL_RESUMO,
+    // Cada imóvel com os tipos marcados para ele e os pais de cada tipo, para a tela agrupar os filhos (ADRs 012 e 016)
+    imoveis: {
+        orderBy: { ordem: 'asc' },
+        include: {
+            imovel: IMOVEL_RESUMO,
+            tiposServico: { include: { tipoServico: { select: { id: true, titulo: true, referentes: { select: { servicoPaiId: true } } } } } },
+        },
+    },
     modelo: { select: { id: true, titulo: true, tipoServicoId: true } },
     situacao: true,
-    // Os pais de cada tipo, para a tela agrupar os filhos marcados (ADR 012)
-    tiposServico: { include: { tipoServico: { select: { id: true, titulo: true, referentes: { select: { servicoPaiId: true } } } } } },
+    briefing: { select: { id: true, titulo: true } },
     _count: { select: { versoes: true, aditivos: true } },
 } satisfies Prisma.ContratoInclude;
 
-/** Dados do cadastro gravados no selo (ADR 012), com os tipos na ordem da árvore */
-const RETRATO = { include: { tiposServico: { orderBy: { ordem: 'asc' } } } } satisfies Prisma.RetratoContratoDefaultArgs;
+/** Dados do cadastro gravados no selo (ADRs 012 e 016): os imóveis, cada um com os tipos na ordem da árvore */
+const RETRATO = {
+    include: { imoveis: { orderBy: { ordem: 'asc' }, include: { tiposServico: { orderBy: { ordem: 'asc' } } } } },
+} satisfies Prisma.RetratoContratoDefaultArgs;
 
 const INCLUDE_VERSAO = {
     criadoPor: AUTOR, documento: DOCUMENTO_RESUMO, documentoAssinado: DOCUMENTO_RESUMO, retrato: RETRATO,
@@ -147,15 +175,20 @@ const INCLUDE_CONTRATO = {
 const INCLUDE_MESCLAGEM = {
     cliente: { include: { pf: { include: { rg: true, estadocivil: true } } } },
     pj: { include: { representante: { include: { rg: true, estadocivil: true } } } },
-    imovel: {
+    imoveis: {
+        orderBy: { ordem: 'asc' },
         include: {
-            tipo: true,
-            proprietarioPf: { select: { nome: true, cpf: true } },
-            proprietarioPj: { select: { razaoSocial: true, cnpj: true } },
-            proprietarioMeioContato: true,
+            imovel: {
+                include: {
+                    tipo: true,
+                    proprietarioPf: { select: { nome: true, cpf: true } },
+                    proprietarioPj: { select: { razaoSocial: true, cnpj: true } },
+                    proprietarioMeioContato: true,
+                },
+            },
+            tiposServico: { include: { tipoServico: { include: { referentes: { select: { servicoPaiId: true } } } } } },
         },
     },
-    tiposServico: { include: { tipoServico: { include: { referentes: { select: { servicoPaiId: true } } } } } },
     modelo: true,
     situacao: true,
 } satisfies Prisma.ContratoInclude;
@@ -210,7 +243,7 @@ export class ContratoService {
     async contratoBuscarPrevia(id: number) {
         try {
             const contrato = await this.buscarParaMesclagem(id);
-            return { texto: mesclar(contrato.modelo.texto, valoresMesclagem(contrato)) };
+            return { texto: mesclar(contrato.modelo.texto, await this.valores(contrato)) };
         } catch (erro) {
             throw erro;
         }
@@ -218,59 +251,76 @@ export class ContratoService {
 
     async contratoCadastrar(data: IContrato) {
         try {
-            await this.validarClienteImovel(data.clienteId, data.imovelId);
+            await this.validarCliente(data.clienteId);
+            const imoveis = await this.validarImoveis(data.clienteId, data.imoveis);
             await this.validarContratante(data.clienteId, data.pjId);
             await this.validarModelo(data.modeloContratoId);
-            await this.validarTipos(data.tiposServicoIds);
+            if (data.briefingId) await this.validarBriefing(data.briefingId, data.clienteId);
 
             const situacaoContratoId = await this.situacaoId(this.prisma, SITUACAO_CONTRATO.RASCUNHO);
-            return await this.prisma.contrato.create({
-                data: {
-                    titulo: data.titulo,
-                    observacao: data.observacao,
-                    clienteId: data.clienteId,
-                    pjId: data.pjId ?? null,
-                    imovelId: data.imovelId,
-                    modeloContratoId: data.modeloContratoId,
-                    situacaoContratoId,
-                    tiposServico: { create: unicos(data.tiposServicoIds).map(tipoServicoId => ({ tipoServicoId })) },
-                },
-                include: INCLUDE_CONTRATO,
+            return await this.prisma.$transaction(async (tx) => {
+                const { id } = await tx.contrato.create({
+                    data: {
+                        titulo: data.titulo,
+                        observacao: data.observacao,
+                        clienteId: data.clienteId,
+                        pjId: data.pjId ?? null,
+                        briefingId: data.briefingId ?? null,
+                        modeloContratoId: data.modeloContratoId,
+                        situacaoContratoId,
+                        imoveis: { create: imoveis.map((imovel, i) => ({ imovelId: imovel.imovelId, ordem: i + 1 })) },
+                    },
+                    select: { id: true },
+                });
+                await tx.contratoTipoServico.createMany({
+                    data: imoveis.flatMap(imovel => imovel.tiposServicoIds.map(tipoServicoId => ({ contratoId: id, imovelId: imovel.imovelId, tipoServicoId }))),
+                });
+                return tx.contrato.findUniqueOrThrow({ where: { id }, include: INCLUDE_CONTRATO });
             });
         } catch (erro) {
             throw erro;
         }
     }
 
-    /** Depois da assinatura, só título e observação mudam. Cliente, empresa, imóvel, modelo e tipos ficam presos à versão assinada. */
+    /**
+     * Depois da assinatura, só título e observação mudam. Cliente, empresa, imóveis, tipos, modelo e briefing
+     * ficam presos à versão assinada. Com `imoveis`, a lista inteira é substituída.
+     */
     async contratoAtualizar(id: number, data: IContratoParcial) {
         try {
             const atual = await this.contratoBuscarPorId(id);
-            const tiposAtuais = atual.tiposServico.map(t => t.tipoServicoId).sort((a, b) => a - b);
-            const tiposNovos = data.tiposServicoIds && unicos(data.tiposServicoIds).sort((a, b) => a - b);
+            const imoveisAtuais = atual.imoveis.map(i => ({ imovelId: i.imovelId, tiposServicoIds: i.tiposServico.map(t => t.tipoServicoId) }));
+            const clienteId = data.clienteId ?? atual.clienteId;
 
             const mudaCliente = data.clienteId !== undefined && data.clienteId !== atual.clienteId;
             const mudaPj = data.pjId !== undefined && data.pjId !== atual.pjId;
-            const mudaImovel = data.imovelId !== undefined && data.imovelId !== atual.imovelId;
+            const mudaImoveis = data.imoveis !== undefined && chaveDosImoveis(data.imoveis) !== chaveDosImoveis(imoveisAtuais);
             const mudaModelo = data.modeloContratoId !== undefined && data.modeloContratoId !== atual.modeloContratoId;
-            const mudaTipos = tiposNovos !== undefined && tiposNovos.join() !== tiposAtuais.join();
+            const mudaBriefing = data.briefingId !== undefined && (data.briefingId ?? null) !== atual.briefingId;
 
-            if ((mudaCliente || mudaPj || mudaImovel || mudaModelo || mudaTipos) && atual.situacao.codigo === SITUACAO_CONTRATO.ASSINADO) {
+            if ((mudaCliente || mudaPj || mudaImoveis || mudaModelo || mudaBriefing) && atual.situacao.codigo === SITUACAO_CONTRATO.ASSINADO) {
                 throw new ConflictException(ASSINADO_CONFLITO);
             }
-            if (mudaCliente || mudaImovel) {
-                await this.validarClienteImovel(data.clienteId ?? atual.clienteId, data.imovelId ?? atual.imovelId);
-            }
+            if (mudaCliente) await this.validarCliente(clienteId);
+            // Trocar o cliente exige conferir os imóveis de novo, mesmo os que ficam
+            const imoveis = mudaImoveis || mudaCliente ? await this.validarImoveis(clienteId, data.imoveis ?? imoveisAtuais) : null;
             if (mudaCliente || mudaPj) {
-                await this.validarContratante(data.clienteId ?? atual.clienteId, data.pjId !== undefined ? data.pjId : atual.pjId);
+                await this.validarContratante(clienteId, data.pjId !== undefined ? data.pjId : atual.pjId);
             }
             if (mudaModelo) await this.validarModelo(data.modeloContratoId!);
-            if (mudaTipos) await this.validarTipos(tiposNovos);
+            const briefingId = data.briefingId !== undefined ? data.briefingId : atual.briefingId;
+            if ((mudaBriefing || mudaCliente) && briefingId) await this.validarBriefing(briefingId, clienteId);
 
             return await this.prisma.$transaction(async (tx) => {
-                if (mudaTipos) {
+                if (imoveis && mudaImoveis) {
                     await tx.contratoTipoServico.deleteMany({ where: { contratoId: id } });
-                    await tx.contratoTipoServico.createMany({ data: tiposNovos.map(tipoServicoId => ({ contratoId: id, tipoServicoId })) });
+                    await tx.contratoImovel.deleteMany({ where: { contratoId: id } });
+                    for (const [i, imovel] of imoveis.entries()) {
+                        await tx.contratoImovel.create({ data: { contratoId: id, imovelId: imovel.imovelId, ordem: i + 1 } });
+                        await tx.contratoTipoServico.createMany({
+                            data: imovel.tiposServicoIds.map(tipoServicoId => ({ contratoId: id, imovelId: imovel.imovelId, tipoServicoId })),
+                        });
+                    }
                 }
                 return tx.contrato.update({
                     where: { id },
@@ -279,8 +329,8 @@ export class ContratoService {
                         ...(data.observacao !== undefined && { observacao: data.observacao }),
                         ...(mudaCliente && { clienteId: data.clienteId }),
                         ...(mudaPj && { pjId: data.pjId ?? null }),
-                        ...(mudaImovel && { imovelId: data.imovelId }),
                         ...(mudaModelo && { modeloContratoId: data.modeloContratoId }),
+                        ...(mudaBriefing && { briefingId: data.briefingId ?? null }),
                     },
                     include: INCLUDE_CONTRATO,
                 });
@@ -311,7 +361,7 @@ export class ContratoService {
             exigirQuemAssina(contrato);
             const base = data.texto ?? contrato.modelo.texto;
             validarCampos(base);
-            const texto = mesclar(base, valoresMesclagem(contrato));
+            const texto = mesclar(base, await this.valores(contrato));
 
             return await this.prisma.$transaction(async (tx) => {
                 const ultima = await tx.versaoContrato.aggregate({ where: { contratoId: id }, _max: { numero: true } });
@@ -388,7 +438,7 @@ export class ContratoService {
                     await criarProjetoDoContrato(tx, {
                         id,
                         titulo: contrato.titulo,
-                        tipoServicoIds: contrato.tiposServico.map(t => t.tipoServicoId),
+                        imoveis: contrato.imoveis.map(i => ({ imovelId: i.imovelId, tipoServicoIds: i.tiposServico.map(t => t.tipoServicoId) })),
                     });
                 }
                 return tx.versaoContrato.update({
@@ -411,7 +461,7 @@ export class ContratoService {
             }
             exigirQuemAssina(contrato);
             validarCampos(data.texto);
-            const texto = mesclar(data.texto, valoresMesclagem(contrato));
+            const texto = mesclar(data.texto, await this.valores(contrato));
 
             return await this.prisma.$transaction(async (tx) => {
                 const ultimo = await tx.aditivoContrato.aggregate({ where: { contratoId: id }, _max: { numero: true } });
@@ -469,6 +519,11 @@ export class ContratoService {
         }
     }
 
+    /** Campos de mesclagem do contrato, com as respostas do briefing de origem (ADR 016) */
+    private async valores(contrato: Awaited<ReturnType<ContratoService['buscarParaMesclagem']>>) {
+        return valoresMesclagem(contrato, new Date(), await valoresDoBriefingParaContrato(this.prisma, contrato.briefingId));
+    }
+
     private async buscarParaMesclagem(id: number) {
         const contrato = await this.prisma.contrato.findFirst({ where: { id, ativo: true }, include: INCLUDE_MESCLAGEM });
         if (!contrato) {
@@ -488,13 +543,44 @@ export class ContratoService {
         return aditivo;
     }
 
-    /** Regra 1: o imóvel do contrato está vinculado ao próprio cliente (ADR 011). */
-    private async validarClienteImovel(clienteId: number, imovelId: number) {
+    private async validarCliente(clienteId: number) {
         const cliente = await this.prisma.cliente.findFirst({ where: { id: clienteId, ativo: true }, select: { id: true } });
         if (!cliente) {
             throw new NotFoundException(`Cliente com ID ${clienteId} não encontrado.`);
         }
-        await validarImovelDoCliente(this.prisma, imovelId, clienteId);
+    }
+
+    /**
+     * Regra 1 com vários imóveis (ADRs 011 e 016): cada imóvel aparece uma vez, está vinculado ao cliente
+     * e tem ao menos um tipo de serviço existente. Devolve os imóveis com os tipos sem repetição.
+     */
+    private async validarImoveis(clienteId: number, imoveis: { imovelId: number; tiposServicoIds: number[] }[]) {
+        if (!imoveis.length) {
+            throw new BadRequestException('Informe ao menos um imóvel do contrato.');
+        }
+        if (new Set(imoveis.map(i => i.imovelId)).size !== imoveis.length) {
+            throw new BadRequestException('Cada imóvel entra uma vez no contrato.');
+        }
+        for (const imovel of imoveis) {
+            await validarImovelDoCliente(this.prisma, imovel.imovelId, clienteId);
+            if (!imovel.tiposServicoIds.length) {
+                throw new BadRequestException(`Marque ao menos um tipo de serviço para o imóvel ${imovel.imovelId}.`);
+            }
+        }
+        const normalizados = imoveis.map(i => ({ imovelId: i.imovelId, tiposServicoIds: unicos(i.tiposServicoIds) }));
+        await this.validarTipos(normalizados.flatMap(i => i.tiposServicoIds));
+        return normalizados;
+    }
+
+    /** O briefing de origem está ativo e é do mesmo cliente do contrato (ADR 016) */
+    private async validarBriefing(briefingId: number, clienteId: number) {
+        const briefing = await this.prisma.briefing.findFirst({ where: { id: briefingId, ativo: true }, select: { clienteId: true } });
+        if (!briefing) {
+            throw new NotFoundException(`Briefing com ID ${briefingId} não encontrado.`);
+        }
+        if (briefing.clienteId !== clienteId) {
+            throw new BadRequestException('O briefing não é do cliente do contrato.');
+        }
     }
 
     /**
@@ -562,6 +648,10 @@ export class ContratoService {
         return documento.id;
     }
 }
+
+/** Imóveis e tipos numa chave comparável: a ordem dos imóveis conta, a dos tipos não */
+const chaveDosImoveis = (imoveis: { imovelId: number; tiposServicoIds: number[] }[]) =>
+    imoveis.map(i => `${i.imovelId}:${unicos(i.tiposServicoIds).sort((a, b) => a - b).join(',')}`).join('|');
 
 /** O representante pode ter sido removido da empresa depois de criado o contrato: confere de novo ao selar o texto. */
 function exigirQuemAssina(contrato: { pjId: number | null; pj: { representante: unknown } | null; cliente: { pf: unknown } }) {

@@ -1,7 +1,6 @@
 import { request, RespostaDTO } from './api';
 import { nomeDoCliente } from './clientes.service';
-import type { TipoDoContrato } from './contratos.service';
-import type { IImovel } from './imoveis.service';
+import type { ImovelDoContrato } from './contratos.service';
 import type { ISituacao } from './catalogos.service';
 import type { ConexaoFluxo, PosicaoFluxo } from './etapas.service';
 import type { IFase } from './fases.service';
@@ -23,8 +22,8 @@ export interface ProjetoResumo {
         cliente: IClienteResumoOS;
         /** Empresa contratante do contrato, se houver (ADR 010) */
         pj: { id: number; razaoSocial: string; cnpj: string } | null;
-        imovel: IImovel;
-        tiposServico: TipoDoContrato[];
+        /** Na ordem do contrato, cada um com os tipos marcados (ADR 016) */
+        imoveis: ImovelDoContrato[];
     };
     _count: { ordensDeServico: number };
 }
@@ -54,6 +53,8 @@ export interface ItemLinhaDoTempo {
     /** Etapa do template de onde veio. Nula: criada à mão no projeto */
     etapaId: number | null;
     tipoServicoId: number;
+    /** Imóvel do contrato a que a etapa se refere. Nulo: o projeto todo (ADR 016) */
+    imovelId: number | null;
     faseId: number | null;
     titulo: string;
     descricao: string | null;
@@ -61,13 +62,28 @@ export interface ItemLinhaDoTempo {
     /** Data em que a etapa foi marcada como concluída */
     dataConclusao: string | null;
     tipoServico: { id: number; titulo: string };
+    imovel: EnderecoDoImovel | null;
     fase: IFase | null;
     ordensDeServico: OsDaEtapa[];
+}
+
+/** Endereço do imóvel da etapa, para o card e o filtro */
+export interface EnderecoDoImovel {
+    id: number;
+    logradouro: string;
+    numero: string;
+    complemento: string | null;
+    bairro: string;
+    cidade: string;
+    estado: string;
+    cep: string;
 }
 
 export interface LinhaDoTempoProjeto {
     projetoId: number;
     fases: IFase[];
+    /** Imóveis do contrato, na ordem: o template foi copiado uma vez para cada um (ADR 016) */
+    imoveis: { ordem: number; imovel: EnderecoDoImovel }[];
     itens: ItemLinhaDoTempo[];
     conexoes: ConexaoFluxo[];
 }
@@ -75,6 +91,8 @@ export interface LinhaDoTempoProjeto {
 export interface ItemLinhaDoTempoPayload {
     tipoServicoId: number;
     faseId: number;
+    /** Imóvel do contrato. Vazio: o projeto todo (ADR 016) */
+    imovelId?: number | null;
     titulo: string;
     descricao: string | null;
 }

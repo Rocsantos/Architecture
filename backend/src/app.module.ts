@@ -29,6 +29,8 @@ import { ConfiguracaoModule } from './configuracao/configuracao.module.js';
 
 import { ModeloContratoModule } from './contrato/modeloContrato/modeloContrato.module.js';
 import { ContratoModule } from './contrato/contrato/contrato.module.js';
+import { ModeloBriefingModule } from './briefing/modeloBriefing/modeloBriefing.module.js';
+import { BriefingModule } from './briefing/briefing/briefing.module.js';
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
@@ -62,6 +64,8 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
         ConfiguracaoModule,
         ModeloContratoModule,
         ContratoModule,
+        ModeloBriefingModule,
+        BriefingModule,
         ProjetoModule,
         TagModule,
     ],

@@ -32,10 +32,13 @@ model Imovel {
   proprietarioPj          PessoaJuridica? @relation("IMOVEL_PJ_FK", fields: [proprietarioPjId], references: [id])
   proprietarioMeioContato MeioContato?    @relation("IMOVEL_MEIOCONTATO_FK", fields: [proprietarioMeioContatoId], references: [id])
 
-  clientes        ClienteImovel[]   @relation("CLIENTEIMOVEL_IMOVEL_FK")
-  documentos      DocumentoImovel[] @relation("IMOVEL_DOC_FK")
-  ordensDeServico OrdemDeServico[]  @relation("OS_IMOVEL_FK")
-  contratos       Contrato[]        @relation("CONTRATO_IMOVEL_FK")
+  clientes          ClienteImovel[]    @relation("CLIENTEIMOVEL_IMOVEL_FK")
+  documentos        DocumentoImovel[]  @relation("IMOVEL_DOC_FK")
+  ordensDeServico   OrdemDeServico[]   @relation("OS_IMOVEL_FK")
+  contratos         ContratoImovel[]   @relation("CONTRATOIMOVEL_IMOVEL_FK")
+  retratos          RetratoImovel[]    @relation("RETRATOIMOVEL_IMOVEL_FK")
+  linhasDoTempo     LinhaDoTempo[]     @relation("LINHADOTEMPO_IMOVEL_FK")
+  respostasBriefing RespostaBriefing[] @relation("RESPOSTABRIEFING_IMOVEL_FK")
 
   @@map("Imovel")
 }

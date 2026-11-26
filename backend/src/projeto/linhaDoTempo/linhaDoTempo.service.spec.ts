@@ -16,7 +16,10 @@ const criarPrisma = (existentes: object[] = []) => {
         etapaConexao: { findMany: vi.fn().mockResolvedValue([{ origemId: 1, destinoId: 2 }, { origemId: 2, destinoId: 3 }]) },
         projeto: {
             create: vi.fn().mockResolvedValue({ id: 9 }),
-            findFirst: vi.fn().mockResolvedValue({ id: 9, contrato: { tiposServico: [{ tipoServicoId: 4 }, { tipoServicoId: 5 }] } }),
+            findFirst: vi.fn().mockResolvedValue({
+                id: 9,
+                contrato: { imoveis: [{ imovelId: 20, ordem: 1, imovel: { id: 20 }, tiposServico: [{ tipoServicoId: 4 }, { tipoServicoId: 5 }] }] },
+            }),
         },
         linhaDoTempo: {
             findMany: vi.fn().mockImplementation(({ select }) => Promise.resolve(select ? existentes : [])),
@@ -44,19 +47,22 @@ const criarPrisma = (existentes: object[] = []) => {
 
 const servico = (prisma: ReturnType<typeof criarPrisma>) => new LinhaDoTempoService(prisma as never);
 
-describe('cópia dos templates (ADR 013)', () => {
-    it('copia as etapas dos tipos com fase, ordem e tipo de origem, e as setas entre elas', async () => {
+/** Um imóvel do contrato com os tipos marcados para ele (ADR 016) */
+const imovel = (imovelId: number, tipoServicoIds: number[]) => ({ imovelId, tipoServicoIds });
+
+describe('cópia dos templates (ADRs 013 e 016)', () => {
+    it('copia as etapas dos tipos com fase, ordem, imóvel e tipo de origem, e as setas entre elas', async () => {
         const prisma = criarPrisma();
-        const copiadas = await copiarTemplates(prisma as never, 9, [4, 5, 4]);
+        const copiadas = await copiarTemplates(prisma as never, 9, [imovel(20, [4, 5, 4])]);
 
         expect(copiadas).toBe(3);
         expect(prisma.etapa.findMany.mock.calls[0][0].where).toEqual({ ativo: true, tipoServicoId: { in: [4, 5] } });
         const criadas = prisma.linhaDoTempo.create.mock.calls.map(([{ data }]) => data);
         expect(criadas).toEqual([
-            { projetoId: 9, etapaId: 1, tipoServicoId: 4, faseId: 7, titulo: 'Briefing', descricao: null, ordem: 1 },
-            { projetoId: 9, etapaId: 2, tipoServicoId: 4, faseId: 8, titulo: 'Estudo', descricao: 'x', ordem: 1 },
+            { projetoId: 9, imovelId: 20, etapaId: 1, tipoServicoId: 4, faseId: 7, titulo: 'Briefing', descricao: null, ordem: 1 },
+            { projetoId: 9, imovelId: 20, etapaId: 2, tipoServicoId: 4, faseId: 8, titulo: 'Estudo', descricao: 'x', ordem: 1 },
             // O filho entra na mesma coluna do pai, depois dele
-            { projetoId: 9, etapaId: 3, tipoServicoId: 5, faseId: 7, titulo: 'Modelagem 3D', descricao: null, ordem: 2 },
+            { projetoId: 9, imovelId: 20, etapaId: 3, tipoServicoId: 5, faseId: 7, titulo: 'Modelagem 3D', descricao: null, ordem: 2 },
         ]);
         expect(prisma.linhaDoTempoConexao.createMany).toHaveBeenCalledWith({
             data: [{ origemId: 100, destinoId: 101 }, { origemId: 101, destinoId: 102 }],
@@ -65,8 +71,8 @@ describe('cópia dos templates (ADR 013)', () => {
     });
 
     it('pula a etapa que o projeto já tem e põe as novas no fim da coluna', async () => {
-        const prisma = criarPrisma([{ id: 60, etapaId: 1, faseId: 7, ordem: 5, ativo: true }]);
-        const copiadas = await copiarTemplates(prisma as never, 9, [4, 5]);
+        const prisma = criarPrisma([{ id: 60, etapaId: 1, imovelId: 20, faseId: 7, ordem: 5, ativo: true }]);
+        const copiadas = await copiarTemplates(prisma as never, 9, [imovel(20, [4, 5])]);
 
         expect(copiadas).toBe(2);
         const criadas = prisma.linhaDoTempo.create.mock.calls.map(([{ data }]) => data);
@@ -76,14 +82,35 @@ describe('cópia dos templates (ADR 013)', () => {
     });
 
     it('etapa removida do projeto não volta ao copiar de novo', async () => {
-        const prisma = criarPrisma([{ id: 60, etapaId: 1, faseId: 7, ordem: 1, ativo: false }]);
-        await copiarTemplates(prisma as never, 9, [4]);
+        const prisma = criarPrisma([{ id: 60, etapaId: 1, imovelId: 20, faseId: 7, ordem: 1, ativo: false }]);
+        await copiarTemplates(prisma as never, 9, [imovel(20, [4])]);
         expect(prisma.linhaDoTempo.create.mock.calls.map(([{ data }]) => data.etapaId)).not.toContain(1);
+    });
+
+    it('ADR 016: copia o template uma vez por imóvel, com as setas dentro de cada cópia', async () => {
+        const prisma = criarPrisma();
+        prisma.etapaConexao.findMany.mockResolvedValue([{ origemId: 1, destinoId: 2 }]);
+        const copiadas = await copiarTemplates(prisma as never, 9, [imovel(20, [4]), imovel(21, [4])]);
+
+        expect(copiadas).toBe(6);
+        const criadas = prisma.linhaDoTempo.create.mock.calls.map(([{ data }]) => [data.imovelId, data.etapaId, data.ordem]);
+        // A segunda casa entra depois da primeira em cada coluna
+        expect(criadas).toEqual([[20, 1, 1], [20, 2, 1], [20, 3, 2], [21, 1, 3], [21, 2, 2], [21, 3, 4]]);
+        expect(prisma.linhaDoTempoConexao.createMany.mock.calls.map(([{ data }]) => data)).toEqual([
+            [{ origemId: 100, destinoId: 101 }],
+            [{ origemId: 103, destinoId: 104 }],
+        ]);
+    });
+
+    it('ADR 016: a etapa que um imóvel já tem não impede a cópia para outro imóvel', async () => {
+        const prisma = criarPrisma([{ id: 60, etapaId: 1, imovelId: 20, faseId: 7, ordem: 1, ativo: true }]);
+        await copiarTemplates(prisma as never, 9, [imovel(21, [4])]);
+        expect(prisma.linhaDoTempo.create.mock.calls.map(([{ data }]) => data.etapaId)).toContain(1);
     });
 
     it('regra 2: o projeto do contrato assinado nasce com o título do contrato e a linha do tempo', async () => {
         const prisma = criarPrisma();
-        const id = await criarProjetoDoContrato(prisma as never, { id: 7, titulo: 'Reforma', tipoServicoIds: [4, 5] });
+        const id = await criarProjetoDoContrato(prisma as never, { id: 7, titulo: 'Reforma', imoveis: [imovel(20, [4, 5])] });
 
         expect(id).toBe(9);
         expect(prisma.projeto.create).toHaveBeenCalledWith({ data: { contratoId: 7, titulo: 'Reforma' }, select: { id: true } });

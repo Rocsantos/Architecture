@@ -22,6 +22,7 @@ const SUBPANEL_GROUPS = {
     contratos: [
         'contratos', 'cadastrar-contrato', 'detalhe-contrato', 'editar-contrato',
         'modelos-contrato', 'cadastrar-modelo-contrato', 'editar-modelo-contrato',
+        'briefings', 'detalhe-briefing', 'modelos-briefing', 'cadastrar-modelo-briefing', 'editar-modelo-briefing',
     ],
 } as const;
 
@@ -118,17 +119,6 @@ export const SideBar: React.FC<SideBarProps> = ({
             ),
         },
         {
-            id: 'servicos',
-            label: 'Serviços',
-            icon: (
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                    <polygon points="12 2 2 7 12 12 22 7 12 2"></polygon>
-                    <polyline points="2 17 12 22 22 17"></polyline>
-                    <polyline points="2 12 12 17 22 12"></polyline>
-                </svg>
-            ),
-        },
-        {
             id: 'contratos',
             label: 'Contratos',
             icon: (
@@ -141,11 +131,13 @@ export const SideBar: React.FC<SideBarProps> = ({
             ),
         },
         {
-            id: 'sincronizacao',
-            label: 'Sincronização',
+            id: 'servicos',
+            label: 'Serviços',
             icon: (
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M21.5 2v6h-6M2.5 22v-6h6M2 11.5a10 10 0 0 1 18.8-4.3M22 12.5a10 10 0 0 1-18.8 4.2" />
+                    <polygon points="12 2 2 7 12 12 22 7 12 2"></polygon>
+                    <polyline points="2 17 12 22 22 17"></polyline>
+                    <polyline points="2 12 12 17 22 12"></polyline>
                 </svg>
             ),
         },
@@ -163,7 +155,10 @@ export const SideBar: React.FC<SideBarProps> = ({
     ].filter(item => {
         if (item.id === 'clientes') return pode(user, 'CLIENTE', 'ver') || pode(user, 'CLIENTE', 'criar') || pode(user, 'LEAD', 'ver');
         if (item.id === 'equipe') return pode(user, 'USUARIO', 'ver');
-        if (item.id === 'contratos') return pode(user, 'CONTRATO', 'ver') || pode(user, 'MODELO_CONTRATO', 'criar');
+        if (item.id === 'contratos') {
+            return pode(user, 'CONTRATO', 'ver') || pode(user, 'MODELO_CONTRATO', 'criar')
+                || pode(user, 'BRIEFING', 'ver') || pode(user, 'MODELO_BRIEFING', 'criar');
+        }
         return true;
     });
 

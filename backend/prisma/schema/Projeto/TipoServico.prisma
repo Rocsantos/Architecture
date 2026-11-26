@@ -13,6 +13,7 @@ model TipoServico {
   modelosContrato ModeloContrato[]      @relation("MODELOCONTRATO_TIPOSERVICO_FK")
   contratos       ContratoTipoServico[] @relation("CONTRATOTIPOSERVICO_TIPOSERVICO_FK")
   retratos        RetratoTipoServico[]  @relation("RETRATOTIPOSERVICO_TIPOSERVICO_FK")
+  modelosBriefing ModeloBriefing[]      @relation("MODELOBRIEFING_TIPOSERVICO_FK")
 
   @@map("TipoServico")
 }

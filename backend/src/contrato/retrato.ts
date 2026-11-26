@@ -9,20 +9,9 @@ interface PessoaDoRetrato {
     estadocivil: { desc: string } | null;
 }
 
-/** O que o retrato lê do contrato, carregado com o include da mesclagem (ADR 012) */
-export interface ContratoParaRetrato {
-    cliente: {
-        email: string | null;
-        celular: string | null;
-        telefone: string | null;
-        pf: PessoaDoRetrato | null;
-    };
-    pj: {
-        razaoSocial: string;
-        cnpj: string;
-        representanteCargo: string | null;
-        representante: PessoaDoRetrato | null;
-    } | null;
+/** Imóvel do contrato com o proprietário e os tipos marcados para ele (ADR 016) */
+export interface ImovelParaRetrato {
+    imovelId: number;
     imovel: {
         cep: string;
         estado: string;
@@ -42,18 +31,68 @@ export interface ContratoParaRetrato {
     tiposServico: { tipoServico: { id: number; titulo: string; descricao: string; referentes: { servicoPaiId: number }[] } }[];
 }
 
-/**
- * Dados do cadastro como estão no momento do selo: contratante, representante, imóvel, proprietário
- * e tipos de serviço na ordem da árvore. Gravado junto com a versão ou o aditivo, não muda depois.
- */
-export function retratoDoContrato(contrato: ContratoParaRetrato): Prisma.RetratoContratoCreateInput {
-    const { cliente, pj, imovel } = contrato;
-    const pf = cliente.pf;
-    const representante = pj?.representante ?? null;
-    const arvore = agruparTiposMarcados(contrato.tiposServico.map(({ tipoServico: t }) => ({
+/** O que o retrato lê do contrato, carregado com o include da mesclagem (ADR 012) */
+export interface ContratoParaRetrato {
+    cliente: {
+        email: string | null;
+        celular: string | null;
+        telefone: string | null;
+        pf: PessoaDoRetrato | null;
+    };
+    pj: {
+        razaoSocial: string;
+        cnpj: string;
+        representanteCargo: string | null;
+        representante: PessoaDoRetrato | null;
+    } | null;
+    /** Na ordem do contrato */
+    imoveis: ImovelParaRetrato[];
+}
+
+/** Cópia de um imóvel, do proprietário e dos tipos marcados para ele, na ordem da árvore */
+function retratoDoImovel({ imovelId, imovel, tiposServico }: ImovelParaRetrato, ordem: number): Prisma.RetratoImovelCreateWithoutRetratoInput {
+    const arvore = agruparTiposMarcados(tiposServico.map(({ tipoServico: t }) => ({
         ...t,
         paisIds: t.referentes.map(r => r.servicoPaiId),
     })));
+    return {
+        imovel: { connect: { id: imovelId } },
+        ordem,
+        cep: imovel.cep,
+        estado: imovel.estado,
+        cidade: imovel.cidade,
+        bairro: imovel.bairro,
+        logradouro: imovel.logradouro,
+        numero: imovel.numero,
+        complemento: imovel.complemento,
+        tipo: imovel.tipo?.nome ?? null,
+        areaTotal: imovel.areaTotal,
+        areaUtil: imovel.areaUtil,
+        proprietarioNome: imovel.proprietarioPf?.nome ?? imovel.proprietarioPj?.razaoSocial ?? null,
+        proprietarioDocumento: imovel.proprietarioPf?.cpf ?? imovel.proprietarioPj?.cnpj ?? null,
+        proprietarioMeioContato: imovel.proprietarioMeioContato?.nome ?? null,
+        proprietarioContato: imovel.proprietarioContato,
+        tiposServico: {
+            create: arvore.map(({ tipo, pai }, posicao) => ({
+                tipoServico: { connect: { id: tipo.id } },
+                titulo: tipo.titulo,
+                descricao: tipo.descricao,
+                grupo: pai?.titulo ?? null,
+                ordem: posicao,
+            })),
+        },
+    };
+}
+
+/**
+ * Dados do cadastro como estão no momento do selo: contratante, representante e cada imóvel com
+ * o proprietário e os tipos de serviço na ordem da árvore (ADRs 012 e 016). Gravado junto com a versão
+ * ou o aditivo, não muda depois.
+ */
+export function retratoDoContrato(contrato: ContratoParaRetrato): Prisma.RetratoContratoCreateInput {
+    const { cliente, pj } = contrato;
+    const pf = cliente.pf;
+    const representante = pj?.representante ?? null;
 
     return {
         // Contratante: a empresa, se o contrato é em nome dela, ou a pessoa física do cliente
@@ -67,28 +106,6 @@ export function retratoDoContrato(contrato: ContratoParaRetrato): Prisma.Retrato
         representanteCpf: representante?.cpf ?? null,
         representanteRg: representante?.rg ? formatarRg(representante.rg) : null,
         representanteCargo: pj?.representanteCargo ?? null,
-        imovelCep: imovel.cep,
-        imovelEstado: imovel.estado,
-        imovelCidade: imovel.cidade,
-        imovelBairro: imovel.bairro,
-        imovelLogradouro: imovel.logradouro,
-        imovelNumero: imovel.numero,
-        imovelComplemento: imovel.complemento,
-        imovelTipo: imovel.tipo?.nome ?? null,
-        imovelAreaTotal: imovel.areaTotal,
-        imovelAreaUtil: imovel.areaUtil,
-        proprietarioNome: imovel.proprietarioPf?.nome ?? imovel.proprietarioPj?.razaoSocial ?? null,
-        proprietarioDocumento: imovel.proprietarioPf?.cpf ?? imovel.proprietarioPj?.cnpj ?? null,
-        proprietarioMeioContato: imovel.proprietarioMeioContato?.nome ?? null,
-        proprietarioContato: imovel.proprietarioContato,
-        tiposServico: {
-            create: arvore.map(({ tipo, pai }, ordem) => ({
-                tipoServico: { connect: { id: tipo.id } },
-                titulo: tipo.titulo,
-                descricao: tipo.descricao,
-                grupo: pai?.titulo ?? null,
-                ordem,
-            })),
-        },
+        imoveis: { create: contrato.imoveis.map((imovel, i) => retratoDoImovel(imovel, i + 1)) },
     };
 }

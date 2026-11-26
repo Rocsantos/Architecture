@@ -16,5 +16,6 @@
   * [013 — Fases, Fluxograma e Linha do Tempo](architecture/013-fases-fluxograma-e-linha-do-tempo.md)
   * [014 — OS em Modal e Documentos por Categoria](architecture/014-os-em-modal-e-documentos.md)
   * [015 — Editor Visual do Fluxograma](architecture/015-editor-visual-do-fluxograma.md)
+  * [016 — Briefing e Contrato com Vários Imóveis](architecture/016-briefing-e-contrato-com-varios-imoveis.md)
 * Inspiração
   * [Lume (Lumehaus3D)](inspiracao/lumehaus3d.md)

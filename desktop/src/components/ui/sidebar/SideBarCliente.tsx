@@ -41,17 +41,6 @@ export default function SideBarCliente({ onNavigate, autoCollapse, onToggleAutoC
             </div>
 
             <ul className="sub-sidebar-menu-list" style={{ listStyle: 'none', padding: 0, margin: 0 }}>
-                {pode(user, 'CLIENTE', 'criar') && (
-                    <li className="sub-sidebar-menu-item">
-                        <button
-                            className="sidebar-nav-link"
-                            onClick={() => onNavigate?.('cadastrar-cliente')}
-                            style={{ width: '100%', padding: '12px 20px', textAlign: 'left', background: 'transparent', border: 'none', cursor: 'pointer' }}
-                        >
-                            Cadastrar Cliente
-                        </button>
-                    </li>
-                )}
                 {pode(user, 'CLIENTE', 'ver') && (
                     <li className="sub-sidebar-menu-item">
                         <button

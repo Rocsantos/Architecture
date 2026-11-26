@@ -10,7 +10,6 @@ import { osDeletar, OrdemServicoResponse } from '../../services/ordensServico.se
 import { pode } from '../../services/permissoes.service';
 import { nomeClienteProjeto, projetoBuscarPorId, projetoDeletar, ProjetoResponse } from '../../services/projetos.service';
 import { formatarDataBR } from '../../utils/formatters';
-import { descreverImovel } from '../ordemServico/clienteSelecionado';
 import { FiltrosOs } from '../ordemServico/components/FiltrosOs';
 import { GanttOs } from '../ordemServico/components/GanttOs';
 import { OsModal } from '../ordemServico/components/OsModal';
@@ -18,7 +17,7 @@ import { OsTabela } from '../ordemServico/components/OsTabela';
 import { useCatalogosVisao } from '../ordemServico/hooks/useCatalogosVisao';
 import { FILTROS_VAZIOS, FiltrosVisao, passaNosFiltros } from '../ordemServico/os.visao';
 import { ROUTE_PATHS } from '../../routes/paths';
-import { ServicosContratados } from '../contrato/components/ServicosContratados';
+import { ImoveisDoContrato } from '../contrato/components/ImoveisDoContrato';
 import { LinhaDoTempoProjeto } from './components/LinhaDoTempoProjeto';
 
 interface DetalheProjetoProps {
@@ -129,11 +128,7 @@ export const DetalheProjeto: React.FC<DetalheProjetoProps> = ({ onNavigate }) =>
                             </button>
                         </div>
                         <div className="form-span-2"><strong>Cliente:</strong> {nomeClienteProjeto(projeto)}</div>
-                        <div className="form-span-2"><strong>Imóvel:</strong> {descreverImovel(contrato.imovel)}</div>
-                        <div className="form-span-2">
-                            <strong>Serviços:</strong>{' '}
-                            <ServicosContratados tipos={contrato.tiposServico} detalhado />
-                        </div>
+                        <div className="form-span-2"><ImoveisDoContrato imoveis={contrato.imoveis} detalhado /></div>
                         <div><strong>Criado em:</strong> {formatarDataBR(projeto.criadoEm)}</div>
                         <div><strong>OS concluídas:</strong> {concluidas} de {ordensDeServico.length}</div>
                         {projeto.observacao && <div className="form-span-2"><strong>Observação:</strong> {projeto.observacao}</div>}

@@ -25,6 +25,8 @@ import { ContratoController } from '../contrato/contrato/contrato.controller.js'
 import { ModeloContratoController } from '../contrato/modeloContrato/modeloContrato.controller.js';
 import { ProjetoController } from '../projeto/projeto/projeto.controller.js';
 import { TagController } from '../projeto/tag/tag.controller.js';
+import { BriefingController } from '../briefing/briefing/briefing.controller.js';
+import { ModeloBriefingController } from '../briefing/modeloBriefing/modeloBriefing.controller.js';
 
 const contexto = (exigida: { entidade: Entidade; acoes: Acao[] } | undefined, user?: { id: string }) => {
     const handler = () => undefined;
@@ -211,6 +213,7 @@ describe('Permissão exigida por rota', () => {
     it.each([
         ['modelo-contrato', ModeloContratoController, ENTIDADE.MODELO_CONTRATO],
         ['tag', TagController, ENTIDADE.TAG],
+        ['modelo-briefing', ModeloBriefingController, ENTIDADE.MODELO_BRIEFING],
     ])('%s: consulta livre e cada escrita exige a ação do verbo', (_, controller, entidade) => {
         const lista = rotas(controller);
         expect(lista.length).toBeGreaterThanOrEqual(5);
@@ -240,6 +243,26 @@ describe('Permissão exigida por rota', () => {
         for (const rota of lista) {
             if (rota.metodo === RequestMethod.GET) expect(rota.exigida, rota.nome).toBeUndefined();
             else expect(rota.exigida, rota.nome).toEqual({ entidade: ENTIDADE.TIPO_SERVICO, acoes: [ACAO_POR_METODO[rota.metodo]] });
+        }
+    });
+
+    it('briefing (ADR 016): tudo em BRIEFING; respostas e PDF aceitam criar ou editar; imóveis exigem ver aqui e Clientes na service', () => {
+        const esperado: Record<string, string[]> = {
+            briefingBuscarTodos: ['ver'],
+            briefingBuscarPorId: ['ver'],
+            briefingBuscarRelatorio: ['ver'],
+            briefingBuscarContrato: ['ver'],
+            briefingCadastrar: ['criar'],
+            briefingCriarImoveis: ['ver'],
+            briefingAtualizar: ['editar'],
+            briefingSalvarRespostas: ['criar', 'editar'],
+            briefingRegistrarPdf: ['criar', 'editar'],
+            briefingDeletar: ['excluir'],
+        };
+        const lista = rotas(BriefingController);
+        expect(lista.map(r => r.nome).sort()).toEqual(Object.keys(esperado).sort());
+        for (const rota of lista) {
+            expect(rota.exigida, rota.nome).toEqual({ entidade: ENTIDADE.BRIEFING, acoes: esperado[rota.nome] });
         }
     });
 

@@ -13,12 +13,12 @@ export default function SideBarContrato({ onNavigate, autoCollapse, onToggleAuto
     const { resolvedTheme } = useTheme();
     const { user } = useAuth();
 
-    // A consulta de modelos é aberta a quem está logado
+    // A consulta de modelos é aberta a quem está logado. O briefing vem antes do contrato (ADR 016)
     const itens = [
+        { rota: 'briefings', rotulo: 'Briefings', visivel: pode(user, 'BRIEFING', 'ver') },
+        { rota: 'modelos-briefing', rotulo: 'Modelos de Briefing', visivel: pode(user, 'BRIEFING', 'ver') || pode(user, 'MODELO_BRIEFING', 'criar') },
         { rota: 'contratos', rotulo: 'Contratos', visivel: pode(user, 'CONTRATO', 'ver') },
-        { rota: 'cadastrar-contrato', rotulo: 'Novo Contrato', visivel: pode(user, 'CONTRATO', 'criar') },
         { rota: 'modelos-contrato', rotulo: 'Modelos de Contrato', visivel: true },
-        { rota: 'cadastrar-modelo-contrato', rotulo: 'Novo Modelo', visivel: pode(user, 'MODELO_CONTRATO', 'criar') },
     ].filter(item => item.visivel);
 
     return (

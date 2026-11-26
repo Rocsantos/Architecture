@@ -1,0 +1,79 @@
+/// Briefing de um cliente ou de um lead, preenchido pela equipe (ADR 016).
+/// Os campos são copiados do modelo na criação e ficam independentes dele.
+/// O briefing de lead ganha o cliente quando o lead é convertido.
+model Briefing {
+  id               Int       @id @default(autoincrement()) @db.Int
+  /// Modelo de onde vieram os campos
+  modeloBriefingId Int       @db.Int
+  clienteId        Int?      @db.Int
+  leadId           Int?      @db.Int
+  titulo           String    @db.VarChar(100)
+  /// Data de negócio: dia da conversa com o cliente
+  data             DateTime  @db.Date
+  /// Relatório em PDF gravado pelo desktop na pasta do cliente
+  documentoId      Int?      @unique @db.Int
+  criadoPorId      String    @db.VarChar(36)
+  ativo            Boolean   @default(true) @db.TinyInt
+  criadoEm         DateTime  @default(now())
+  atualizadoEm     DateTime? @updatedAt
+
+  modelo    ModeloBriefing @relation("BRIEFING_MODELO_FK", fields: [modeloBriefingId], references: [id])
+  cliente   Cliente?       @relation("BRIEFING_CLIENTE_FK", fields: [clienteId], references: [id])
+  lead      Lead?          @relation("BRIEFING_LEAD_FK", fields: [leadId], references: [id])
+  documento Documento?     @relation("BRIEFING_DOCUMENTO_FK", fields: [documentoId], references: [id])
+  criadoPor Usuario        @relation("BRIEFING_USUARIO_FK", fields: [criadoPorId], references: [id])
+
+  campos    CampoBriefing[]    @relation("CAMPOBRIEFING_BRIEFING_FK")
+  respostas RespostaBriefing[] @relation("RESPOSTABRIEFING_BRIEFING_FK")
+  contratos Contrato[]         @relation("CONTRATO_BRIEFING_FK")
+
+  @@map("Briefing")
+}
+
+/// Campo do briefing: cópia do campo do modelo no momento da criação, com a mesma estrutura
+model CampoBriefing {
+  id            Int     @id @default(autoincrement()) @db.Int
+  briefingId    Int     @db.Int
+  /// Grupo que contém o campo
+  paiId         Int?    @db.Int
+  tipoCampoId   Int     @db.Int
+  rotulo        String  @db.VarChar(100)
+  /// Chave do campo de mesclagem {{briefing.chave}}, única no briefing
+  chave         String  @db.VarChar(63)
+  ajuda         String? @db.VarChar(255)
+  obrigatorio   Boolean @default(false) @db.TinyInt
+  comQuantidade Boolean @default(false) @db.TinyInt
+  /// Opções da seleção e do checklist, na ordem: lista de textos
+  opcoes        Json?
+  ordem         Int     @db.Int
+
+  briefing  Briefing           @relation("CAMPOBRIEFING_BRIEFING_FK", fields: [briefingId], references: [id])
+  pai       CampoBriefing?     @relation("CAMPOBRIEFING_PAI_FK", fields: [paiId], references: [id])
+  filhos    CampoBriefing[]    @relation("CAMPOBRIEFING_PAI_FK")
+  tipoCampo TipoCampoBriefing  @relation("CAMPOBRIEFING_TIPOCAMPO_FK", fields: [tipoCampoId], references: [id])
+  respostas RespostaBriefing[] @relation("RESPOSTABRIEFING_CAMPO_FK")
+
+  @@unique([briefingId, chave])
+  @@map("CampoBriefing")
+}
+
+/// Resposta de um campo do briefing. `instancia`: 0 fora de grupo; 1, 2... em cada repetição do grupo.
+/// No campo do tipo grupo, `valor` é a quantidade de repetições. O formato de `valor` depende do tipo do campo.
+model RespostaBriefing {
+  id           Int       @id @default(autoincrement()) @db.Int
+  briefingId   Int       @db.Int
+  campoId      Int       @db.Int
+  instancia    Int       @default(0) @db.Int
+  valor        Json
+  /// Imóvel criado ou vinculado a partir deste endereço ao preparar o contrato
+  imovelId     Int?      @db.Int
+  criadoEm     DateTime  @default(now())
+  atualizadoEm DateTime? @updatedAt
+
+  briefing Briefing      @relation("RESPOSTABRIEFING_BRIEFING_FK", fields: [briefingId], references: [id])
+  campo    CampoBriefing @relation("RESPOSTABRIEFING_CAMPO_FK", fields: [campoId], references: [id])
+  imovel   Imovel?       @relation("RESPOSTABRIEFING_IMOVEL_FK", fields: [imovelId], references: [id])
+
+  @@unique([campoId, instancia])
+  @@map("RespostaBriefing")
+}

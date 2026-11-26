@@ -16,7 +16,9 @@ export type Entidade =
     | 'CONTRATO'
     | 'MODELO_CONTRATO'
     | 'PROJETO'
-    | 'TAG';
+    | 'TAG'
+    | 'BRIEFING'
+    | 'MODELO_BRIEFING';
 
 export type Acao = 'ver' | 'criar' | 'editar' | 'excluir';
 
@@ -36,6 +38,7 @@ const ACOES_LIMITADAS: Record<string, Acao[]> = {
     CONFIGURACAO: ['editar'],
     MODELO_CONTRATO: ['criar', 'editar', 'excluir'],
     TAG: ['criar', 'editar', 'excluir'],
+    MODELO_BRIEFING: ['criar', 'editar', 'excluir'],
 };
 
 /** Ações que aparecem marcáveis na linha da entidade no checklist */

@@ -18,6 +18,8 @@ const PERMISSOES = [
     { entidade: 'MODELO_CONTRATO', nome: 'Modelos de Contrato', descricao: 'Consulta aberta a quem está logado' },
     { entidade: 'PROJETO', nome: 'Projetos', descricao: 'Nasce na assinatura do contrato, com a linha do tempo copiada dos templates. Editar inclui o fluxograma do projeto' },
     { entidade: 'TAG', nome: 'Tags', descricao: 'Catálogo de tags das OS. Consulta aberta a quem está logado. Marcar tags numa OS segue a regra da OS: responsável, revisor ou quem edita OS' },
+    { entidade: 'BRIEFING', nome: 'Briefings', descricao: 'Briefings de clientes e leads, respostas e relatório. Criar os imóveis do briefing para o contrato exige também Criar ou Editar em Clientes' },
+    { entidade: 'MODELO_BRIEFING', nome: 'Modelos de Briefing', descricao: 'Formulários de briefing reutilizáveis. Consulta aberta a quem está logado' },
 ]
 
 // Ações por letra: V (ver), C (criar), E (editar), X (excluir)
@@ -29,23 +31,23 @@ const CARGOS: { nome: string; descricao: string; permissoes: Record<string, stri
         descricao: 'Gerencia clientes, OS e catálogos e pode desativar registros',
         permissoes: {
             CLIENTE: 'VCEX', LEAD: 'VCEX', OS: 'VCEX', DOCUMENTO: 'VCEX', TIPO_SERVICO: 'CEX', SITUACAO: 'CEX',
-            CONTRATO: 'VCEX', MODELO_CONTRATO: 'CEX', PROJETO: 'VCEX', TAG: 'CEX',
+            CONTRATO: 'VCEX', MODELO_CONTRATO: 'CEX', PROJETO: 'VCEX', TAG: 'CEX', BRIEFING: 'VCEX', MODELO_BRIEFING: 'CEX',
         },
     },
     {
         nome: 'ARQUITETO',
         descricao: 'Altera clientes e consulta OS e catálogos',
-        permissoes: { CLIENTE: 'VCE', LEAD: 'VCE', OS: 'V', DOCUMENTO: 'VCE', CONTRATO: 'V', PROJETO: 'V' },
+        permissoes: { CLIENTE: 'VCE', LEAD: 'VCE', OS: 'V', DOCUMENTO: 'VCE', CONTRATO: 'V', PROJETO: 'V', BRIEFING: 'VCE' },
     },
     {
         nome: 'ADMINISTRATIVO',
         descricao: 'Cadastra clientes e contratos e consulta OS',
-        permissoes: { CLIENTE: 'VCE', LEAD: 'VCE', OS: 'V', DOCUMENTO: 'VCE', CONTRATO: 'VCE', PROJETO: 'VCE' },
+        permissoes: { CLIENTE: 'VCE', LEAD: 'VCE', OS: 'V', DOCUMENTO: 'VCE', CONTRATO: 'VCE', PROJETO: 'VCE', BRIEFING: 'VCE' },
     },
     {
         nome: 'ESTAGIARIO',
         descricao: 'Altera clientes e OS, sem desativar registros',
-        permissoes: { CLIENTE: 'VCE', LEAD: 'VCE', OS: 'VCE', DOCUMENTO: 'VCE', CONTRATO: 'V', PROJETO: 'V' },
+        permissoes: { CLIENTE: 'VCE', LEAD: 'VCE', OS: 'VCE', DOCUMENTO: 'VCE', CONTRATO: 'V', PROJETO: 'V', BRIEFING: 'V' },
     },
 ]
 
@@ -87,6 +89,58 @@ const MEIOS_CONTATO = ['WhatsApp', 'Instagram', 'E-mail', 'Telefone', 'Indicaç�
 
 // Tipos de imóvel (Imovel.tipoImovelId)
 const TIPOS_IMOVEL = ['Casa', 'Apartamento', 'Terreno', 'Comercial']
+
+// Tipos de campo do briefing (ADR 016). Os códigos ficam em backend/src/briefing/campos.ts
+const TIPOS_CAMPO_BRIEFING = [
+    { codigo: 'TITULO', nome: 'Título de seção' },
+    { codigo: 'TEXTO_CURTO', nome: 'Texto curto' },
+    { codigo: 'TEXTO_LONGO', nome: 'Texto longo' },
+    { codigo: 'NUMERO', nome: 'Número' },
+    { codigo: 'DATA', nome: 'Data' },
+    { codigo: 'SIM_NAO', nome: 'Sim ou não' },
+    { codigo: 'SELECAO', nome: 'Seleção (uma opção)' },
+    { codigo: 'CHECKLIST', nome: 'Checklist' },
+    { codigo: 'GRUPO', nome: 'Grupo repetível' },
+    { codigo: 'ENDERECO_IMOVEL', nome: 'Endereço do imóvel' },
+    { codigo: 'TIPO_IMOVEL', nome: 'Tipo de imóvel' },
+    { codigo: 'AREA_TOTAL', nome: 'Área total do imóvel (m²)' },
+    { codigo: 'AREA_UTIL', nome: 'Área útil do imóvel (m²)' },
+    { codigo: 'TIPOS_SERVICO', nome: 'Tipos de serviço' },
+]
+
+type CampoDoExemplo = { tipo: string; rotulo: string; chave: string; obrigatorio?: boolean; comQuantidade?: boolean; opcoes?: string[]; campos?: CampoDoExemplo[] }
+
+// Modelo predefinido, do exemplo do plano: criado uma vez, se ainda não existe, e editável pelo escritório
+const MODELO_BRIEFING_EXEMPLO: { titulo: string; descricao: string; campos: CampoDoExemplo[] } = {
+    titulo: 'Briefing residencial (exemplo)',
+    descricao: 'Modelo inicial com uma casa por item do grupo. Duplique ou edite à vontade',
+    campos: [
+        { tipo: 'TIPOS_SERVICO', rotulo: 'Serviços de interesse', chave: 'servicos' },
+        {
+            tipo: 'GRUPO', rotulo: 'Casa', chave: 'casas', obrigatorio: true, campos: [
+                { tipo: 'ENDERECO_IMOVEL', rotulo: 'Endereço', chave: 'endereco', obrigatorio: true },
+                { tipo: 'TIPO_IMOVEL', rotulo: 'Tipo de imóvel', chave: 'tipoImovel', obrigatorio: true },
+                { tipo: 'SELECAO', rotulo: 'Área do terreno', chave: 'terreno', opcoes: ['Até 250 m²', '250 a 500 m²', '500 a 1.000 m²', 'Acima de 1.000 m²'] },
+                { tipo: 'SELECAO', rotulo: 'Tipo de projeto', chave: 'tipoProjeto', opcoes: ['Construção nova', 'Reforma', 'Ampliação'] },
+                { tipo: 'SIM_NAO', rotulo: 'Para venda', chave: 'paraVenda' },
+                { tipo: 'SIM_NAO', rotulo: 'Para alugar', chave: 'paraAlugar' },
+                { tipo: 'AREA_TOTAL', rotulo: 'Tamanho (área total)', chave: 'areaTotal' },
+                { tipo: 'NUMERO', rotulo: 'Preço', chave: 'preco' },
+                {
+                    tipo: 'CHECKLIST', rotulo: 'Ambientes', chave: 'ambientes', comQuantidade: true, opcoes: [
+                        'Quarto', 'Suíte', 'Vaga para veículo', 'Área de serviço', 'Cozinha', 'Banheiro', 'Sala', 'Sala de jantar',
+                        'Lavabo', 'Escritório', 'Lavanderia', 'Depósito', 'Despensa', 'Varanda', 'Churrasqueira', 'Piscina', 'Quintal',
+                        'Salão de festas', 'Salão de jogos', 'Academia', 'Cinema', 'Sauna', 'Campo de futebol', 'Quadra de tênis',
+                        'Quadra poliesportiva',
+                    ],
+                },
+                { tipo: 'NUMERO', rotulo: 'Área mínima (m²)', chave: 'areaMinima' },
+                { tipo: 'NUMERO', rotulo: 'Área máxima (m²)', chave: 'areaMaxima' },
+            ],
+        },
+        { tipo: 'TEXTO_LONGO', rotulo: 'Observações gerais', chave: 'observacoes' },
+    ],
+}
 
 const TAGS = [
     { nome: 'A SER REVISADO', cor: '#2EA835' },
@@ -162,6 +216,33 @@ async function main() {
     }
     for (const nome of TIPOS_IMOVEL) {
         await prisma.tipoImovel.upsert({ where: { nome }, update: {}, create: { nome } })
+    }
+    for (const tipo of TIPOS_CAMPO_BRIEFING) {
+        await prisma.tipoCampoBriefing.upsert({ where: { codigo: tipo.codigo }, update: { nome: tipo.nome }, create: tipo })
+    }
+    // O modelo de exemplo só é criado uma vez: depois, é do escritório
+    if (!(await prisma.modeloBriefing.findUnique({ where: { titulo: MODELO_BRIEFING_EXEMPLO.titulo } }))) {
+        const tipos = new Map((await prisma.tipoCampoBriefing.findMany()).map(t => [t.codigo, t.id]))
+        const modelo = await prisma.modeloBriefing.create({
+            data: { titulo: MODELO_BRIEFING_EXEMPLO.titulo, descricao: MODELO_BRIEFING_EXEMPLO.descricao },
+        })
+        const criarCampo = (campo: CampoDoExemplo, ordem: number, paiId: number | null) => prisma.campoModeloBriefing.create({
+            data: {
+                modeloBriefingId: modelo.id,
+                paiId,
+                tipoCampoId: tipos.get(campo.tipo) as number,
+                rotulo: campo.rotulo,
+                chave: campo.chave,
+                obrigatorio: campo.obrigatorio ?? false,
+                comQuantidade: campo.comQuantidade ?? false,
+                ...(campo.opcoes && { opcoes: campo.opcoes }),
+                ordem,
+            },
+        })
+        for (const [i, campo] of MODELO_BRIEFING_EXEMPLO.campos.entries()) {
+            const pai = await criarCampo(campo, i + 1, null)
+            for (const [j, filho] of (campo.campos ?? []).entries()) await criarCampo(filho, j + 1, pai.id)
+        }
     }
     for (const tag of TAGS) {
         // Tag.nome não é único no schema, então o upsert não se aplica

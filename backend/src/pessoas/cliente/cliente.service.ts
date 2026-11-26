@@ -173,6 +173,8 @@ export class ClienteService {
                 });
                 if (data.leadId) {
                     await tx.lead.update({ where: { id: data.leadId }, data: { clienteId: id } });
+                    // Os briefings do lead passam ao cliente (ADR 016)
+                    await tx.briefing.updateMany({ where: { leadId: data.leadId, clienteId: null }, data: { clienteId: id } });
                 }
                 return tx.cliente.findUniqueOrThrow({ where: { id }, include: INCLUDE_CLIENTE });
             });

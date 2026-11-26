@@ -69,3 +69,75 @@ export async function gerarPdfDeTexto({ texto, identificacao, hash }: PdfDeTexto
 
     return new Uint8Array(doc.output('arraybuffer'));
 }
+
+/** Bloco do relatório: um título de seção (ou nenhum) e as perguntas com as respostas */
+export interface BlocoDeRelatorio {
+    titulo: string | null;
+    itens: { rotulo: string; valor: string; titulo?: boolean }[];
+}
+
+export interface PdfDeRelatorio {
+    titulo: string;
+    /** Linhas abaixo do título, como cliente e data */
+    cabecalho: string[];
+    blocos: BlocoDeRelatorio[];
+    /** Linha de identificação no rodapé de cada página */
+    identificacao: string;
+}
+
+/** Relatório A4 em blocos: título, cabeçalho e cada pergunta com a resposta abaixo (ADR 016) */
+export async function gerarPdfDeRelatorio({ titulo, cabecalho, blocos, identificacao }: PdfDeRelatorio): Promise<Uint8Array> {
+    const { jsPDF } = await import('jspdf');
+    const doc = new jsPDF({ unit: 'mm', format: 'a4' });
+    const larguraUtil = PAGINA.largura - MARGEM.lateral * 2;
+    const limite = PAGINA.altura - MARGEM.base;
+    let y = MARGEM.topo;
+
+    const escrever = (texto: string, { tamanho = FONTE_CORPO, negrito = false, cor = 20, recuo = 0, depois = 0 } = {}) => {
+        doc.setFont('helvetica', negrito ? 'bold' : 'normal');
+        doc.setFontSize(tamanho);
+        doc.setTextColor(cor);
+        const altura = tamanho * 0.5;
+        for (const linha of doc.splitTextToSize(textoParaFontePadrao(texto), larguraUtil - recuo) as string[]) {
+            if (y > limite) {
+                doc.addPage();
+                y = MARGEM.topo;
+            }
+            doc.text(linha, MARGEM.lateral + recuo, y);
+            y += altura;
+        }
+        y += depois;
+    };
+
+    escrever(titulo, { tamanho: 16, negrito: true, depois: 2 });
+    for (const linha of cabecalho) escrever(linha, { tamanho: 10, cor: 90 });
+    y += 4;
+
+    for (const bloco of blocos) {
+        if (bloco.titulo) {
+            y += 2;
+            escrever(bloco.titulo, { tamanho: 13, negrito: true, depois: 1 });
+        }
+        for (const item of bloco.itens) {
+            if (item.titulo) {
+                escrever(item.rotulo, { tamanho: 11, negrito: true, depois: 1 });
+                continue;
+            }
+            escrever(item.rotulo, { tamanho: 9, cor: 90 });
+            escrever(item.valor || '—', { tamanho: FONTE_CORPO, recuo: 2, depois: 2 });
+        }
+    }
+
+    const total = doc.getNumberOfPages();
+    for (let pagina = 1; pagina <= total; pagina++) {
+        doc.setPage(pagina);
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(7.5);
+        doc.setTextColor(110);
+        doc.setDrawColor(200);
+        doc.line(MARGEM.lateral, PAGINA.altura - 16, PAGINA.largura - MARGEM.lateral, PAGINA.altura - 16);
+        doc.text(textoParaFontePadrao(identificacao), MARGEM.lateral, PAGINA.altura - 12);
+        doc.text(`Página ${pagina} de ${total}`, PAGINA.largura - MARGEM.lateral, PAGINA.altura - 12, { align: 'right' });
+    }
+    return new Uint8Array(doc.output('arraybuffer'));
+}
